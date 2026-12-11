@@ -54,7 +54,7 @@ $stmt = $conn->prepare("
       gs.gas_slip_id,
       gs.date_issued,
       gs.requested_by,
-      gs.purpose,
+      gs.purpose, gs.transaction_type,
       gs.status,
       gs.printed_at,
       CONCAT(
@@ -183,7 +183,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                       </td>
 
                       <td class="text-truncate" style="max-width: 240px;">
-                        <?= htmlspecialchars(formatPurpose($row['purpose'])); ?>
+                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)); ?>
                       </td>
 
                       <td>

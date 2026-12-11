@@ -277,6 +277,8 @@ function selectVehicleFromModal(row, id, plate, brand, model, kmpl, category) {
 
     /* 🔥 RESET FUEL ITEMS (THIS WAS MISSING) */
     resetFuelItems();
+  } else if (typeof recomputeFuelRequestsForRow === 'function') {
+    recomputeFuelRequestsForRow(activeVehicleRow);
   }
 
 
@@ -290,6 +292,13 @@ function resetFuelItems() {
   /* =========================
      CLEAR FUEL TABLE
   ========================= */
+  if (activeVehicleRow.querySelector('.transaction-type')?.value === 'advance') {
+    const items = JSON.parse(activeVehicleRow.querySelector('.fuel-data').value || '[]');
+    const error = items.length && advanceFuelError(activeVehicleRow, items);
+    if (error) Swal.fire({ icon: 'warning', text: error });
+    return;
+  }
+
   const fuelBody =
     document.getElementById('fuelRequestBody');
   if (fuelBody) fuelBody.innerHTML = '';
@@ -311,7 +320,11 @@ function resetFuelItems() {
   ========================= */
   const fuelData =
     activeVehicleRow.querySelector('.fuel-data');
-  if (fuelData) fuelData.value = '[]';
+  if (fuelData) {
+    const retained = JSON.parse(fuelData.value || '[]').filter(isHistoricalContainerEntry);
+    fuelData.value = JSON.stringify(retained);
+    if (fuelCount) fuelCount.textContent = retained.length;
+  }
 }
 
 /* =========================================================
@@ -322,6 +335,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   document.querySelectorAll('#gasSlipGrid tbody tr').forEach(row => {
     initializeExistingVehicle(row);
+    if (typeof recomputeFuelRequestsForRow === 'function') recomputeFuelRequestsForRow(row);
   });
 
 });

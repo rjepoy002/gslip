@@ -4,425 +4,213 @@ require_once 'includes/config.php';
 require_once 'includes/notifications.php';
 require_once 'includes/recommender_assignment.php';
 require_once 'includes/duplicate_gas_slips.php';
+require_once 'includes/auth_security.php';
+require_once 'includes/gas_slip_fuel_validation.php';
 
+authRequireCsrf();
 $conn = getDBConnection();
-
-/* =========================================================
-   BASIC GUARDS
-========================================================= */
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    die('Invalid request method');
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$sessionToken = $_SESSION['session_token'] ?? '';
+$stmt = $conn->prepare("SELECT department_id, area_id, assigned_recommender_id FROM users
+    WHERE id = ? AND session_token = ? AND status = 'active'");
+$stmt->bind_param('is', $userId, $sessionToken);
+$stmt->execute();
+$actor = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+if (!$actor || $sessionToken === '' || !canUserCreateGasSlip($conn, $userId)) {
+    http_response_code(403);
+    exit('You are not authorized to save gas slips.');
 }
 
-if (!isset($_SESSION['user_id'])) {
-    die('Not logged in');
-}
-
-/* =========================================================
-   EDIT MODE DETECTION
-========================================================= */
-
-$isEdit = !empty($_POST['gas_slip_id']);
-$editGasSlipId = (int) ($_POST['gas_slip_id'] ?? 0);
-
-$userId = (int) $_SESSION['user_id'];
-$area   = $_SESSION['area'] ?? '';
+$isEdit = array_key_exists('gas_slip_id', $_POST);
+$editId = $isEdit ? filter_var($_POST['gas_slip_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : 0;
+$area = (int) $actor['area_id'];
 
 $conn->query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
 $conn->begin_transaction();
-$lockStmt = $conn->prepare('SELECT department_id FROM users WHERE id = ?');
-$lockStmt->bind_param('i', $userId);
-$lockStmt->execute();
-$lockDepartment = (int) ($lockStmt->get_result()->fetch_assoc()['department_id'] ?? 0);
-lockRecommenderDepartment($conn, $lockDepartment);
-register_shutdown_function(function () use ($conn) { try { $conn->rollback(); } catch (Throwable $e) {} });
-/* The assignment belongs to the preparer and is validated at submit time. */
-$submittedRecommenderId = (int) ($_POST['assigned_recommender_id'] ?? 0);
-$assignmentStmt = $conn->prepare('SELECT assigned_recommender_id FROM users WHERE id = ? LIMIT 1');
-$assignmentStmt->bind_param('i', $userId);
-$assignmentStmt->execute();
-$assignment = $assignmentStmt->get_result()->fetch_assoc();
-$assignmentStmt->close();
-
-$assignedRecommenderId = $submittedRecommenderId ?: (int) ($assignment['assigned_recommender_id'] ?? 0);
-
-if (!isEligibleAssignedRecommender($conn, $userId, $assignedRecommenderId)) {
-    $_SESSION['swal_error'] = 'Please select an available recommender for your department/area before submitting a gas slip.';
-    header('Location: create_gas_slip.php');
-    exit;
-}
-
-if ($submittedRecommenderId > 0 && $submittedRecommenderId !== (int) ($assignment['assigned_recommender_id'] ?? 0)) {
-    $assignmentStmt = $conn->prepare('UPDATE users SET assigned_recommender_id = ? WHERE id = ?');
-    $assignmentStmt->bind_param('ii', $submittedRecommenderId, $userId);
-    $assignmentStmt->execute();
-    $assignmentStmt->close();
-}
-
-$GENERIC_ERROR = 'Please fill up the form completely before continuing.';
-
-/* =========================================================
-   ROW COUNT
-========================================================= */
-$rowCount = isset($_POST['vehicle_id'])
-    ? count($_POST['vehicle_id'])
-    : 0;
-
-if ($rowCount === 0) {
-    die('No gas slips submitted');
-}
-
-/* =========================================================
-   GAS SLIP ID PARTS
-========================================================= */
-$currentYear = date('Y');
-$userPart    = str_pad($userId, 3, '0', STR_PAD_LEFT);
-
-/* =========================================================
-   TRANSACTION FLAG (mysqli-safe)
-========================================================= */
-$transactionStarted = false;
-
 try {
+    lockRecommenderDepartment($conn, (int) $actor['department_id']);
 
-    /* Existing transaction holds eligibility lock. */
-    $transactionStarted = true;
+    $vehicles = $_POST['vehicle_id'] ?? null;
+    $rowCount = is_array($vehicles) ? count($vehicles) : 0;
+    if (!$rowCount || ($isEdit && (!$editId || $rowCount !== 1))) {
+        throw new InvalidArgumentException('A draft edit must contain exactly one valid row.');
+    }
+    $keys = range(0, $rowCount - 1);
+    foreach (['vehicle_id', 'purpose', 'requested_by', 'validity_until', 'destinations', 'fuel_requests'] as $field) {
+        $values = $_POST[$field] ?? null;
+        if (!is_array($values) || array_keys($values) !== $keys || count(array_filter($values, 'is_string')) !== $rowCount) {
+            throw new InvalidArgumentException('Invalid gas slip fields.');
+        }
+    }
+    $postedTypes = array_key_exists('transaction_type', $_POST)
+        ? $_POST['transaction_type'] : array_fill(0, $rowCount, 'normal');
+    if (!is_array($postedTypes) || array_keys($postedTypes) !== $keys) {
+        throw new InvalidArgumentException('Invalid gas slip transaction types.');
+    }
+    $types = array_map('gasSlipTransactionType', $postedTypes);
 
-    if (($_POST['duplicate_confirmed'] ?? '') !== '1') {
-        $duplicates = findPossibleDuplicateGasSlips(
-            $conn,
-            getDuplicateProposalsFromPost($_POST),
-            $isEdit ? $editGasSlipId : 0
-        );
-
-        if ($duplicates) {
-            throw new Exception(
-                'A possible duplicate gas slip was found. Please review it and select Continue Anyway to submit.'
-            );
+    $historicalFuel = [];
+    if ($isEdit) {
+        $stmt = $conn->prepare("SELECT area_id, transaction_type FROM gas_slips WHERE id = ? AND user_id = ? AND status = 'draft' FOR UPDATE");
+        $stmt->bind_param('ii', $editId, $userId);
+        $stmt->execute();
+        $draft = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if (!$draft) {
+            throw new InvalidArgumentException('This draft is unavailable or has already been submitted.');
+        }
+        $area = (int) $draft['area_id'];
+        $stmt = $conn->prepare("SELECT fuel_item_id, quantity FROM fuel_requests WHERE gas_slip_id = ? AND container = 'yes' FOR UPDATE");
+        $stmt->bind_param('i', $editId);
+        $stmt->execute();
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $entry) {
+            $itemId = (int) $entry['fuel_item_id'];
+            if (array_key_exists($itemId, $historicalFuel)) {
+                throw new InvalidArgumentException('This draft has duplicate historical fuel entries that need review.');
+            }
+            $historicalFuel[$itemId] = $entry['quantity'];
+        }
+        $stmt->close();
+        if (!array_key_exists('transaction_type', $_POST)) {
+            $types[0] = gasSlipTransactionType($draft['transaction_type']);
         }
     }
 
-    for ($i = 0; $i < $rowCount; $i++) {
+    $submittedAssignment = filter_var($_POST['assigned_recommender_id'] ?? 0, FILTER_VALIDATE_INT);
+    $stmt = $conn->prepare('SELECT assigned_recommender_id FROM users WHERE id = ?');
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $currentAssignment = (int) ($stmt->get_result()->fetch_assoc()['assigned_recommender_id'] ?? 0);
+    $stmt->close();
+    if (!isEligibleAssignedRecommender($conn, $userId, $submittedAssignment ?: $currentAssignment)) {
+        throw new InvalidArgumentException('Please select an available recommender for your department/area before submitting a gas slip.');
+    }
+    if ($submittedAssignment > 0 && $submittedAssignment !== $currentAssignment) {
+        $stmt = $conn->prepare('UPDATE users SET assigned_recommender_id = ? WHERE id = ?');
+        $stmt->bind_param('ii', $submittedAssignment, $userId);
+        $stmt->execute();
+        $stmt->close();
+    }
 
-        /* -----------------------------------------------
-           ROW-SCOPED INPUT
-        ----------------------------------------------- */
-        $vehicle_id     = (int) ($_POST['vehicle_id'][$i] ?? 0);
-        $purpose        = trim($_POST['purpose'][$i] ?? '');
-        $requested_by   = trim($_POST['requested_by'][$i] ?? 'UNKNOWN');
-        $validity_until = $_POST['validity_until'][$i] ?? null;
+    $rows = [];
+    foreach ($vehicles as $i => $vehicle) {
+        $type = $types[$i];
+        $purpose = trim($_POST['purpose'][$i]);
+        $requester = trim($_POST['requested_by'][$i]);
+        $validity = $_POST['validity_until'][$i];
+        $routes = json_decode($_POST['destinations'][$i] ?: '[]', true);
+        $items = json_decode($_POST['fuel_requests'][$i] ?: '[]', true);
 
-        $destJson = $_POST['destinations'][$i] ?? '[]';
-        $fuelJson = $_POST['fuel_requests'][$i] ?? '[]';
-
-        /* -----------------------------------------------
-           EMPTY ROW DETECTION (VALID PLACEHOLDER)
-        ----------------------------------------------- */
-        $isEmptyRow =
-            $vehicle_id === 0 &&
-            trim($destJson) === '[]' &&
-            trim($fuelJson) === '[]' &&
-            $purpose === '';
-
-        if ($isEmptyRow) {
-            continue;
-        }
-
-        /* -----------------------------------------------
-           DECODE ROUTES (REQUIRED)
-        ----------------------------------------------- */
-        $routeIds = [];
-        $routes = json_decode($destJson, true);
-
-        if (!is_array($routes)) {
-            throw new Exception($GENERIC_ERROR);
-        }
-
-        foreach ($routes as $r) {
-            if (!empty($r['route_id'])) {
-                $routeIds[] = (int) $r['route_id'];
+        try {
+            if (!is_array($routes) || !array_is_list($routes) || !is_array($items) || !array_is_list($items)) {
+                throw new InvalidArgumentException('Invalid destination or fuel request data.');
             }
-        }
-
-        /* -----------------------------------------------
-           DECODE FUEL (REQUIRED)
-        ----------------------------------------------- */
-        $fuelRequests = [];
-        $items = json_decode($fuelJson, true);
-
-        if (!is_array($items)) {
-            throw new Exception($GENERIC_ERROR);
-        }
-
-        foreach ($items as $f) {
-            if (empty($f['id']) || !isset($f['qty']) || $f['qty'] <= 0) {
-                throw new Exception($GENERIC_ERROR);
+            if (!$isEdit && $type === 'normal' && $vehicle === '' && !$routes && !$items && $purpose === '' && $requester === '') {
+                continue;
             }
-
-            $fuelRequests[] = [
-                'fuel_item_id' => (int) $f['id'],
-                'quantity'     => (float) $f['qty'],
-                'container'    => $f['container'] ?? 'No'
-            ];
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $validity);
+            if (!$date || $date->format('Y-m-d') !== $validity || $purpose === '' || $requester === '' ||
+                mb_strlen($purpose, 'UTF-8') > 255 || mb_strlen($requester, 'UTF-8') > 100) {
+                throw new InvalidArgumentException('Enter a valid date, purpose (up to 255 characters) and requester (up to 100 characters).');
+            }
+            $vehicleId = gasSlipCatalogId($vehicle);
+            $routeIds = array_map(static function ($route) {
+                return gasSlipCatalogId(is_array($route) ? ($route['route_id'] ?? null) : null);
+            }, $routes);
+            $fuel = validateGasSlipFuel($conn, $type, $vehicleId, $area, $routeIds, $items, $historicalFuel);
+            $rows[] = compact('type', 'purpose', 'requester', 'validity', 'vehicleId', 'routeIds', 'fuel');
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException('Row ' . ($i + 1) . ': ' . $e->getMessage());
         }
+    }
+    if (!$rows) {
+        throw new InvalidArgumentException('Enter at least one gas slip.');
+    }
+    if (($_POST['duplicate_confirmed'] ?? '') !== '1' &&
+        findPossibleDuplicateGasSlips($conn, getDuplicateProposalsFromPost($_POST), $editId)) {
+        throw new InvalidArgumentException('A possible duplicate was found. Review it and select Continue Anyway to submit.');
+    }
 
-        /* -----------------------------------------------
-           FINAL REQUIRED CHECK (ACTIVE ROW)
-        ----------------------------------------------- */
-        if ($vehicle_id === 0 || empty($routeIds) || empty($fuelRequests)) {
-            throw new Exception($GENERIC_ERROR);
-        }
-
-        // /* =====================================================
-        //    1️⃣ INSERT gas_slips
-        // ===================================================== */
-        // $stmt = $conn->prepare("
-        //     INSERT INTO gas_slips (
-        //         user_id,
-        //         date_issued,
-        //         validity_until,
-        //         vehicle_id,
-        //         purpose,
-        //         requested_by,
-        //         area,
-        //         status
-        //     ) VALUES (
-        //         ?,
-        //         NOW(),
-        //         ?,
-        //         ?,
-        //         ?,
-        //         ?,
-        //         ?,
-        //         'pending'
-        //     )
-        // ");
-
-        // $stmt->bind_param(
-        //     'isisss',
-        //     $userId,
-        //     $validity_until,
-        //     $vehicle_id,
-        //     $purpose,
-        //     $requested_by,
-        //     $area
-        // );
-        // $stmt->execute();
-
-        // $savedId = $conn->insert_id;
-        // if ($savedId <= 0) {
-        //     throw new Exception($GENERIC_ERROR);
-        // }
-
-        // /* =====================================================
-        //    2️⃣ GENERATE + UPDATE gas_slip_id
-        // ===================================================== */
-        // $seqPart   = str_pad($savedId, 6, '0', STR_PAD_LEFT);
-        // $gasSlipId = $currentYear . $userPart . $seqPart;
-
-        // $stmt = $conn->prepare("
-        //     UPDATE gas_slips
-        //     SET gas_slip_id = ?
-        //     WHERE id = ?
-        // ");
-        // $stmt->bind_param('si', $gasSlipId, $savedId);
-        // $stmt->execute();
-
-        /* =====================================================
-        1️⃣ CREATE OR UPDATE gas_slips
-        ===================================================== */
-
+    $savedIds = [];
+    foreach ($rows as $row) {
         if ($isEdit) {
-
-            $savedId = $editGasSlipId;
-
-            $stmt = $conn->prepare("
-                UPDATE gas_slips
-                SET
-                    date_issued = NOW(),
-                    validity_until = ?,
-                    vehicle_id = ?,
-                    purpose = ?,
-                    requested_by = ?,
-                    status = 'pending'
-                WHERE id = ?
-                AND user_id = ?
-            ");
-
-            $stmt->bind_param(
-                'sissii',
-                $validity_until,
-                $vehicle_id,
-                $purpose,
-                $requested_by,
-                $savedId,
-                $userId
-            );
-
+            $id = $editId;
+            $stmt = $conn->prepare("UPDATE gas_slips SET date_issued = NOW(), validity_until = ?, vehicle_id = ?,
+                purpose = ?, transaction_type = ?, requested_by = ?, status = 'pending'
+                WHERE id = ? AND user_id = ? AND status = 'draft'");
+            $stmt->bind_param('sisssii', $row['validity'], $row['vehicleId'], $row['purpose'], $row['type'], $row['requester'], $id, $userId);
             $stmt->execute();
-
-            /* =====================================================
-            DELETE OLD ROUTES
-            ===================================================== */
-            $stmtDeleteRoutes = $conn->prepare("
-                DELETE FROM gas_slip_routes
-                WHERE gas_slip_id = ?
-            ");
-
-            $stmtDeleteRoutes->bind_param('i', $savedId);
-            $stmtDeleteRoutes->execute();
-
-            /* =====================================================
-            DELETE OLD FUEL REQUESTS
-            ===================================================== */
-            $stmtDeleteFuel = $conn->prepare("
-                DELETE FROM fuel_requests
-                WHERE gas_slip_id = ?
-            ");
-
-            $stmtDeleteFuel->bind_param('i', $savedId);
-            $stmtDeleteFuel->execute();
-
-            /* =====================================================
-            DELETE OLD PENDING NOTIFICATIONS
-            ===================================================== */
-            $stmtDeleteNotif = $conn->prepare("
-                DELETE FROM notifications
-                WHERE gas_slip_id = ?
-                AND type = 'new_pending'
-            ");
-
-            $stmtDeleteNotif->bind_param('i', $savedId);
-            $stmtDeleteNotif->execute();
-
-
-        } else {
-
-            $stmt = $conn->prepare("
-                INSERT INTO gas_slips (
-                    user_id,
-                    date_issued,
-                    validity_until,
-                    vehicle_id,
-                    purpose,
-                    requested_by,
-                    area_id,
-                    status
-                ) VALUES (
-                    ?,
-                    NOW(),
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    'pending'
-                )
-            ");
-
-            $stmt->bind_param(
-                'isisss',
-                $userId,
-                $validity_until,
-                $vehicle_id,
-                $purpose,
-                $requested_by,
-                $area
-            );
-
-            $stmt->execute();
-
-            $savedId = $conn->insert_id;
-
-            if ($savedId <= 0) {
-                throw new Exception($GENERIC_ERROR);
+            if ($stmt->affected_rows !== 1) {
+                throw new InvalidArgumentException('The draft could not be updated.');
             }
-
-            /* =====================================================
-            GENERATE gas_slip_id
-            ===================================================== */
-            $seqPart   = str_pad($savedId, 6, '0', STR_PAD_LEFT);
-            $gasSlipId = $currentYear . $userPart . $seqPart;
-
-            $stmt = $conn->prepare("
-                UPDATE gas_slips
-                SET gas_slip_id = ?
-                WHERE id = ?
-            ");
-
-            $stmt->bind_param('si', $gasSlipId, $savedId);
+            $stmt->close();
+            foreach ([
+                'DELETE FROM gas_slip_routes WHERE gas_slip_id = ?',
+                "DELETE FROM fuel_requests WHERE gas_slip_id = ? AND container <> 'yes'",
+                "DELETE FROM notifications WHERE gas_slip_id = ? AND type = 'new_pending'",
+            ] as $sql) {
+                $stmt = $conn->prepare($sql);
+                $stmt->bind_param('i', $id);
+                $stmt->execute();
+                $stmt->close();
+            }
+        } else {
+            $stmt = $conn->prepare("INSERT INTO gas_slips
+                (user_id, date_issued, validity_until, vehicle_id, purpose, transaction_type, requested_by, area_id, status)
+                VALUES (?, NOW(), ?, ?, ?, ?, ?, ?, 'pending')");
+            $stmt->bind_param('isisssi', $userId, $row['validity'], $row['vehicleId'], $row['purpose'], $row['type'], $row['requester'], $area);
             $stmt->execute();
-
+            $id = $conn->insert_id;
+            $stmt->close();
+            $number = date('Y') . str_pad($userId, 3, '0', STR_PAD_LEFT) . str_pad($id, 6, '0', STR_PAD_LEFT);
+            $stmt = $conn->prepare('UPDATE gas_slips SET gas_slip_id = ? WHERE id = ?');
+            $stmt->bind_param('si', $number, $id);
+            $stmt->execute();
+            $stmt->close();
         }
 
-        /* =====================================================
-           3️⃣ INSERT gas_slip_routes
-        ===================================================== */
-        $stmt = $conn->prepare("
-            INSERT INTO gas_slip_routes (
-                gas_slip_id,
-                route_id,
-                sequence_no
-            ) VALUES (?, ?, ?)
-        ");
-
-        $seq = 1;
-        foreach ($routeIds as $rid) {
-            $stmt->bind_param('iii', $savedId, $rid, $seq);
-            $stmt->execute();
-            $seq++;
-        }
-
-        /* =====================================================
-           4️⃣ INSERT fuel_requests
-        ===================================================== */
-        $stmt = $conn->prepare("
-            INSERT INTO fuel_requests (
-                gas_slip_id,
-                fuel_item_id,
-                quantity,
-                container
-            ) VALUES (?, ?, ?, ?)
-        ");
-
-        foreach ($fuelRequests as $f) {
-            $stmt->bind_param(
-                'iids',
-                $savedId,
-                $f['fuel_item_id'],
-                $f['quantity'],
-                $f['container']
-            );
+        $stmt = $conn->prepare('INSERT INTO gas_slip_routes (gas_slip_id, route_id, sequence_no) VALUES (?, ?, ?)');
+        foreach ($row['routeIds'] as $index => $routeId) {
+            $sequence = $index + 1;
+            $stmt->bind_param('iii', $id, $routeId, $sequence);
             $stmt->execute();
         }
+        $stmt->close();
 
-        /* =====================================================
-        CREATE NOTIFICATIONS
-        ===================================================== */
-        notifyGasSlipCreated($conn, $savedId);
-
-    } // end of loop
-
-    
-    /* =====================================================
-       COMMIT
-    ===================================================== */
-    $conn->commit();
-
-    $_SESSION['swal_success'] = $isEdit
-    ? 'Gas slip successfully updated.'
-    : 'Gas slip successfully created.';
-
-    header('Location: pending_gas_slips.php');
-    exit;
-
-} catch (Exception $e) {
-
-    if ($transactionStarted) {
-        $conn->rollback();
+        $stmt = $conn->prepare('INSERT INTO fuel_requests (gas_slip_id, fuel_item_id, quantity, container) VALUES (?, ?, ?, ?)');
+        foreach ($row['fuel'] as $entry) {
+            $stmt->bind_param('iiss', $id, $entry['fuel_item_id'], $entry['quantity'], $entry['container']);
+            $stmt->execute();
+        }
+        $stmt->close();
+        $savedIds[] = $id;
     }
-
-    $_SESSION['swal_error'] = $e->getMessage();
-    header('Location: create_gas_slip.php');
-    exit;
+    // Use the existing notification queue to send external pushes only after commit.
+    $GLOBALS['bulkNotificationPushQueue'] = [];
+    foreach ($savedIds as $id) {
+        notifyGasSlipCreated($conn, $id);
+    }
+    $conn->commit();
+    $pushes = $GLOBALS['bulkNotificationPushQueue'];
+    unset($GLOBALS['bulkNotificationPushQueue']);
+    foreach ($pushes as $push) {
+        try {
+            sendWebPushToUser(...$push);
+        } catch (Throwable $pushError) {
+            error_log('Gas slip push failed: ' . get_class($pushError));
+        }
+    }
+    $_SESSION['swal_success'] = $isEdit ? 'Gas slip successfully updated.' : 'Gas slip successfully created.';
+    header('Location: pending_gas_slips.php');
+} catch (Throwable $e) {
+    $conn->rollback();
+    unset($GLOBALS['bulkNotificationPushQueue']);
+    if (!$e instanceof InvalidArgumentException) {
+        error_log('Gas slip save failed: ' . get_class($e));
+    }
+    $_SESSION['swal_error'] = $e instanceof InvalidArgumentException
+        ? $e->getMessage() : 'The gas slip could not be saved. Please try again.';
+    header('Location: ' . ($isEdit && $editId ? 'edit_gas_slip.php?id=' . $editId : 'create_gas_slip.php'));
 }
+exit;

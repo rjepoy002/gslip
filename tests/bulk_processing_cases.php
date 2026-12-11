@@ -67,7 +67,8 @@ verifyAccess(bulkHttp('remove_name',['group'=>$g2,'name_id'=>$temporaryNameId])[
 verifyAccess(!bulkHttp('add_name',['group'=>$g2,'name'=>'r. socrates'])['success'],'Owner-wide normalized duplicate membership rejected');
 $other=(int)bulkHttp('create',['name'=>'Routine'],11)['group'];
 verifyAccess(bulkHttp('add_name',['group'=>$other,'name'=>'R. Socrates'],11)['success'],'Different owners may share Requested By names');
-addBulkSlip(201,' r.  socrates ');addBulkSlip(202);addBulkSlip(203,'Other Name');addBulkSlip(204,'R. Socrates',23);
+addBulkSlip(201,' r.  socrates ');addBulkSlip(202);
+$conn->query("UPDATE gas_slips SET transaction_type = 'advance' WHERE id=202");addBulkSlip(203,'Other Name');addBulkSlip(204,'R. Socrates',23);
 verifyAccess(bulkIds(bulkHttp('state',['group'=>$group])['records'])===[201,202],'Pending groups dynamically match normalized names with department authorization');
 addBulkSlip(205);
 verifyAccess(bulkIds(bulkHttp('state',['group'=>$group])['records'])===[201,202,205],'New matching records join automatically');
@@ -158,6 +159,7 @@ $conn->query('UPDATE gas_slips SET printed_at=NULL,approved_at=NOW() WHERE id=20
 verifyAccess((int)historyRows('approved_slips.php',$other)['total']===0,'Approved groups enforce private ownership');
 // Automatic mixed workflows preserve private recommendation and final private approval.
 addBulkSlip(212,'Private Driver',20,'pending',2);addBulkSlip(213,'Private Driver Two',20,'pending',2);
+$conn->query("UPDATE gas_slips SET transaction_type = 'advance' WHERE id=212");
 $snap=snapshotBulk('approve',0,[212,213],30);
 verifyAccess($snap['snapshot']['records'][0]['workflow']==='recommend','Private pending record retains its database-authorized recommendation step');
 $done=bulkHttp('process',['token'=>$snap['token'],'acknowledge'=>true,'phrase'=>'APPROVE ALL'],30);

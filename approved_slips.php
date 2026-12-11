@@ -166,7 +166,7 @@ if ($isRecommender) {
             gs.gas_slip_id,
             gs.date_issued,
             gs.requested_by,
-            gs.purpose,
+            gs.purpose, gs.transaction_type,
             gs.status,
             gs.printed_at,
             gs.approved_at,
@@ -296,7 +296,7 @@ if ($isRecommender) {
             gs.gas_slip_id,
             gs.date_issued,
             gs.requested_by,
-            gs.purpose,
+            gs.purpose, gs.transaction_type,
             gs.status,
             gs.printed_at,
             gs.approved_at,
@@ -422,7 +422,7 @@ if ($isRecommender) {
             gs.gas_slip_id,
             gs.date_issued,
             gs.requested_by,
-            gs.purpose,
+            gs.purpose, gs.transaction_type,
             gs.status,
             gs.printed_at,
             gs.approved_at,
@@ -715,7 +715,7 @@ $totalPages = max(
                             >
 
                                 <?= htmlspecialchars(
-                                    formatPurpose($row['purpose'])
+                                    formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)
                                 ); ?>
 
                             </td>

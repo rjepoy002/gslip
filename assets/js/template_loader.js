@@ -6,6 +6,11 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('quickTemplateLoad')
     ?.addEventListener('change', function () {
 
+    if (Array.from(document.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) {
+      this.value = window.TEMPLATE_ID || '';
+      Swal.fire({ icon: 'warning', text: 'Templates would replace the current form. Submit or clear the Advance Withdrawal rows first.' });
+      return;
+    }
     const templateId = this.value;
     const currentTemplateId = String(window.TEMPLATE_ID || '');
 
@@ -90,7 +95,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       const tbody = document.querySelector('#gasSlipGrid tbody');
       
-      if (!tbody) return;
+      if (!tbody || Array.from(tbody.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) return;
         const originalRowTemplate =
         document.querySelector('#gasSlipGrid tbody tr')?.cloneNode(true);
 
@@ -111,6 +116,8 @@ document.addEventListener('DOMContentLoaded', function () {
             );
 
         tbody.appendChild(row);
+        if (typeof initializeExistingVehicle === 'function') initializeExistingVehicle(row);
+        if (typeof recomputeFuelRequestsForRow === 'function') recomputeFuelRequestsForRow(row);
 
       });
 
@@ -259,7 +266,7 @@ if (efficiencyInput) {
   if (fuelInput) {
 
     fuelInput.value = JSON.stringify(
-      data.fuel_requests || []
+      (data.fuel_requests || []).map(entry => ({ ...entry, container: 'no' }))
     );
 
     const count = row.querySelector('.fuel-count');

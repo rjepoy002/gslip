@@ -157,7 +157,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                       </td>
 
                       <td class="text-truncate" style="max-width: 240px;">
-                        <?= htmlspecialchars(formatPurpose($row['purpose'])); ?>
+                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)); ?>
                       </td>
 
                       <td>

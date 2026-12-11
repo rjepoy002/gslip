@@ -35,7 +35,7 @@ if($isRecommender){
     $totalRecords = $countStmt->get_result()->fetch_assoc()['total'];
     $stmt = $conn->prepare("
         SELECT gs.id AS gs_id, gs.gas_slip_id, gs.date_issued, gs.requested_by,
-            gs.purpose, gs.status, gs.validity_until, gs.printed_at,
+            gs.purpose, gs.transaction_type, gs.status, gs.validity_until, gs.printed_at,
             CONCAT(MIN(r.origin), ' → ', GROUP_CONCAT(r.destination ORDER BY gsr.id SEPARATOR ' → ')) AS route_path
         FROM gas_slips gs
         LEFT JOIN gas_slip_routes gsr ON gsr.gas_slip_id = gs.id
@@ -75,7 +75,7 @@ if($isRecommender){
                 gs.gas_slip_id,
                 gs.date_issued,
                 gs.requested_by,
-                gs.purpose,
+                gs.purpose, gs.transaction_type,
                 gs.status,
                 gs.validity_until,
                 gs.printed_at,
@@ -173,7 +173,7 @@ if($isRecommender){
                 gs.gas_slip_id,
                 gs.date_issued,
                 gs.requested_by,
-                gs.purpose,
+                gs.purpose, gs.transaction_type,
                 gs.status,
                 gs.validity_until,
                 gs.printed_at,
@@ -264,7 +264,7 @@ if($isRecommender){
           gs.gas_slip_id,
           gs.date_issued,
           gs.requested_by,
-          gs.purpose,
+          gs.purpose, gs.transaction_type,
           gs.status,
           gs.validity_until,
           gs.printed_at,

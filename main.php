@@ -162,7 +162,7 @@ if (!$settings) {
 
     $listSql = "
         SELECT gs.id, gs.gas_slip_id, gs.date_issued, gs.validity_until, 
-            gs.purpose, gs.requested_by, gs.status,
+            gs.purpose, gs.transaction_type, gs.requested_by, gs.status,
             v.plate_no,
             MIN(r.origin) AS origin,
             CONCAT(
@@ -213,7 +213,7 @@ if (!$settings) {
                         $plate_no      = htmlspecialchars($row['plate_no'] ?? '', ENT_QUOTES, 'UTF-8');
                         $origin        = htmlspecialchars(formatRoute($row['origin'] ?? ''), ENT_QUOTES, 'UTF-8');
                         $destination   = htmlspecialchars(formatRoute($row['destination'] ?? ''), ENT_QUOTES, 'UTF-8');
-                        $purpose       = htmlspecialchars(formatPurpose($row['purpose'] ?? ''), ENT_QUOTES, 'UTF-8');
+                        $purpose       = htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null), ENT_QUOTES, 'UTF-8');
                         $requested_by  = htmlspecialchars(formatRequestedBy($row['requested_by'] ?? ''), ENT_QUOTES, 'UTF-8');
                         $status        = htmlspecialchars(strtolower($row['status'] ?? ''), ENT_QUOTES, 'UTF-8');
                         $statusLabel   = htmlspecialchars(ucfirst($row['status'] ?? ''), ENT_QUOTES, 'UTF-8');

@@ -14,7 +14,7 @@ SELECT
     gs.date_issued,
     gs.validity_until,
     gs.requested_by,
-    gs.purpose,
+    gs.purpose, gs.transaction_type,
     gs.status,
     gs.printed_at,
 
@@ -190,7 +190,7 @@ function gasSlipReportValues(array $row, bool $monitoring = false): array
         $row['fuel_items'],
         $row['fuel_quantities'],
 
-        formatPurpose($row['purpose']),
+        formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null),
 
         formatRequestedBy($row['requested_by']),
 

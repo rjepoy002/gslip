@@ -39,6 +39,7 @@ $stmt = $conn->prepare("
         gs.requested_by,
         gs.vehicle_id,
         gs.purpose,
+        gs.transaction_type,
         v.plate_no,
         v.brand,
         v.model,

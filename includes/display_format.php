@@ -25,9 +25,14 @@ function formatListingProperCase(?string $value): string
         }, $value ?? '') ?? '';
 }
 
-function formatPurpose(?string $value): string
+function formatPurpose(?string $value, ?string $transactionType = null, bool $properCase = true): string
 {
-    return formatListingProperCase($value);
+    $suffix = '(ADVANCE WITHDRAWAL)';
+    if ($transactionType === 'advance' && preg_match('/\(ADVANCE WITHDRAWAL\)\s*$/iD', $value ?? '')) {
+        $value = rtrim(substr(rtrim($value), 0, -strlen($suffix)));
+    }
+    $display = $properCase ? formatListingProperCase($value) : ($value ?? '');
+    return $transactionType === 'advance' ? ltrim(rtrim($display) . ' ' . $suffix) : $display;
 }
 
 function formatRoute(?string $value): string

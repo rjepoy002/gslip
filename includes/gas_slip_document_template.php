@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/display_format.php';
+$isAdvanceWithdrawal = ($slip['transaction_type'] ?? null) === 'advance';
+?>
 <div class="print-area">
     <h6 style="font-size: 11px; font-weight: 600; text-align: center; margin-bottom: 2px;">
         PALAWAN ELECTRIC COOPERATIVE
@@ -22,7 +26,7 @@
 
     <table class="no-border mb-0"><tr><td>
         TO: <strong><u><?= htmlspecialchars(strtoupper($slip['fuel_supplier']), ENT_QUOTES, 'UTF-8') ?></u></strong><br>
-        Please issue:<br>
+        <?php if (!$isAdvanceWithdrawal): ?>Please issue:<br><?php endif; ?>
         Vehicles: <strong><?= htmlspecialchars(ucfirst($slip['ownership']), ENT_QUOTES, 'UTF-8') ?></strong>
     </td></tr></table>
 
@@ -38,10 +42,14 @@
         <?php endforeach; ?>
     </table>
 
+    <?php if ($isAdvanceWithdrawal): ?>
+        <div class="advance-print-note"><strong>NOTE: ADVANCE WITHDRAWAL</strong> &mdash; Fuel already withdrawn. Do not dispense again.</div>
+    <?php endif; ?>
+
     <table class="no-border mt-2"><tr><td>
         Type of Vehicle: <u><strong><?= htmlspecialchars($slip['plate_no'] . ' - ' . $slip['brand'] . ' ' . $slip['model'], ENT_QUOTES, 'UTF-8') ?></strong></u>
         <br>Destination: <u><?= htmlspecialchars($slip['route_path'] ?? '', ENT_QUOTES, 'UTF-8') ?></u>
-        <br>Purpose: <u><?= htmlspecialchars($slip['purpose'], ENT_QUOTES, 'UTF-8') ?></u>
+        <br>Purpose: <u><?= htmlspecialchars(formatPurpose($slip['purpose'], $slip['transaction_type'] ?? null, false), ENT_QUOTES, 'UTF-8') ?></u>
         <br>Validity Until: <u><?= date('F j, Y', strtotime($slip['validity_until'])) ?></u>
     </td></tr></table>
 
@@ -52,7 +60,9 @@
         </td>
     </tr></table>
     <br>
+    <?php if (!$isAdvanceWithdrawal): ?>
     <table class="no-border mt-0"><tr><td class="center" colspan="3" style="font-size: 8px;"><b>NOTE: UP TO FULL TANK CAPACITY ONLY<br>BALANCE FORFEITED</b></td></tr></table>
+    <?php endif; ?>
     <table class="no-border border-top"><tr>
         <td style="vertical-align: middle; text-align: left;">
             <div style="font-size:10px;"><strong>This is a system generated document.</strong><br><?= htmlspecialchars($documentTimestampLabel ?? 'Date Printed', ENT_QUOTES, 'UTF-8') ?>: <?= date('M j, Y, g:i A') ?></div>

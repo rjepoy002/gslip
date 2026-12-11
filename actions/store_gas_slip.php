@@ -76,7 +76,7 @@ try {
     foreach ($_POST['fuel_item_id'] as $i => $fid) {
         $raw = trim($_POST['quantity'][$i] ?? '');
         $qty = strtoupper($raw) === 'FT' ? 'FT' : (float)$raw;
-        $container = isset($_POST['container'][$i]) ? 'Yes' : 'No';
+        $container = 'no';
 
         if ($fid && ($qty === 'FT' || $qty > 0)) {
             $stmtF->bind_param("siss", $gas_slip_id, $fid, $qty, $container);

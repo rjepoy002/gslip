@@ -36,7 +36,7 @@ $recentQuery = "
         gs.gas_slip_id, 
         gs.date_issued, 
         gs.requested_by,
-        gs.purpose,
+        gs.purpose, gs.transaction_type,
         gs.status, 
         gs.approved_by,
         gs.approved_at,

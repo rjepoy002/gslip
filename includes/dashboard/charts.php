@@ -392,7 +392,7 @@
                         <?= htmlspecialchars(formatRequestedBy($row['requested_by'])); ?>
                     </td>
 
-                    <td><?= htmlspecialchars(formatPurpose($row['purpose'])) ?></td>
+                    <td><?= htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)) ?></td>
 
                     <td>
                         <?= htmlspecialchars(formatRoute($row['route_path'])) ?>

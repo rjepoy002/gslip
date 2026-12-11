@@ -16,12 +16,11 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Fetch fuel items
 $fuel_items = [];
-$result = $conn->query("SELECT id, name, unit, container FROM fuel_items ORDER BY name ASC");
+$result = $conn->query("SELECT id, name, unit FROM fuel_items ORDER BY name ASC");
 while ($row = $result->fetch_assoc()) {
     $fuel_items[$row['id']] = [
         'name' => $row['name'],
-        'unit' => $row['unit'],
-        'container' => $row['container']
+        'unit' => $row['unit']
     ];
 }
 
@@ -55,7 +54,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Fuel request arrays
         $fuel_item_ids = $_POST['fuel_item_id'] ?? [];
         $fuel_qtys = $_POST['quantity'] ?? [];
-        $containers = $_POST['container'] ?? [];
 
         // === Insert into gas_slips table ===
         // Take the first destination as the "primary route_id"
@@ -116,10 +114,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $qty = 0; // or handle invalid input
             }
-            $hasContainer = in_array($index, array_keys($containers)) ? 'Yes' : 'No'; // checkbox value
+            $container = 'no';
 
             if ($fuel_item_id && ($qty === 'FT' || $qty > 0)) {
-                $stmt_fuel->bind_param("siss", $gas_slip_custom_id, $fuel_item_id, $qty, $hasContainer);
+                $stmt_fuel->bind_param("siss", $gas_slip_custom_id, $fuel_item_id, $qty, $container);
                 if (!$stmt_fuel->execute()) {
                     throw new Exception("Error inserting fuel request: " . $stmt_fuel->error);
                 }
@@ -293,7 +291,6 @@ include 'header.php';
                 <th>Item</th>
                 <th>Qty</th>
                 <th>Unit</th>
-                <th>Container</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -755,21 +752,6 @@ function addFuelRow() {
   const unitCell = document.createElement('td');
   unitCell.className = 'unit text-center';
 
-  // Container <td> with checkbox
-  const containerCell = document.createElement('td');
-  containerCell.className = 'text-center';
-
-  const containerCheckbox = document.createElement('input');
-  containerCheckbox.type = 'checkbox';
-  containerCheckbox.name = 'container[]';
-  containerCheckbox.value = 'yes';
-  containerCheckbox.style.display = 'none'; // only shown if container is allowed
-  containerCheckbox.style.width = '20px';
-  containerCheckbox.style.height = '20px';
-  containerCheckbox.style.cursor = 'pointer';
-
-  containerCell.appendChild(containerCheckbox);
-
   // Remove button
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
@@ -789,14 +771,6 @@ function addFuelRow() {
 
     // Set unit
     unitCell.textContent = fuel ? fuel.unit : '';
-
-    // Show or hide container checkbox
-    if (fuel && fuel.container === 'yes') {
-      containerCheckbox.style.display = 'inline-block';
-    } else {
-      containerCheckbox.style.display = 'none';
-      containerCheckbox.checked = false;
-    }
 
     // Autofill quantity for diesel/unleaded
     if ((fuelName.includes('diesel') || fuelName.includes('unleaded'))) {
@@ -847,7 +821,6 @@ function addFuelRow() {
   row.appendChild(fuelTypeCell);
   row.appendChild(qtyCell);
   row.appendChild(unitCell);
-  row.appendChild(containerCell);
   row.appendChild(actionCell);
 
   tbody.appendChild(row);

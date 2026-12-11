@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/includes/display_format.php';
 require_once 'includes/config.php';
 
 $conn = getDBConnection();
@@ -45,7 +46,7 @@ $sql = "
         gs.date_issued,
         gs.validity_until,
         gs.status,
-        gs.purpose,
+        gs.purpose, gs.transaction_type,
         gs.recommended_at,
 
         CONCAT(
@@ -442,6 +443,12 @@ body {
         </div>
 
 
+        <?php if ($slip['transaction_type'] === 'advance'): ?>
+            <div role="note" style="border:2px solid; font-weight:bold; text-align:center; padding:8px;">
+                NOTE: ADVANCE WITHDRAWAL &mdash; Fuel already withdrawn. Do not dispense again.
+            </div>
+        <?php endif; ?>
+
         <!-- GAS SLIP NUMBER -->
 
         <div class="slip-number">
@@ -494,7 +501,7 @@ body {
                 </div>
 
                 <div class="info-value">
-                    <?= htmlspecialchars($slip['purpose']) ?>
+                    <?= htmlspecialchars(formatPurpose($slip['purpose'], $slip['transaction_type'], false)) ?>
                 </div>
 
             </div>

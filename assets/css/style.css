@@ -789,6 +789,91 @@ input[type="date"] {
 }
 
 
+/* Advance Withdrawal switch in the Fuel Requests modal */
+.advance-withdrawal-card {
+  --advance-surface: var(--bs-tertiary-bg, #f8f9fa);
+  --advance-border: var(--bs-border-color, #dee2e6);
+  --advance-help: var(--bs-secondary-color, #495057);
+  --advance-tint: #ecf8f5;
+  --advance-accent: #0f766e;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--advance-border);
+  border-radius: .75rem;
+  background-color: var(--advance-surface);
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+body.dark-mode .advance-withdrawal-card {
+  --advance-surface: #273449;
+  --advance-border: #526176;
+  --advance-help: #cbd5e1;
+  --advance-tint: #163c3a;
+  --advance-accent: var(--bs-teal, #20c997);
+}
+
+.advance-withdrawal-card:has(.advance-withdrawal-switch:checked) {
+  background-color: var(--advance-tint);
+  border-color: var(--advance-accent);
+}
+
+.advance-withdrawal-card .advance-withdrawal-switch {
+  grid-area: 1 / 3;
+  float: none;
+  margin: 0;
+  width: 2.5rem;
+  height: 1.35rem;
+  background-color: var(--bs-gray-600, #6c757d);
+  border-color: var(--bs-gray-600, #6c757d);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='3' fill='%23fff'/%3E%3C/svg%3E");
+  cursor: inherit;
+  transition: background-position .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+.advance-withdrawal-card .advance-withdrawal-switch:checked {
+  background-color: #0f766e;
+  border-color: var(--advance-accent);
+}
+
+.advance-withdrawal-card .advance-withdrawal-switch:focus-visible {
+  outline: 2px solid var(--advance-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.advance-withdrawal-card:has(.advance-withdrawal-switch:disabled) {
+  cursor: default;
+}
+
+.advance-withdrawal-icon { grid-area: 1 / 1; }
+.advance-withdrawal-copy { grid-area: 1 / 2; overflow-wrap: anywhere; }
+.advance-withdrawal-help { color: var(--advance-help); }
+
+.advance-withdrawal-on,
+.advance-withdrawal-switch:checked ~ .advance-withdrawal-copy .advance-withdrawal-off {
+  display: none;
+}
+
+.advance-withdrawal-switch:checked ~ .advance-withdrawal-copy .advance-withdrawal-on {
+  display: inline;
+}
+
+.advance-withdrawal-switch:checked ~ .advance-withdrawal-icon {
+  color: var(--advance-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advance-withdrawal-card,
+  .advance-withdrawal-card .advance-withdrawal-switch {
+    transition: none;
+  }
+}
+
 /* === Alerts === */
 .alert {
   border-radius: 0.375rem;
@@ -1188,6 +1273,29 @@ body.dark-mode .duplicate-slip-meta { border-color: #475569; }
     
 }
 
+.print-area .advance-print-note {
+    width: 96%;
+    box-sizing: border-box;
+    margin: 2px 0 4px;
+    padding: 3px 2px;
+    border: 1px solid #a3a3a3;
+    border-radius: 0;
+    background-color: #d4d4d4 !important;
+    color: #000000 !important;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    break-inside: avoid;
+}
+
+.print-area .advance-print-note strong {
+    color: inherit !important;
+}
+
 .print-area td,
 .print-area th {
     border: 1px solid #000;
@@ -1322,7 +1430,8 @@ body.dark-mode .duplicate-slip-meta { border-color: #475569; }
         margin-bottom: 2px !important;
     }
 
-    .print-area table {
+    .print-area table,
+    .print-area .advance-print-note {
         width: 100% !important;
     }
 
@@ -2726,6 +2835,13 @@ body.dark-mode .print-area img[alt="Scan to verify gas slip"] {
     background-color: #ffffff !important;
     color: #333333 !important;
     border-color: #000000 !important;
+  }
+
+  .print-area .advance-print-note {
+    background-color: #d4d4d4 !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .print-area img[alt="Scan to verify gas slip"] {

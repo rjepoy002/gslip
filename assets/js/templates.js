@@ -30,6 +30,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
   btn.addEventListener('click', function () {
 
+    if (Array.from(document.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) {
+      Swal.fire({ icon: 'warning', text: 'Advance Withdrawal rows cannot be saved as a template.' });
+      return;
+    }
+
     const templateName = document.getElementById('template_name').value.trim();
 
     if (!templateName) {

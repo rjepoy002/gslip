@@ -17,7 +17,7 @@ SELECT
     gs.date_issued,
     gs.validity_until,
     gs.requested_by,
-    gs.purpose,
+    gs.purpose, gs.transaction_type,
     gs.status,
     gs.printed_at,
     gs.recommended_at,

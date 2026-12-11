@@ -1,5 +1,6 @@
 <?php
 require_once 'includes/auth.php';
+require_once 'includes/auth_security.php';
 require_once 'includes/gas_slip_data.php';
 require_once 'includes/recommender_assignment.php';
 
@@ -68,7 +69,7 @@ $templates = $stmtTemplates
     
     <?php include 'includes/dark-mode-preload.php'; ?>
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
@@ -96,7 +97,8 @@ $templates = $stmtTemplates
 
       <form id="gasSlipForm" method="post" action="save_gas_slip.php">
 
-        <input type="hidden" name="save_template" id="save_template_flag">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars(authCsrf(), ENT_QUOTES) ?>">
+         <input type="hidden" name="save_template" id="save_template_flag">
 
         <div class="panel-container">
             <div class="page-header mb-2">
@@ -288,6 +290,8 @@ $templates = $stmtTemplates
 
                 <!-- FUEL REQUEST -->
                 <td class="text-center fuel-cell">
+                  <input type="hidden" name="transaction_type[]" class="transaction-type"
+                         value="<?= ($gasSlip['transaction_type'] ?? 'normal') === 'advance' ? 'advance' : 'normal' ?>">
 
                   <!-- REQUIRED: must default to [] -->
                   <input type="hidden"
@@ -299,6 +303,7 @@ $templates = $stmtTemplates
                           class="btn btn-sm btn-outline-primary fuel-btn">
                     👁 View (<span class="fuel-count">0</span>)
                   </button>
+                  <div class="advance-fuel-badge d-none mt-1"><span class="badge bg-warning text-dark">ADVANCE</span></div>
 
                 </td>
 
@@ -608,6 +613,19 @@ $templates = $stmtTemplates
       </div>
 
       <div class="modal-body">
+        <label class="advance-withdrawal-card form-switch mb-3" for="advanceWithdrawal">
+          <input type="checkbox" class="form-check-input advance-withdrawal-switch" id="advanceWithdrawal"
+                 role="switch" aria-labelledby="advanceWithdrawalLabel" aria-describedby="advanceWithdrawalHelp">
+          <i class="fas fa-gas-pump advance-withdrawal-icon" aria-hidden="true"></i>
+          <span class="advance-withdrawal-copy">
+            <span class="d-block fw-semibold" id="advanceWithdrawalLabel">Advance Withdrawal</span>
+            <span class="small d-block advance-withdrawal-help" id="advanceWithdrawalHelp">
+              <span class="advance-withdrawal-off">Enable for fuel that has already been withdrawn.</span>
+              <span class="advance-withdrawal-on">Enter the actual quantity of fuel already withdrawn.</span>
+            </span>
+          </span>
+        </label>
+        <div id="fuelRequestError" class="alert alert-danger d-none" role="alert"></div>
 
         <table class="styled-table excel-table">
 
@@ -616,8 +634,7 @@ $templates = $stmtTemplates
             <tr>
               <th style="width:40px">#</th>
               <th>Fuel Item</th>
-              <th style="width:120px">Qty</th>
-              <th style="width:100px" hidden>Container</th>
+              <th style="width:30%" id="fuelQuantityHeading">Qty</th>
               <th style="width:80px">Action</th>
             </tr>
 
@@ -711,8 +728,7 @@ if (!empty($_SESSION['area'])) {
             return [
               'id'        => (int) ($f['id'] ?? 0),
               'name'      => (string) ($f['name'] ?? ''),
-              'unit'      => (string) ($f['unit'] ?? ''),
-              'container' => strtolower($f['container'] ?? '') === 'yes'
+              'unit'      => (string) ($f['unit'] ?? '')
             ];
           }, $fuel_items)
         : []
@@ -723,9 +739,9 @@ if (!empty($_SESSION['area'])) {
 <script src="assets/js/sidebar.js"></script>
 <script src="assets/js/grid.js?v=<?= filemtime(__DIR__ . '/assets/js/grid.js') ?>"></script>
 <script src="assets/js/destinations.js?v=<?= filemtime(__DIR__ . '/assets/js/destinations.js') ?>"></script>
-<script src="assets/js/fuel_requests.js"></script>
-<script src="assets/js/vehicles.js"></script>
-<script src="assets/js/templates.js"></script>
+<script src="assets/js/fuel_requests.js?v=<?= filemtime(__DIR__ . '/assets/js/fuel_requests.js') ?>"></script>
+<script src="assets/js/vehicles.js?v=<?= filemtime(__DIR__ . '/assets/js/vehicles.js') ?>"></script>
+<script src="assets/js/templates.js?v=<?= filemtime(__DIR__ . '/assets/js/templates.js') ?>"></script>
 <script src="assets/js/template_loader.js?v=<?= filemtime(__DIR__ . '/assets/js/template_loader.js') ?>"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
 
@@ -895,6 +911,8 @@ if (!empty($_SESSION['area'])) {
     };
 
     const confirmGasSlipSubmission = () => {
+      if (saveBtn.disabled) return;
+      saveBtn.disabled = true;
       Swal.fire({
         title: 'Save Gas Slip?',
         text: 'Please confirm that all details are correct.',
@@ -906,11 +924,14 @@ if (!empty($_SESSION['area'])) {
       }).then(result => {
         if (result.isConfirmed) {
           submitGasSlip();
+        } else {
+          saveBtn.disabled = false;
         }
       });
     };
 
     const requestAssignedRecommender = () => {
+      if (saveBtn.disabled) return;
       if (eligibleRecommenders.length === 0) {
         Swal.fire({
           icon: 'error',
@@ -924,6 +945,7 @@ if (!empty($_SESSION['area'])) {
         `<option value="${recommender.id}">${escapeHtml(recommender.name)}</option>`
       ).join('');
 
+      saveBtn.disabled = true;
       Swal.fire({
         title: 'Recommender Required',
         html: `Please select your assigned recommender before submitting this gas slip.
@@ -941,6 +963,7 @@ if (!empty($_SESSION['area'])) {
           return recommenderId;
         }
       }).then(result => {
+        saveBtn.disabled = false;
         if (!result.isConfirmed) return;
 
         let assignmentInput = form.querySelector('[name="assigned_recommender_id"]');
@@ -986,7 +1009,8 @@ if (!empty($_SESSION['area'])) {
       (e) => {
 
         e.preventDefault();
-  
+        if (saveBtn.disabled) return;
+
         let errors = [];
 
         const rows =
@@ -1120,6 +1144,11 @@ if (!empty($_SESSION['area'])) {
 
           let rowErrors = [];
 
+          if (row.querySelector('.transaction-type')?.value === 'advance') {
+            const error = advanceFuelError(row, fuelItems);
+            if (error) errors.push(`Row ${rowNum}: ${error}`);
+          }
+
           if (!vehicle)
             rowErrors.push('Vehicle');
 
@@ -1217,6 +1246,12 @@ if (!empty($_SESSION['area'])) {
       newRow.querySelectorAll(
         'input[type="hidden"]'
       ).forEach(i => i.value = '');
+
+      const transactionType = newRow.querySelector('.transaction-type');
+      if (transactionType) transactionType.value = 'normal';
+      newRow.querySelector('.advance-fuel-badge')?.classList.add('d-none');
+      // Do not inherit route or vehicle calculation metadata from the source row.
+      for (const key of Object.keys(newRow.dataset)) delete newRow.dataset[key];
 
       // Auto set validity
       setValidityPlusOne(newRow);

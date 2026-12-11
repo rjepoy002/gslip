@@ -112,7 +112,7 @@ $stmt = $conn->prepare("
     gs.approved_at,
     gs.printed_at,
     gs.approver_type,
-    gs.purpose,
+    gs.purpose, gs.transaction_type,
     gs.status,
     v.plate_no,
     v.brand,
@@ -255,7 +255,7 @@ $showExpired = $isExpired && $data['status'] !== 'approved';
       <div class="info-item info-full">
           <div class="info-label">Purpose</div>
           <div class="info-value">
-              <?= nl2br(htmlspecialchars(formatPurpose($data['purpose']))) ?>
+              <?= nl2br(htmlspecialchars(formatPurpose($data['purpose'] ?? '', $data['transaction_type'] ?? null))) ?>
           </div>
       </div>
 

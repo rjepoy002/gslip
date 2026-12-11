@@ -31,7 +31,7 @@ try {
         'department_approval_settings (department_id INT, area_id INT, recommender_only TINYINT)',
         'approval_global_settings (id INT PRIMARY KEY, private_vehicle_approver_user_id INT)',
         "vehicles (id INT PRIMARY KEY, ownership VARCHAR(30), plate_no VARCHAR(20) DEFAULT 'TEST', brand VARCHAR(50) DEFAULT 'Test', model VARCHAR(50) DEFAULT 'Test')",
-        "gas_slips (id INT PRIMARY KEY, gas_slip_id VARCHAR(30), user_id INT, area_id INT, vehicle_id INT DEFAULT 1, status VARCHAR(20), recommended_by INT, approved_by INT, rejected_by INT, date_issued DATETIME DEFAULT CURRENT_TIMESTAMP, validity_until DATE DEFAULT '2099-01-01', purpose VARCHAR(255) DEFAULT 'Test', requested_by VARCHAR(100) DEFAULT 'Test', recommended_at DATETIME, approved_at DATETIME, rejected_at DATETIME, printed_at DATETIME, approver_type VARCHAR(20), rejection_reason TEXT)",
+        "gas_slips (id INT PRIMARY KEY, gas_slip_id VARCHAR(30), user_id INT, area_id INT, vehicle_id INT DEFAULT 1, status VARCHAR(20), recommended_by INT, approved_by INT, rejected_by INT, date_issued DATETIME DEFAULT CURRENT_TIMESTAMP, validity_until DATE DEFAULT '2099-01-01', purpose VARCHAR(255) DEFAULT 'Test', transaction_type ENUM('normal','advance') NOT NULL DEFAULT 'normal', requested_by VARCHAR(100) DEFAULT 'Test', recommended_at DATETIME, approved_at DATETIME, rejected_at DATETIME, printed_at DATETIME, approver_type VARCHAR(20), rejection_reason TEXT)",
         'routes (id INT PRIMARY KEY, origin VARCHAR(100), destination VARCHAR(100))',
         'gas_slip_routes (id INT PRIMARY KEY, gas_slip_id INT, route_id INT)',
         'fuel_items (id INT PRIMARY KEY, name VARCHAR(50))',
@@ -170,6 +170,7 @@ try {
     include __DIR__ . '/recommender_pending_visibility_cases.php';
     include __DIR__ . '/recommender_approved_visibility_cases.php';
     if (defined('GSLIP_BULK_TEST')) { include __DIR__ . '/bulk_processing_cases.php'; }
+    if (defined('GSLIP_ADVANCE_TEST')) { include __DIR__ . '/advance_withdrawal_cases.php'; }
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
     $conn->rollback();

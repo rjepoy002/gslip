@@ -135,9 +135,9 @@ function monitoringData(mysqli $conn, array $f, int $userId): array
     $page = min($f['page'], $pages);
     $offset = ($page - 1) * $f['size'];
     $order = monitoringSortColumns()[$f['sort']] . ' ' . strtoupper($f['direction']);
-    $rows = monitoringQuery($conn, "SELECT gs.id, gs.gas_slip_id, gs.date_issued, d.name department, a.area_name area, gs.requested_by, gs.purpose, gs.status $from WHERE $where ORDER BY $order, gs.id DESC LIMIT ? OFFSET ?", array_merge($params, [$f['size'], $offset]));
+    $rows = monitoringQuery($conn, "SELECT gs.id, gs.gas_slip_id, gs.date_issued, d.name department, a.area_name area, gs.requested_by, gs.purpose, gs.transaction_type, gs.status $from WHERE $where ORDER BY $order, gs.id DESC LIMIT ? OFFSET ?", array_merge($params, [$f['size'], $offset]));
     $routes = monitoringRoutes($conn, array_map(fn($r) => (int)$r['id'], $rows));
-    foreach ($rows as &$row) { $row['routes'] = $routes[$row['id']] ?? ''; $row['date_display'] = date('m/d/Y h:i A', strtotime($row['date_issued'])); $row['display'] = ['requested_by'=>formatRequestedBy($row['requested_by']), 'purpose'=>formatPurpose($row['purpose']), 'routes'=>formatRoute($row['routes'])]; }
+    foreach ($rows as &$row) { $row['routes'] = $routes[$row['id']] ?? ''; $row['date_display'] = date('m/d/Y h:i A', strtotime($row['date_issued'])); $row['display'] = ['requested_by'=>formatRequestedBy($row['requested_by']), 'purpose'=>formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null), 'routes'=>formatRoute($row['routes'])]; }
     unset($row);
 
     [$graphWhere, $graphParams] = monitoringWhere($f, $moduleAccess, true);
@@ -174,7 +174,7 @@ function monitoringOptions(mysqli $conn, int $userId): array
 function monitoringDetail(mysqli $conn, int $id, int $userId): ?array
 {
     if (!canAccessMonitoring($conn, $userId)) return null;
-    $rows = monitoringQuery($conn, "SELECT gs.id, gs.gas_slip_id, gs.date_issued, d.name department, a.area_name area, gs.requested_by, gs.purpose, gs.status,
+    $rows = monitoringQuery($conn, "SELECT gs.id, gs.gas_slip_id, gs.date_issued, d.name department, a.area_name area, gs.requested_by, gs.purpose, gs.transaction_type, gs.status,
         gs.validity_until, gs.recommended_at, gs.approved_at, gs.printed_at, gs.approver_type,
         CONCAT_WS(' ',ru.first_name,ru.middle_name,ru.last_name) recommended_by,
         CONCAT_WS(' ',au.first_name,au.middle_name,au.last_name) approved_by,
