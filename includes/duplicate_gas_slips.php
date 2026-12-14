@@ -43,7 +43,7 @@ function findPossibleDuplicateGasSlips($conn, $proposals, $excludeGasSlipId = 0)
     $seen = [];
     $excludeGasSlipId = (int) $excludeGasSlipId;
 
-    $candidateStmt = $conn->prepare("\n        SELECT\n            gs.id, gs.gas_slip_id, gs.status, gs.vehicle_id, gs.validity_until, gs.user_id,\n            v.plate_no,\n            TRIM(CONCAT(u.first_name, ' ', COALESCE(u.middle_name, ''), ' ', u.last_name)) AS created_by\n        FROM gas_slips gs\n        INNER JOIN vehicles v ON v.id = gs.vehicle_id\n        INNER JOIN users u ON u.id = gs.user_id\n        WHERE gs.vehicle_id = ?\n          AND gs.validity_until = ?\n          AND DATE(gs.date_issued) = CURDATE()\n          AND gs.id <> ?\n    ");
+    $candidateStmt = $conn->prepare("\n        SELECT\n            gs.id, gs.gas_slip_id, gs.status, gs.vehicle_id, gs.validity_until, gs.transaction_type, gs.user_id,\n            v.plate_no,\n            TRIM(CONCAT(u.first_name, ' ', COALESCE(u.middle_name, ''), ' ', u.last_name)) AS created_by\n        FROM gas_slips gs\n        INNER JOIN vehicles v ON v.id = gs.vehicle_id\n        INNER JOIN users u ON u.id = gs.user_id\n        WHERE gs.vehicle_id = ?\n          AND gs.validity_until = ?\n          AND DATE(gs.date_issued) = CURDATE()\n          AND gs.id <> ?\n    ");
     $routeStmt = $conn->prepare("\n        SELECT r.id, r.destination\n        FROM gas_slip_routes gsr\n        INNER JOIN routes r ON r.id = gsr.route_id\n        WHERE gsr.gas_slip_id = ?\n        ORDER BY r.destination\n    ");
 
     foreach ($proposals as $proposal) {
@@ -82,6 +82,7 @@ function findPossibleDuplicateGasSlips($conn, $proposals, $excludeGasSlipId = 0)
                 'plate_no' => $candidate['plate_no'],
                 'destinations' => $destinations,
                 'validity_until' => $candidate['validity_until'],
+                'transaction_type' => $candidate['transaction_type'],
                 'created_by' => $candidate['created_by'],
                 'status' => $candidate['status'],
                 'created_by_id' => (int) $candidate['user_id']

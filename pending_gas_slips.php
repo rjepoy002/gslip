@@ -58,7 +58,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -107,7 +107,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                     <?php
                     $rowClass = '';
 
-                    if (!empty($row['validity_until'])) {
+                    if ($row['transaction_type'] !== 'advance' && !empty($row['validity_until'])) {
 
                         $today = date('Y-m-d');
 
@@ -119,7 +119,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                     }
                     ?>
 
-                      <tr class="gas-slip-row <?= $rowClass ?>"
+                      <tr class="gas-slip-row <?= $rowClass ?><?= advanceWithdrawalRowClass($row['transaction_type']) ?>"
                           data-id="<?= htmlspecialchars($row['gs_id']); ?>"
                           tabindex="0">
 
@@ -146,6 +146,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                               echo '<span class="badge bg-light text-dark ms-1" title="Unknown">?</span>';
                           }
                         ?>
+                        <?= advanceWithdrawalTag($row['transaction_type']) ?>
                       </td>
 
                       <td>
@@ -157,7 +158,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                       </td>
 
                       <td class="text-truncate" style="max-width: 240px;">
-                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)); ?>
+                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')); ?>
                       </td>
 
                       <td>
@@ -240,7 +241,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
 
-<script src="assets/js/app-ui.js"></script>
+<script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>"></script>
 <script src="assets/js/gas-slip.js"></script>
 <script src="assets/js/notifications.js"></script>
 

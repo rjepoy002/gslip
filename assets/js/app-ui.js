@@ -7,7 +7,74 @@ document.addEventListener('DOMContentLoaded', function () {
   initLogoutSweetAlert();
   showFlashMessage();
   initPrintCheckCell(); // 👈 add this
-});
+  initAdvanceWithdrawalTooltip();
+}, {once: true});
+
+function initAdvanceWithdrawalTooltip() {
+  const selector = '.advance-withdrawal-tag, .validity-date-help';
+  let trigger;
+  let tooltip;
+
+  function hide() {
+    tooltip?.remove();
+    tooltip = trigger = null;
+  }
+
+  function show(button) {
+    if (trigger === button) return;
+    hide();
+    trigger = button;
+    tooltip = document.createElement('div');
+    tooltip.className = 'advance-withdrawal-tooltip no-modal';
+    // The trigger already exposes the same warning to assistive technology.
+    tooltip.setAttribute('aria-hidden', 'true');
+    tooltip.textContent = button.getAttribute('aria-label');
+    if (button.matches('.validity-date-help')) document.body.append(tooltip);
+    else button.after(tooltip);
+
+    position();
+  }
+
+  function position() {
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    if (!trigger.isConnected || rect.bottom < 0 || rect.top > window.innerHeight) {
+      hide();
+      return;
+    }
+    const {offsetWidth: width, offsetHeight: height} = tooltip;
+    const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8));
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${rect.top >= height + 8 ? rect.top - height : rect.bottom}px`;
+  }
+
+  document.addEventListener('pointerover', event => {
+    const button = event.target.closest(selector);
+    if (button && event.pointerType === 'mouse') show(button);
+  });
+  document.addEventListener('pointerout', event => {
+    if (!trigger || event.pointerType !== 'mouse') return;
+    if (event.target !== trigger && event.target !== tooltip) return;
+    if (event.relatedTarget !== trigger && event.relatedTarget !== tooltip && !trigger.matches(':focus-visible')) hide();
+  });
+  document.addEventListener('focusin', event => {
+    if (event.target.matches(selector)) show(event.target);
+  });
+  document.addEventListener('focusout', event => {
+    if (event.target === trigger && event.relatedTarget !== tooltip) hide();
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest(selector);
+    if (button) show(button);
+    else if (event.target !== tooltip) hide();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && trigger) hide();
+  });
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('resize', position);
+  window.addEventListener('scroll', position, true);
+}
 
 /* ================= FLASH MESSAGE ================= */
 function showFlashMessage() {

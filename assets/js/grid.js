@@ -20,9 +20,47 @@ document.addEventListener('DOMContentLoaded', function () {
   const formatted = `${yyyy}-${mm}-${dd}`;
 
   dateInputs.forEach(input => {
-    if (!input.value) input.value = formatted;
+    if (!input.value && input.closest('tr')?.querySelector('.transaction-type')?.value !== 'advance') {
+      input.value = formatted;
+    }
   });
 });
+
+const gasSlipDateSelector = '#gasSlipGrid input[name="validity_until[]"]';
+const manilaDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+
+function isAdvanceDateInput(input) {
+  return input.closest('tr')?.querySelector('.transaction-type')?.value === 'advance';
+}
+
+function updateGasSlipDateRules(input) {
+  const advance = isAdvanceDateInput(input);
+  input.required = advance;
+  if (advance) {
+    const parts = Object.fromEntries(manilaDate.formatToParts().map(part => [part.type, part.value]));
+    input.max = `${parts.year}-${parts.month}-${parts.day}`;
+  } else {
+    input.removeAttribute('max');
+  }
+  input.setCustomValidity(advance && input.validity.rangeOverflow
+    ? 'Fuel claimed date cannot be later than today.' : '');
+}
+
+document.addEventListener('gas-slip-transaction-change', event => {
+  const input = event.target.querySelector(gasSlipDateSelector);
+  if (!input) return;
+  // A validity date is not confirmation of when the fuel was claimed.
+  if (isAdvanceDateInput(input)) input.value = '';
+  updateGasSlipDateRules(input);
+});
+
+for (const name of ['focusin', 'input']) {
+  document.addEventListener(name, event => {
+    if (event.target.matches(gasSlipDateSelector)) updateGasSlipDateRules(event.target);
+  });
+}
 
 /* =========================================================
    EXCEL-LIKE DATE PICKER
@@ -82,6 +120,7 @@ document.addEventListener('keydown', function (e) {
     const grid = document.getElementById('gasSlipGrid');
     if (!grid) return;
     const seed = () => grid.querySelectorAll(selector).forEach(input => {
+      if (!fields.has(input) && input.matches(gasSlipDateSelector)) updateGasSlipDateRules(input);
       stateFor(input); rowId(input.closest('tr'));
     });
     seed();
@@ -131,6 +170,8 @@ document.addEventListener('keydown', function (e) {
     ++state.version;
     const version = state.version;
     const row = input.closest('tr');
+    const isDate = input.matches(gasSlipDateSelector);
+    if (isDate && isAdvanceDateInput(input)) return;
     const body = row.parentElement;
     const rows = rowsIn(body);
     const index = rows.indexOf(row);
@@ -138,14 +179,18 @@ document.addEventListener('keydown', function (e) {
     const sourceId = rowId(row);
     const targets = rows.slice(index + 1).map(next => {
       const field = Array.from(next.querySelectorAll('input')).find(candidate => candidate.name === input.name);
-      return field ? {row: next, id: rowId(next), field, value: field.value, version: stateFor(field).version} : null;
+      return field && !(isDate && isAdvanceDateInput(field))
+        ? {row: next, id: rowId(next), field, value: field.value, version: stateFor(field).version} : null;
     }).filter(Boolean);
+    if (!targets.length) return;
     pending = true;
     try {
       const result = await Swal.fire({
         icon: 'question',
         title: 'Apply to All Below?',
-        text: `Apply this ${input.name === 'purpose[]' ? 'Purpose' : 'Validity Until'} to all rows below this row?`,
+        text: isDate
+          ? 'Apply this Validity Until date to all normal rows below this row?'
+          : 'Apply this Purpose to all rows below this row?',
         showCancelButton: true,
         cancelButtonText: 'No, Keep Individual',
         confirmButtonText: 'Apply to All Below',
@@ -155,7 +200,9 @@ document.addEventListener('keydown', function (e) {
       if (!result.isConfirmed || !row.isConnected || row.parentElement !== body || rowId(row) !== sourceId ||
           state.version !== version || input.value !== newValue || currentRows.length !== rows.length ||
           rows.some((original, position) => currentRows[position] !== original) ||
+          (isDate && isAdvanceDateInput(input)) ||
           targets.some(target => !target.field.isConnected || rowId(target.row) !== target.id ||
+            (isDate && isAdvanceDateInput(target.field)) ||
             target.field.value !== target.value || stateFor(target.field).version !== target.version)) return;
       for (const target of targets) {
         target.field.value = newValue;

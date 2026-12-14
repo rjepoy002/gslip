@@ -83,12 +83,12 @@ if ($api) {
 <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
 <link rel="stylesheet" href="assets/css/bootstrap.min.css">
 <?php include __DIR__ . '/includes/dark-mode-preload.php'; ?>
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
 <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
 <link rel="stylesheet" href="assets/css/monitoring.css">
 <script src="assets/js/sweetalert2.all.min.js" defer></script>
 <script src="assets/js/bootstrap.bundle.min.js" defer></script>
-<script src="assets/js/app-ui.js" defer></script>
+<script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>" defer></script>
 <script src="assets/js/chart.js/chart.min.js" defer></script>
 <script src="assets/js/gas-slip.js" defer></script>
 <script src="assets/js/monitoring.js" defer></script>
@@ -133,6 +133,7 @@ if ($api) {
 </dialog>
 </form>
 <section class="panel"><div class="table-heading"><h2>Approved / Printed Gas Slips</h2><label>Rows per page<select id="size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label></div>
+<template id="advance-withdrawal-tag"><?= advanceWithdrawalTag('advance') ?></template>
 <div class="table-scroll"><table><thead><tr>
 <?php foreach (['number'=>'Gas Slip No.', 'date'=>'Date Issued', 'department'=>'Department', 'area'=>'Area', 'requester'=>'Requested By'] as $key=>$label): ?>
 <th scope="col" data-column="<?= $key ?>" <?= $key === 'date' ? 'aria-sort="descending"' : '' ?>><button type="button" data-sort="<?= $key ?>"><?= $label ?> <span><?= $key === 'date' ? '▼' : '↕' ?></span></button></th>

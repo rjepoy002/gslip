@@ -528,7 +528,7 @@ body {
             <div class="info-row">
 
                 <div class="info-label">
-                    Valid Until
+                    <?= $slip['transaction_type'] === 'advance' ? 'Fuel Claimed Date' : 'Valid Until' ?>
                 </div>
 
                 <div class="info-value">

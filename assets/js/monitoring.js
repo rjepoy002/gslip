@@ -79,7 +79,12 @@
             tr.setAttribute('aria-label', `View gas slip ${row.gas_slip_id}`);
             const number = document.createElement('td');
             const link = text('button', row.gas_slip_id, 'slip-link');
-            link.type = 'button'; link.dataset.id = row.id; number.append(link); tr.append(number);
+            link.type = 'button'; link.dataset.id = row.id; number.append(link);
+            if (row.transaction_type === 'advance') {
+                tr.classList.add('advance-withdrawal-row');
+                number.append($('advance-withdrawal-tag').content.cloneNode(true));
+            }
+            tr.append(number);
             for (const key of ['date_display', 'department', 'area', 'requested_by', 'purpose', 'routes']) tr.append(text('td', (row.display?.[key] ?? row[key]) || '—'));
             const status = document.createElement('td');
             status.append(text('span', row.status === 'printed' ? 'Printed' : 'Approved', 'badge ' + row.status));

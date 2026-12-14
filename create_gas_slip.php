@@ -182,7 +182,8 @@ $templates = $stmtTemplates
                 </tr>
 
                 <tr class="sub-header">
-                <th>Validity Until</th>
+                <th>Validity Until<button type="button" class="validity-date-help ms-1"
+                  aria-label="For Advance Withdrawal, enter the actual date the fuel was claimed at the gas station. Advance withdrawals do not expire."><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></th>
                 <th>Purpose</th>
                 <th>Requested By</th>
 
@@ -213,7 +214,7 @@ $templates = $stmtTemplates
                             $today         = date('Y-m-d');
 
                             // If expired/older than today → set to tomorrow
-                            if ($savedValidity < $today) {
+                            if (($gasSlip['transaction_type'] ?? null) !== 'advance' && $savedValidity < $today) {
                                 $validityValue = date('Y-m-d', strtotime('+1 day'));
                             } else {
                                 $validityValue = $savedValidity;
@@ -736,7 +737,7 @@ if (!empty($_SESSION['area'])) {
 
 </script>
 
-<script src="assets/js/sidebar.js"></script>
+<script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>"></script>
 <script src="assets/js/grid.js?v=<?= filemtime(__DIR__ . '/assets/js/grid.js') ?>"></script>
 <script src="assets/js/destinations.js?v=<?= filemtime(__DIR__ . '/assets/js/destinations.js') ?>"></script>
 <script src="assets/js/fuel_requests.js?v=<?= filemtime(__DIR__ . '/assets/js/fuel_requests.js') ?>"></script>
@@ -780,6 +781,8 @@ if (!empty($_SESSION['area'])) {
     })[character]);
 
     const finalizeGasSlipSubmission = () => {
+      form.querySelectorAll(gasSlipDateSelector).forEach(updateGasSlipDateRules);
+      if (!form.reportValidity()) return;
       saveBtn.disabled = true;
       window.isDirty = false;
       form.submit();
@@ -833,7 +836,7 @@ if (!empty($_SESSION['area'])) {
           <div class="duplicate-slip-vehicle">${escapeHtml(duplicate.plate_no)}</div>
           <div class="duplicate-slip-destination">${duplicate.destinations.map(escapeHtml).join(', ')}</div>
           <div class="duplicate-slip-meta">
-            <div><span>Valid until</span><strong>${formatDuplicateDate(duplicate.validity_until)}</strong></div>
+            <div><span>${duplicate.transaction_type === 'advance' ? 'Fuel Claimed Date' : 'Valid until'}</span><strong>${formatDuplicateDate(duplicate.validity_until)}</strong></div>
             <div><span>Created by</span><strong>${escapeHtml(duplicate.created_by)}</strong></div>
           </div>
           ${viewLink}
@@ -1255,6 +1258,7 @@ if (!empty($_SESSION['area'])) {
 
       // Auto set validity
       setValidityPlusOne(newRow);
+      updateGasSlipDateRules(newRow.querySelector('input[name="validity_until[]"]'));
 
       tbody.appendChild(newRow);
 

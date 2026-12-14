@@ -146,7 +146,7 @@ $result = $stmt->get_result();
 $data = $result->fetch_assoc();
 $canRecommendSlip = !$readOnly && canUserAccessGasSlip($conn, $userId, (int) $gas_slip_id, 'recommend');
 $canApproveSlip = !$readOnly && canUserAccessGasSlip($conn, $userId, (int) $gas_slip_id, 'approve');
-$isExpired = strtotime(date('Y-m-d', strtotime($data['validity_until']))) < strtotime(date('Y-m-d'));
+$isExpired = ($data['transaction_type'] ?? null) !== 'advance' && strtotime(date('Y-m-d', strtotime($data['validity_until']))) < strtotime(date('Y-m-d'));
 
 if (!$data) {
   if ($mode === 'json') {
@@ -227,7 +227,7 @@ $showExpired = $isExpired && $data['status'] !== 'approved';
       </div>
 
       <div class="info-item">
-          <div class="info-label">Validity Until</div>
+          <div class="info-label"><?= ($data['transaction_type'] ?? null) === 'advance' ? 'Fuel Claimed Date' : 'Validity Until' ?></div>
           <div class="info-value <?= $showExpired ? 'text-danger fw-semibold' : '' ?>">
               <?= date('M d, Y · h:i A', strtotime($data['validity_until'])) ?>
               <?= $showExpired ? ' (Expired)' : '' ?>

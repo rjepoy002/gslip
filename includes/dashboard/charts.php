@@ -349,7 +349,7 @@
             <?php $no = 1; ?>
             <?php while ($row = $recentResult->fetch_assoc()): ?>
                 <tr
-                    class="gas-slip-row recent-gas-slip"
+                    class="gas-slip-row recent-gas-slip<?= advanceWithdrawalRowClass($row['transaction_type']) ?>"
                     data-id="<?= (int) $row['id']; ?>"
                     tabindex="0"
                     aria-label="View gas slip <?= htmlspecialchars($row['gas_slip_id']); ?> details"
@@ -382,6 +382,7 @@
                         }
                         }
                         ?>
+                        <?= advanceWithdrawalTag($row['transaction_type']) ?>
                     </td>
 
                     <td>
@@ -392,7 +393,7 @@
                         <?= htmlspecialchars(formatRequestedBy($row['requested_by'])); ?>
                     </td>
 
-                    <td><?= htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)) ?></td>
+                    <td><?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')) ?></td>
 
                     <td>
                         <?= htmlspecialchars(formatRoute($row['route_path'])) ?>

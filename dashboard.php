@@ -211,7 +211,7 @@ if ($isRecommender) {
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -377,7 +377,7 @@ window.egslipPushPromptOnLogin = true;
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
 
-<script src="assets/js/app-ui.js"></script>
+<script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>"></script>
 <script src="assets/js/gas-slip.js"></script>
 
 

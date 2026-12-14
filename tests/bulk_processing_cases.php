@@ -68,7 +68,7 @@ verifyAccess(!bulkHttp('add_name',['group'=>$g2,'name'=>'r. socrates'])['success
 $other=(int)bulkHttp('create',['name'=>'Routine'],11)['group'];
 verifyAccess(bulkHttp('add_name',['group'=>$other,'name'=>'R. Socrates'],11)['success'],'Different owners may share Requested By names');
 addBulkSlip(201,' r.  socrates ');addBulkSlip(202);
-$conn->query("UPDATE gas_slips SET transaction_type = 'advance' WHERE id=202");addBulkSlip(203,'Other Name');addBulkSlip(204,'R. Socrates',23);
+$conn->query("UPDATE gas_slips SET transaction_type = 'advance', validity_until = '2020-01-01' WHERE id=202");addBulkSlip(203,'Other Name');addBulkSlip(204,'R. Socrates',23);
 verifyAccess(bulkIds(bulkHttp('state',['group'=>$group])['records'])===[201,202],'Pending groups dynamically match normalized names with department authorization');
 addBulkSlip(205);
 verifyAccess(bulkIds(bulkHttp('state',['group'=>$group])['records'])===[201,202,205],'New matching records join automatically');
@@ -159,7 +159,7 @@ $conn->query('UPDATE gas_slips SET printed_at=NULL,approved_at=NOW() WHERE id=20
 verifyAccess((int)historyRows('approved_slips.php',$other)['total']===0,'Approved groups enforce private ownership');
 // Automatic mixed workflows preserve private recommendation and final private approval.
 addBulkSlip(212,'Private Driver',20,'pending',2);addBulkSlip(213,'Private Driver Two',20,'pending',2);
-$conn->query("UPDATE gas_slips SET transaction_type = 'advance' WHERE id=212");
+$conn->query("UPDATE gas_slips SET transaction_type = 'advance', validity_until = '2020-01-01' WHERE id=212");
 $snap=snapshotBulk('approve',0,[212,213],30);
 verifyAccess($snap['snapshot']['records'][0]['workflow']==='recommend','Private pending record retains its database-authorized recommendation step');
 $done=bulkHttp('process',['token'=>$snap['token'],'acknowledge'=>true,'phrase'=>'APPROVE ALL'],30);
@@ -193,9 +193,11 @@ $snap=snapshotBulk('recommend',0,[220,227]);$conn->query('UPDATE users SET assig
 verifyAccess(!bulkHttp('process',['token'=>$snap['token'],'acknowledge'=>true])['success'],'Changed authorization invalidates the confirmed eligible set');
 $conn->query('UPDATE users SET assigned_recommender_id=10 WHERE id=20');
 addBulkSlip(223,'Individual rejection');
+$conn->query("UPDATE gas_slips SET transaction_type='advance', validity_until='2020-01-01' WHERE id=223");
 $individualPost=stream_context_create(['http'=>['method'=>'POST','ignore_errors'=>true,'follow_location'=>0,'timeout'=>5,'header'=>'Content-Type: application/x-www-form-urlencoded','content'=>'gas_slip_id=223&rejection_reason=Original+individual+review']]);
 file_get_contents('http://'.$address.'/reject_gas_slip.php?fixture_user=10',false,$individualPost);
-verifyAccess($conn->query('SELECT status FROM gas_slips WHERE id=223')->fetch_row()[0]==='rejected','Original individual Reject endpoint remains functional');
+verifyAccess($conn->query('SELECT status, validity_until FROM gas_slips WHERE id=223')->fetch_assoc() ===
+    ['status' => 'rejected', 'validity_until' => '2020-01-01'], 'Individual rejection retains the old Advance claimed date');
 // Multi-role accounts retain both authorized record workflows without a manual selector.
 $conn->query('INSERT INTO department_approvers VALUES (8,1,10,1)');
 addBulkSlip(224,'Dual role approval',20,'recommended');addBulkSlip(225,'Dual role approval two',20,'recommended');

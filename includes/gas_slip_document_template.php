@@ -43,14 +43,14 @@ $isAdvanceWithdrawal = ($slip['transaction_type'] ?? null) === 'advance';
     </table>
 
     <?php if ($isAdvanceWithdrawal): ?>
-        <div class="advance-print-note"><strong>NOTE: ADVANCE WITHDRAWAL</strong> &mdash; Fuel already withdrawn. Do not dispense again.</div>
+        <div class="advance-print-note"><strong>NOTE: ADVANCE WITHDRAWAL</strong> &mdash; Fuel already claimed. Do not claim again.</div>
     <?php endif; ?>
 
     <table class="no-border mt-2"><tr><td>
         Type of Vehicle: <u><strong><?= htmlspecialchars($slip['plate_no'] . ' - ' . $slip['brand'] . ' ' . $slip['model'], ENT_QUOTES, 'UTF-8') ?></strong></u>
         <br>Destination: <u><?= htmlspecialchars($slip['route_path'] ?? '', ENT_QUOTES, 'UTF-8') ?></u>
         <br>Purpose: <u><?= htmlspecialchars(formatPurpose($slip['purpose'], $slip['transaction_type'] ?? null, false), ENT_QUOTES, 'UTF-8') ?></u>
-        <br>Validity Until: <u><?= date('F j, Y', strtotime($slip['validity_until'])) ?></u>
+        <br><?= $isAdvanceWithdrawal ? 'Fuel Claimed Date' : 'Validity Until' ?>: <u><?= date('F j, Y', strtotime($slip['validity_until'])) ?></u>
     </td></tr></table>
 
     <table class="no-border mt-2"><tr>

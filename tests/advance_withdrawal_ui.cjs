@@ -47,6 +47,7 @@ window.bootstrap = {Modal: {
 }};
 window.Swal = {fire: async () => ({isConfirmed: true})};
 </script>
+<script>${read('assets/js/grid.js')}</script>
 <script>${read('assets/js/fuel_requests.js')}</script>
 <script>${read('assets/js/vehicles.js')}</script>
 <script>${submitHandlers}
@@ -56,6 +57,11 @@ const assert = (ok, name) => { if (!ok) throw new Error(name); };
 const rows = () => document.querySelectorAll('#gasSlipGrid tbody tr');
 const type = row => row.querySelector('.transaction-type').value;
 const fuel = row => JSON.parse(row.querySelector('.fuel-data').value || '[]');
+const dateField = row => row.querySelector('[name="validity_until[]"]');
+const enterDate = (row, value) => {
+  dateField(row).value = value;
+  dateField(row).dispatchEvent(new Event('input', {bubbles: true}));
+};
 const qty = () => document.querySelector('.fuel-qty');
 const noContainerControls = () =>
   !document.querySelector('#fuelContainerHeading, #fuelRequestBody input[type="checkbox"]') &&
@@ -78,6 +84,7 @@ const setRoutes = (row, routes) => {
 document.querySelector('.transaction-type').value = 'normal';
 (async () => {
   const first = rows()[0];
+  enterDate(first, '2099-06-01');
   for (const scenario of ${JSON.stringify(scenarios)}) {
     setVehicle(first, ...scenario.vehicle);
     setRoutes(first, scenario.routes);
@@ -103,11 +110,18 @@ document.querySelector('.transaction-type').value = 'normal';
   assert(type(first) === 'advance' && fuel(first).length === 2 && fuel(first).every(entry => entry.container === 'no'),
     'Advance Apply stores container no for all new entries');
   assert(!first.querySelector('.advance-fuel-badge').classList.contains('d-none'), 'Advance indicator is visible');
+  assert(dateField(first).value === '' && !dateField(first).checkValidity(), 'Switching clears the unconfirmed future default');
+  enterDate(first, '2099-06-01');
+  assert(dateField(first).validationMessage === 'Fuel claimed date cannot be later than today.', 'Future claimed date is invalid');
+  enterDate(first, '2020-02-29');
+  assert(dateField(first).checkValidity(), 'Past calendar date is accepted');
 
   document.querySelector('#btnAddRow').click();
   document.querySelector('#btnAddRow').click();
   const second = rows()[1];
+  const normalDate = dateField(second).value;
   assert(rows().length === 3 && type(second) === 'normal' && fuel(second).length === 0, 'New rows do not inherit advance data');
+  assert(normalDate && !dateField(second).max && !dateField(second).required, 'New normal row retains its default and normal constraints');
 
   activeVehicleRow = first;
   selectVehicleFromModal({dataset: {idlingRate: '0'}}, 3, 'TEST', 'Brand', 'Model', '12', '2-wheels');
@@ -121,13 +135,15 @@ document.querySelector('.transaction-type').value = 'normal';
   assert(check.checked && noContainerControls() && qty().value === '12.75', 'Advance modal restores quantity');
   qty().value = '40';
   close();
-  assert(fuel(first)[0].qty === '12.75', 'Cancel discards unapplied amount');
+  assert(fuel(first)[0].qty === '12.75' && dateField(first).value === '2020-02-29' && dateField(first).max,
+    'Cancel discards unapplied amount and preserves the date rules');
   open(first);
   toggle(false);
   await Promise.resolve();
   assert(noContainerControls() && qty().readOnly && qty().value === '8.00', 'Normal restores computed readonly without a container column');
   apply();
   assert(type(first) === 'normal' && fuel(first)[1].qty === '1.25', 'Manual exception stays intact');
+  assert(!dateField(first).max && !dateField(first).required, 'Switching back restores normal date constraints');
 
   setVehicle(second, '4-wheels', 10, 0);
   setRoutes(second, [[49, 3.5, 0]]);
@@ -137,6 +153,9 @@ document.querySelector('.transaction-type').value = 'normal';
   nextSelect.value = '2'; nextSelect.dispatchEvent(new Event('change'));
   qty().value = '2.50';
   apply();
+  assert(dateField(second).value === '' && dateField(first).value === '2020-02-29', 'Applying Advance only clears the affected date');
+  enterDate(second, dateField(second).max);
+  assert(dateField(second).checkValidity(), 'Today is an accepted claimed date');
   rows()[2].querySelector('.remove-row').click();
   assert(rows().length === 2 && type(first) === 'normal' && type(second) === 'advance' &&
     fuel(second)[0].qty === '2.50' && second.querySelector('.row-number').textContent === '2',

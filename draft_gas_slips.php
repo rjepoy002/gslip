@@ -108,7 +108,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
@@ -148,7 +148,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                   <?php $no = 1; ?>
                   <?php while ($row = $result->fetch_assoc()): ?>
 
-                      <tr class="gas-slip-row"
+                      <tr class="gas-slip-row<?= advanceWithdrawalRowClass($row['transaction_type']) ?>"
                           data-id="<?= htmlspecialchars($row['gs_id']); ?>"
                           tabindex="0">
 
@@ -171,6 +171,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                               echo '<span class="badge bg-light text-dark ms-1" title="Unknown">?</span>';
                           }
                         ?>
+                        <?= advanceWithdrawalTag($row['transaction_type']) ?>
                       </td>
 
 
@@ -183,7 +184,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                       </td>
 
                       <td class="text-truncate" style="max-width: 240px;">
-                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '', $row['transaction_type'] ?? null)); ?>
+                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')); ?>
                       </td>
 
                       <td>
@@ -240,7 +241,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
 
-<script src="assets/js/app-ui.js"></script>
+<script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>"></script>
 <script src="assets/js/gas-slip.js"></script>
 <script src="assets/js/notifications.js"></script>
 

@@ -231,7 +231,12 @@ document.getElementById('saveFuelBtn')?.addEventListener('click', () => {
     showFuelError(invalid);
     return;
   }
-  activeFuelRow.querySelector('.transaction-type').value = advanceWithdrawal.checked ? 'advance' : 'normal';
+  const type = activeFuelRow.querySelector('.transaction-type');
+  const nextType = advanceWithdrawal.checked ? 'advance' : 'normal';
+  if (type.value !== nextType) {
+    type.value = nextType;
+    activeFuelRow.dispatchEvent(new Event('gas-slip-transaction-change', {bubbles: true}));
+  }
   activeFuelRow.querySelector('.fuel-data').value = JSON.stringify(rows);
   updateFuelSummary(activeFuelRow, rows.length);
   window.isDirty = true;

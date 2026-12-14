@@ -39,3 +39,18 @@ function formatRoute(?string $value): string
 {
     return formatListingProperCase($value);
 }
+
+function advanceWithdrawalRowClass(?string $transactionType): string
+{
+    return $transactionType === 'advance' ? ' advance-withdrawal-row' : '';
+}
+
+function advanceWithdrawalTag(?string $transactionType): string
+{
+    if ($transactionType !== 'advance') {
+        return '';
+    }
+
+    return '<button type="button" class="badge ms-1 no-modal advance-withdrawal-tag"'
+        . ' aria-label="Advance Fuel Withdrawal — Fuel already claimed. Do not claim again.">A</button>';
+}

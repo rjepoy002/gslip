@@ -46,7 +46,7 @@ function advanceFixturePayload(array $types = ['normal', 'advance']): array
         'csrf' => 'fixture-save-csrf',
         'vehicle_id' => array_fill(0, $count, 1),
         'transaction_type' => $types,
-        'validity_until' => array_fill(0, $count, '2099-06-01'),
+        'validity_until' => array_map(static fn ($type) => $type === 'advance' ? '2020-06-01' : '2099-06-01', $types),
         'purpose' => array_fill(0, $count, 'phase two synthetic purpose'),
         'requested_by' => array_fill(0, $count, 'Synthetic Actor'),
         'destinations' => array_fill(0, $count, '[{"route_id":9001}]'),
@@ -61,10 +61,11 @@ function advanceFixturePayload(array $types = ['normal', 'advance']): array
 
 $payload = advanceFixturePayload();
 verifyAccess(str_contains(submitAdvanceFixture($payload), 'Location: pending_gas_slips.php'), 'Mixed batch succeeds via the real save endpoint');
-$records = $conn->query("SELECT id, gas_slip_id, status, transaction_type, purpose FROM gas_slips WHERE purpose='phase two synthetic purpose' ORDER BY id")->fetch_all(MYSQLI_ASSOC);
+$records = $conn->query("SELECT id, gas_slip_id, status, transaction_type, purpose, validity_until FROM gas_slips WHERE purpose='phase two synthetic purpose' ORDER BY id")->fetch_all(MYSQLI_ASSOC);
 verifyAccess(array_column($records, 'transaction_type') === ['normal','advance'] &&
     array_column($records, 'status') === ['pending','pending'] && strlen($records[1]['gas_slip_id']) === 13,
     'Mixed batch stores row type, original purpose, pending status and existing numbering');
+verifyAccess(array_column($records, 'validity_until') === ['2099-06-01', '2020-06-01'], 'Mixed batch retains each row date');
 $normalId = (int) $records[0]['id'];
 $advanceId = (int) $records[1]['id'];
 $amounts = $conn->query("SELECT quantity, container FROM fuel_requests WHERE gas_slip_id IN ($normalId,$advanceId) ORDER BY id")->fetch_all(MYSQLI_ASSOC);
@@ -74,6 +75,15 @@ verifyAccess((int) $conn->query("SELECT COUNT(*) FROM notifications WHERE gas_sl
     'Both types notify the existing recommender');
 $detail = file_get_contents("http://$address/view_gas_slip_modal.php?fixture_user=10&id=$advanceId&mode=body");
 verifyAccess(substr_count($detail, '(ADVANCE WITHDRAWAL)') === 1, 'Authorized Advance detail generates one purpose suffix');
+verifyAccess(str_contains($detail, 'Fuel Claimed Date') && !str_contains($detail, '(Expired)'),
+    'Old Advance date is shown as claimed and receives no expiration warning');
+
+foreach (['2099-06-01', '2020-02-30', ''] as $date) {
+    $bad = $payload;
+    $bad['validity_until'][1] = $date;
+    verifyAccess(str_contains(submitAdvanceFixture($bad), 'Location: create_gas_slip.php'),
+        'Advance rejects future, invalid or missing date: ' . var_export($date, true));
+}
 
 $bad = $payload;
 $bad['transaction_type'][1] = 'unsupported';
@@ -95,6 +105,12 @@ $bad['csrf'] = 'incorrect';
 verifyAccess(str_contains(submitAdvanceFixture($bad), '403'), 'Invalid CSRF rejected');
 verifyAccess(str_contains(submitAdvanceFixture($payload, 30), '403'), 'Actor excluded by creation policy cannot submit');
 verifyAccess((int) $conn->query("SELECT COUNT(*) FROM gas_slips WHERE purpose='phase two synthetic purpose'")->fetch_row()[0] === 2, 'Failed batches add no slips');
+$today = advanceFixturePayload(['advance']);
+$today['validity_until'][0] = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
+$today['purpose'][0] = 'synthetic claimed today';
+verifyAccess(str_contains(submitAdvanceFixture($today), 'Location: pending_gas_slips.php') &&
+    $conn->query("SELECT validity_until FROM gas_slips WHERE purpose='synthetic claimed today'")->fetch_row()[0] === $today['validity_until'][0],
+    'Advance accepts and stores the current Manila date');
 
 $edit = advanceFixturePayload(['normal']);
 $edit['gas_slip_id'] = $advanceId;
@@ -139,8 +155,9 @@ foreach (['normal', 'advance'] as $type) {
     require __DIR__ . '/../includes/gas_slip_document_template.php';
     $html = ob_get_clean();
     $advance = $type === 'advance';
-    $note = 'NOTE: ADVANCE WITHDRAWAL</strong> &mdash; Fuel already withdrawn. Do not dispense again.';
-    verifyAccess(substr_count($html, 'FUEL/OIL REQUISITION SLIP') === 1 &&
+    $note = 'NOTE: ADVANCE WITHDRAWAL</strong> &mdash; Fuel already claimed. Do not claim again.';
+    verifyAccess(str_contains($html, $advance ? 'Fuel Claimed Date:' : 'Validity Until:') &&
+        substr_count($html, 'FUEL/OIL REQUISITION SLIP') === 1 &&
         substr_count($html, $note) === (int) $advance &&
         (! $advance || preg_match('/Unit<\/th>.*?<\/table>\s*<div class="advance-print-note">.*?<\/div>\s*<table[^>]*><tr><td>\s*Type of Vehicle:/s', $html)) &&
         str_contains($html, 'BALANCE FORFEITED') === !$advance,

@@ -133,12 +133,12 @@ $result = $stmt->get_result();
 
         <?php while ($row = $result->fetch_assoc()): ?>
 
-        <tr>
+        <tr class="<?= trim(advanceWithdrawalRowClass($row['transaction_type'])) ?>">
 
             <td><?= $no++; ?></td>
 
             <td>
-                <?= htmlspecialchars($row['gas_slip_id']); ?>
+                <?= htmlspecialchars($row['gas_slip_id']); ?><?= advanceWithdrawalTag($row['transaction_type']) ?>
             </td>
 
             <td>

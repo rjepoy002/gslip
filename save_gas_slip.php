@@ -94,6 +94,7 @@ try {
     }
 
     $rows = [];
+    $today = date('Y-m-d');
     foreach ($vehicles as $i => $vehicle) {
         $type = $types[$i];
         $purpose = trim($_POST['purpose'][$i]);
@@ -113,6 +114,9 @@ try {
             if (!$date || $date->format('Y-m-d') !== $validity || $purpose === '' || $requester === '' ||
                 mb_strlen($purpose, 'UTF-8') > 255 || mb_strlen($requester, 'UTF-8') > 100) {
                 throw new InvalidArgumentException('Enter a valid date, purpose (up to 255 characters) and requester (up to 100 characters).');
+            }
+            if ($type === 'advance' && $validity > $today) {
+                throw new InvalidArgumentException('Fuel claimed date cannot be later than today.');
             }
             $vehicleId = gasSlipCatalogId($vehicle);
             $routeIds = array_map(static function ($route) {

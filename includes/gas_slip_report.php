@@ -144,7 +144,7 @@ function gasSlipReportHeaders(bool $monitoring = false): array
     return [
     'Gas Slip No.',
     'Date Issued',
-    'Validity Until',
+    'Validity Until / Fuel Claimed Date',
     'Vehicle',
     'Route',
 

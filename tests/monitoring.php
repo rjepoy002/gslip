@@ -25,6 +25,7 @@ try {
     saveMonitoringDepartments($conn,$admin,array_map('intval',array_column($conn->query('SELECT id FROM departments')->fetch_all(MYSQLI_ASSOC),'id')));
     $template = $conn->query('SELECT * FROM gas_slips ORDER BY id DESC LIMIT 1')->fetch_assoc();
     if (!$admin || !$template) throw new RuntimeException('Tests require an existing active admin and sample slip.');
+    $template['transaction_type'] = 'normal';
     $conn->query('DELETE FROM gas_slip_routes'); $conn->query('DELETE FROM fuel_requests'); $conn->query('DELETE FROM gas_slips');
     $columns = array_keys($template);
     $insert = $conn->prepare('INSERT INTO gas_slips (`' . implode('`,`',$columns) . '`) VALUES (' . implode(',',array_fill(0,count($columns),'?')) . ')');
@@ -32,6 +33,10 @@ try {
         $row = $template; $row['id'] = 900001 + $index; $row['gas_slip_id'] = 'MONITOR-' . ($index+1);
         $row['status'] = $status; $row['date_issued'] = $index === 5 ? '2025-12-31 23:59:59' : '2026-11-05 23:59:59';
         $row['requested_by'] = 'Monitoring Requester'; $row['purpose'] = 'Inspection 100% safe <script>';
+        if ($status === 'printed') {
+            $row['transaction_type'] = 'advance';
+            $row['validity_until'] = '2020-01-01';
+        }
         $values = array_values($row); $insert->bind_param(str_repeat('s',count($values)), ...$values); $insert->execute();
     }
     $routeId = (int)$conn->query('SELECT id FROM routes LIMIT 1')->fetch_row()[0];
@@ -111,6 +116,8 @@ try {
     checkMonitoring(array_slice($headers,0,8) === ['Gas Slip No.','Date Issued','Department','Area','Requested By','Purpose','Routes','Status'],'Monitoring export required columns');
     $formattedExport=array_values(array_filter($exported,fn($r)=>$r['Gas Slip No.']==='MONITOR-1'))[0];
     checkMonitoring($formattedExport['Requested By']==='MONITORING REQUESTER' && $formattedExport['Purpose']==='Inspection 100% Safe <Script>', 'Generated CSV uses shared display formatting');
+    $advanceExport = array_values(array_filter($exported, fn($r) => $r['Gas Slip No.'] === 'MONITOR-2'))[0];
+    checkMonitoring($advanceExport['Validity Until / Fuel Claimed Date'] === '2020-01-01', 'Monitoring exports the past advance date without changing it');
     $unchanged=$conn->query('SELECT requested_by,purpose FROM gas_slips WHERE id=900001')->fetch_assoc();
     checkMonitoring($unchanged===['requested_by'=>'Monitoring Requester','purpose'=>'Inspection 100% safe <script>'],'Display and export leave stored values unchanged');
     checkMonitoring(count($exported) === 32 && count(array_unique(array_column($exported,'Gas Slip No.'))) === 32,'Export ignores pagination and never duplicates printed/routes');

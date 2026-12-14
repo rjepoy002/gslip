@@ -116,7 +116,7 @@ try {
     foreach (['includes/display_format.php','view_gas_slip_modal.php','recommend_gas_slip.php','approve_gas_slip.php','reject_gas_slip.php','approve_gas_slip_08272026.php','approve_gas_slip_09022026.php','reject_gas_slip_07132026.php','includes/gas_slip_workflow.php','includes/gas_slip_rejection.php','includes/bulk_processing.php','includes/notifications.php','includes/pagination_setup.php','includes/system_settings.php','includes/gas_slip_access.php','includes/recommender_assignment.php','includes/recommender_areas.php','ajax/get_notifications.php'] as $file) {
         copy(__DIR__ . '/../' . $file, $sandbox . '/' . $file);
     }
-    file_put_contents($sandbox . '/includes/config.php', '<?php function getDBConnection() { return new mysqli("localhost","root","",' . var_export($db,true) . '); }');
+    file_put_contents($sandbox . '/includes/config.php', '<?php date_default_timezone_set("Asia/Manila"); function getDBConnection() { return new mysqli("localhost","root","",' . var_export($db,true) . '); }');
     file_put_contents($sandbox . '/includes/web_push.php', '<?php function sendWebPushToUser(...$args) { return false; }');
     foreach (['recommended_gas_slips.php','approved_slips.php'] as $list) {
         // Run the real query/controller prefix without unrelated page rendering.
@@ -156,6 +156,18 @@ try {
     $data=json_decode($body,true);
     verifyAccess(is_array($data) && (int)$data['total']===2 && count($data['rows'])===2, 'Actual approved tab retains configured approver scope');
     $conn->query('INSERT INTO recommender_area_assignments VALUES (1,10,2)');
+    if (defined('GSLIP_ADVANCE_TEST')) {
+        $conn->query("UPDATE gas_slips SET validity_until='2020-01-01' WHERE id=102");
+        $detailUrl = 'http://'.$address.'/view_gas_slip_modal.php?id=102&mode=body&fixture_profile=actual';
+        $body = file_get_contents($detailUrl, false, $context);
+        verifyAccess(str_contains($body, '(Expired)') && str_contains($body, 'disabled title="Gas slip has expired."'),
+            'Past normal date still warns and disables the detail action');
+        $conn->query("UPDATE gas_slips SET transaction_type='advance' WHERE id=102");
+        $body = file_get_contents($detailUrl, false, $context);
+        verifyAccess(str_contains($body, 'Fuel Claimed Date') && str_contains($body, 'id="recommendBtn"')
+            && !str_contains($body, 'disabled title="Gas slip has expired."'),
+            'The same past Advance date permits the authorized recommender action');
+    }
     $post=stream_context_create(['http'=>['method'=>'POST','ignore_errors'=>true,'follow_location'=>0,'timeout'=>5,'header'=>'Content-Type: application/x-www-form-urlencoded','content'=>'id=102']]);
     $body=file_get_contents('http://'.$address.'/recommend_gas_slip.php?fixture_profile=actual',false,$post);
     verifyAccess((json_decode($body,true)['success'] ?? false) && $conn->query('SELECT status FROM gas_slips WHERE id=102')->fetch_row()[0]==='recommended', 'Actual recommendation endpoint processes assigned secondary-area slip');
@@ -167,6 +179,11 @@ try {
     $post=stream_context_create(['http'=>['method'=>'POST','ignore_errors'=>true,'follow_location'=>0,'timeout'=>5,'header'=>'Content-Type: application/x-www-form-urlencoded','content'=>'id=102']]);
     $body=file_get_contents('http://'.$address.'/approve_gas_slip.php?fixture_profile=actual&fixture_user=30',false,$post);
     verifyAccess((json_decode($body,true)['success'] ?? false) && (int)$conn->query('SELECT approved_by FROM gas_slips WHERE id=102')->fetch_row()[0]===30, 'Actual configured approver can approve without recommender area constraints');
+    if (defined('GSLIP_ADVANCE_TEST')) {
+        $row = $conn->query('SELECT status, validity_until FROM gas_slips WHERE id=102')->fetch_assoc();
+        verifyAccess($row === ['status' => 'approved', 'validity_until' => '2020-01-01'],
+            'Individual recommendation and approval preserve the historical Advance date');
+    }
     include __DIR__ . '/recommender_pending_visibility_cases.php';
     include __DIR__ . '/recommender_approved_visibility_cases.php';
     if (defined('GSLIP_BULK_TEST')) { include __DIR__ . '/bulk_processing_cases.php'; }
