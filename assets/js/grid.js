@@ -68,12 +68,32 @@ for (const name of ['focusin', 'input']) {
 document.addEventListener('mousedown', function (e) {
   const input = e.target.closest('input[type="date"]');
   if (!input) return;
+  if (input.closest('#gasSlipGrid') && matchMedia('(max-width: 991.98px)').matches) return;
 
   e.preventDefault();
   input.focus({ preventScroll: true });
 
   if (typeof input.showPicker === 'function') {
     input.showPicker();
+  }
+});
+
+// iOS WebKit may expose showPicker() without implementing it for date inputs.
+const useNativeTouchDatePicker = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+document.addEventListener('click', event => {
+  const input = event.target;
+  if (useNativeTouchDatePicker || !event.isTrusted || event.defaultPrevented ||
+      !input.matches(gasSlipDateSelector) || input.type !== 'date' ||
+      !matchMedia('(max-width: 991.98px)').matches || typeof input.showPicker !== 'function') return;
+
+  try {
+    input.showPicker();
+    // A successful programmatic open replaces the native click action.
+    event.preventDefault();
+  } catch {
+    // If the browser refuses the request, preserve its native click action.
   }
 });
 
@@ -85,15 +105,20 @@ document.addEventListener('keydown', function (e) {
 
   /* 🚫 DO NOT INTERCEPT KEYS INSIDE MODALS */
   if (active && active.closest('.modal')) return;
-  if (!active || !active.closest('td')) return;
+  if (!active?.matches('input, select, textarea') || !active.closest('td')) return;
 
   if (e.key === 'Enter') {
     e.preventDefault();
     const td = active.closest('td');
     const tr = td.parentElement;
-    const cells = Array.from(
-      tr.querySelectorAll('td input, td select, td textarea')
-    );
+    const card = tr.closest('#gasSlipGrid') && matchMedia('(max-width: 991.98px)').matches;
+    const selector = card ? 'td:not(.row-index) :is(input, select, textarea, button):not(.validity-date-help)'
+      : 'td input, td select, td textarea';
+    const cells = Array.from(tr.querySelectorAll(selector));
+    if (card) {
+      cells.slice(cells.indexOf(active) + 1).find(field => field.getClientRects().length)?.focus();
+      return;
+    }
     const index = cells.indexOf(active);
     if (cells[index + 1]) cells[index + 1].focus();
   }
@@ -160,9 +185,9 @@ document.addEventListener('keydown', function (e) {
       return;
     }
     const state = stateFor(input);
-    const oldValue = state.committed;
+    const oldValue = event.type === 'gas-slip-editor-commit' ? event.detail.previous : state.committed;
     const newValue = input.value;
-    const edited = state.edited || event.isTrusted;
+    const edited = state.edited || event.isTrusted || event.type === 'gas-slip-editor-commit';
     state.committed = newValue;
     state.edited = false;
     state.armed = false;
@@ -219,4 +244,5 @@ document.addEventListener('keydown', function (e) {
   }
   document.addEventListener('change', commit);
   document.addEventListener('focusout', commit);
+  document.addEventListener('gas-slip-editor-commit', commit);
 })();

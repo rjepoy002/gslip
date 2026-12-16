@@ -130,7 +130,7 @@ function addFuelRow(data = {}) {
     <td><input type="number" class="form-control form-control-sm fuel-qty" aria-label="Quantity"
                min="0" inputmode="decimal" readonly></td>
     <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger fuel-remove"
-        aria-label="Remove fuel item"><i class="fas fa-times" aria-hidden="true"></i></button></td>`;
+        aria-label="Remove fuel item"><i class="gas-slip-desktop-only fas fa-times" aria-hidden="true"></i><i class="gas-slip-mobile-only fa-solid fa-trash" aria-hidden="true"></i></button></td>`;
   const select = tr.querySelector('.fuel-select');
   const qty = tr.querySelector('.fuel-qty');
   const historical = isHistoricalContainerEntry(data);

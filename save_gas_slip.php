@@ -22,6 +22,7 @@ if (!$actor || $sessionToken === '' || !canUserCreateGasSlip($conn, $userId)) {
     exit('You are not authorized to save gas slips.');
 }
 
+$wantsJson = ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json';
 $isEdit = array_key_exists('gas_slip_id', $_POST);
 $editId = $isEdit ? filter_var($_POST['gas_slip_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : 0;
 $area = (int) $actor['area_id'];
@@ -206,6 +207,11 @@ try {
         }
     }
     $_SESSION['swal_success'] = $isEdit ? 'Gas slip successfully updated.' : 'Gas slip successfully created.';
+    if ($wantsJson) {
+        header('Content-Type: application/json');
+        echo json_encode(['success' => true]);
+        exit;
+    }
     header('Location: pending_gas_slips.php');
 } catch (Throwable $e) {
     $conn->rollback();
@@ -213,8 +219,15 @@ try {
     if (!$e instanceof InvalidArgumentException) {
         error_log('Gas slip save failed: ' . get_class($e));
     }
-    $_SESSION['swal_error'] = $e instanceof InvalidArgumentException
+    $message = $e instanceof InvalidArgumentException
         ? $e->getMessage() : 'The gas slip could not be saved. Please try again.';
+    if ($wantsJson) {
+        http_response_code($e instanceof InvalidArgumentException ? 422 : 500);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'message' => $message]);
+        exit;
+    }
+    $_SESSION['swal_error'] = $message;
     header('Location: ' . ($isEdit && $editId ? 'edit_gas_slip.php?id=' . $editId : 'create_gas_slip.php'));
 }
 exit;

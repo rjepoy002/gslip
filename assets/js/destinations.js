@@ -494,6 +494,8 @@ function loadDestinationsForOrigin(origin) {
   document.getElementById('saveDestinationsBtn').disabled = true;
   const selectedBody = document.querySelector('#selectedDestinationsTable tbody');
   if (selectedBody) selectedBody.innerHTML = '<tr><td colspan="4">Loading destinations...</td></tr>';
+  const emptySelection = document.querySelector('.destination-empty');
+  if (emptySelection) emptySelection.hidden = true;
   list.innerHTML =
     '<em>Loading…</em>';
 
@@ -1026,6 +1028,8 @@ function updateSelectedDestinationsTable() {
 
 
   const checked = orderedCheckedDestinations();
+  const emptySelection = document.querySelector('.destination-empty');
+  if (emptySelection) emptySelection.hidden = checked.length > 0;
 
 
   let estimatedDistance = 0;
@@ -1097,6 +1101,7 @@ function updateSelectedDestinationsTable() {
         document.createElement(
           'tr'
         );
+      tr.className = 'selected-destination-row';
 
       // Display-only metadata, resolved by route ID; preserve checkbox order/value.
       const selectedName = destinationDisplayName({route_id: routeId, route_code: cb.dataset.routeCode, name: cb.value});
@@ -1111,7 +1116,7 @@ function updateSelectedDestinationsTable() {
         </td>
 
         <td class="text-end">
-          ${km.toFixed(2)}
+          ${km.toFixed(2)}<span class="gas-slip-mobile-only"> km</span>
         </td>
 
         <td class="text-center">
@@ -1119,10 +1124,11 @@ function updateSelectedDestinationsTable() {
           <button
             type="button"
             class="btn btn-sm btn-outline-danger remove-destination-btn"
+            aria-label="Remove ${escapeHtml(selectedName)}"
             data-destination-name="${escapeHtml(cb.value)}"
             data-route-id="${cb.dataset.routeId || ''}"
           >
-            ❌
+            <span class="gas-slip-desktop-only">❌</span><i class="gas-slip-mobile-only fa-solid fa-trash" aria-hidden="true"></i>
           </button>
 
         </td>
@@ -1151,7 +1157,7 @@ function updateSelectedDestinationsTable() {
     tbody.insertAdjacentHTML(
       'beforeend',
       `
-      <tr>
+      <tr class="selected-destination-placeholder">
 
         <td class="text-center">
           ${rowCount + 1}
@@ -1180,7 +1186,7 @@ function updateSelectedDestinationsTable() {
   tbody.insertAdjacentHTML(
     'beforeend',
     `
-    <tr>
+    <tr class="selected-destination-distance">
 
       <td
         colspan="2"
@@ -1192,7 +1198,7 @@ function updateSelectedDestinationsTable() {
       <td
         class="fw-bold text-end"
       >
-        ${estimatedDistance.toFixed(2)}
+        ${estimatedDistance.toFixed(2)}<span class="gas-slip-mobile-only"> km</span>
       </td>
 
       <td></td>

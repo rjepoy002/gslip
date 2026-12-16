@@ -182,12 +182,19 @@ document.querySelector('.transaction-type').value = 'normal';
   }
   let approvals = 0, lookups = 0, submissions = 0;
   Swal.fire = async () => { approvals++; return {isConfirmed: true}; };
-  window.fetch = async () => { lookups++; return {json: async () => ({success: true, duplicate: false})}; };
   const fixtureForm = document.querySelector('#gasSlipForm');
-  fixtureForm.submit = () => { submissions++; };
+  window.fetch = async url => {
+    if (url === fixtureForm.action) {
+      submissions++;
+      return new Promise(() => {}); // Keep the save in flight for the next submit.
+    }
+    lookups++;
+    return {json: async () => ({success: true, duplicate: false})};
+  };
   fixtureForm.dispatchEvent(new Event('submit', {cancelable: true}));
   fixtureForm.dispatchEvent(new Event('submit', {cancelable: true}));
   await new Promise(resolve => setTimeout(resolve, 0));
+  fixtureForm.dispatchEvent(new Event('submit', {cancelable: true}));
   assert(approvals === 1 && lookups === 1 && submissions === 1, 'Duplicate submit prevented while confirmation and request are active');
   document.body.dataset.testResult = 'passed';
 })().catch(error => { document.body.dataset.testResult = error.message; });

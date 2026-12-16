@@ -6,6 +6,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('quickTemplateLoad')
     ?.addEventListener('change', function () {
 
+    if (window.requestDetails?.blockPending()) {
+      this.value = window.TEMPLATE_ID || '';
+      return;
+    }
     if (Array.from(document.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) {
       this.value = window.TEMPLATE_ID || '';
       Swal.fire({ icon: 'warning', text: 'Templates would replace the current form. Submit or clear the Advance Withdrawal rows first.' });
@@ -40,7 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
         confirmButtonText: 'Clear'
         }).then(result => {
 
-        if (!result.isConfirmed) return;
+        if (!result.isConfirmed || window.requestDetails?.blockPending()) return;
 
         window.isDirty = false;
 
@@ -94,28 +98,14 @@ document.addEventListener('DOMContentLoaded', function () {
       }
 
       const tbody = document.querySelector('#gasSlipGrid tbody');
+      if (window.requestDetails?.blockPending()) return;
       
       if (!tbody || Array.from(tbody.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) return;
-        const originalRowTemplate =
-        document.querySelector('#gasSlipGrid tbody tr')?.cloneNode(true);
-
-      // ===============================
-      // REMOVE EXISTING ROWS
-      // ===============================
-      tbody.innerHTML = '';
-
-      // ===============================
-      // BUILD ROWS
-      // ===============================
-      rows.forEach((rowData, index) => {
-
-        const row = createTemplateRow(
-            rowData,
-            index,
-            originalRowTemplate
-            );
-
-        tbody.appendChild(row);
+      // Prepare every row first so a bad type cannot leave a partially loaded form.
+      const original = tbody.querySelector('tr');
+      const prepared = rows.map((data, index) => createTemplateRow(data, index, original));
+      tbody.replaceChildren(...prepared);
+      prepared.forEach(row => {
         if (typeof initializeExistingVehicle === 'function') initializeExistingVehicle(row);
         if (typeof recomputeFuelRequestsForRow === 'function') recomputeFuelRequestsForRow(row);
 
@@ -127,6 +117,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (typeof renumberRows === 'function') {
         renumberRows();
       }
+      window.gasSlipCards?.loaded(prepared);
 
       Swal.fire({
         icon: 'success',
@@ -142,7 +133,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       Swal.fire({
         icon: 'error',
-        title: 'Server Error',
+        title: 'Template Load Failed',
         text: err.message
       });
 
@@ -156,9 +147,6 @@ document.addEventListener('DOMContentLoaded', function () {
 // =====================================
 function createTemplateRow(data, index, originalRowTemplate) {
 
-  // clone first row template
-  const baseRow = document.querySelector('#gasSlipGrid tbody tr');
-
   const row = originalRowTemplate.cloneNode(true);
 
   // =====================================
@@ -168,12 +156,22 @@ function createTemplateRow(data, index, originalRowTemplate) {
     input.value = '';
   });
 
-  // =====================================
-  // VALIDITY
-  // =====================================
-    if (typeof setValidityPlusOne === 'function') {
+  // Only legacy template data gets this fallback. Never coerce false, 0 or arrays.
+  const stored = data.transaction_type;
+  const type = stored == null || stored === '' ? 'normal' : stored;
+  if (type !== 'normal' && type !== 'advance') {
+    throw new Error(`Row ${index + 1}: Invalid gas slip transaction type.`);
+  }
+  const typeInput = row.querySelector('.transaction-type');
+  if (typeInput) typeInput.value = type;
+  const date = row.querySelector('[name="validity_until[]"]');
+  if (type === 'advance') {
+    // Never use tomorrow's normal validity as a claimed date.
+    date.value = data.validity_until ?? '';
+  } else if (typeof setValidityPlusOne === 'function') {
     setValidityPlusOne(row);
-    }
+  }
+  if (date) updateGasSlipDateRules(date);
 
   // =====================================
   // PURPOSE
@@ -269,12 +267,7 @@ if (efficiencyInput) {
       (data.fuel_requests || []).map(entry => ({ ...entry, container: 'no' }))
     );
 
-    const count = row.querySelector('.fuel-count');
-
-    if (count) {
-      count.textContent =
-        (data.fuel_requests || []).length;
-    }
+    if (typeof updateFuelSummary === 'function') updateFuelSummary(row, (data.fuel_requests || []).length);
   }
 
   // =====================================

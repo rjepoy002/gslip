@@ -31,7 +31,7 @@ function initGasSlipRowModal() {
   });
 }
 
-/* Shared by Approved Slips and Dashboard Recent Gas Slips. */
+let gasSlipDetailsRequest = 0;
 function openGasSlipDetails(id, options = {}) {
   const modalEl = document.getElementById('gasSlipModal');
   const modalBody = document.getElementById('gasSlipModalBody');
@@ -43,6 +43,8 @@ function openGasSlipDetails(id, options = {}) {
   }
 
   const signal = options.signal;
+  const request = ++gasSlipDetailsRequest;
+  const isStale = () => request !== gasSlipDetailsRequest || signal?.aborted;
   const context = modalEl.dataset.context === 'monitoring' ? '&context=monitoring' : '';
   const gasSlipModal = bootstrap.Modal.getOrCreateInstance(modalEl);
   modalTitle.textContent = 'Gas Slip Details';
@@ -58,27 +60,33 @@ function openGasSlipDetails(id, options = {}) {
       return data;
     })
     .then(data => {
-      if (signal?.aborted) return;
+      if (isStale()) return;
       modalTitle.replaceChildren(
         document.createTextNode('Gas Slip No. '),
         Object.assign(document.createElement('strong'), { textContent: data.gas_slip_id }),
         Object.assign(document.createElement('span'), {
-          className: `badge ${data.statusClass} ms-2`,
+          className: `badge ${data.statusClass}`,
           textContent: data.statusLabel
         })
       );
+      if (data.transaction_type === 'advance') {
+        modalTitle.append(Object.assign(document.createElement('span'), {
+          className: 'badge advance-withdrawal-badge',
+          textContent: 'Advance Withdrawal'
+        }));
+      }
       return fetch(`view_gas_slip_modal.php?id=${encodeURIComponent(gasSlipId)}&mode=body${context}`, {signal});
     })
     .then(async response => {
-      if (signal?.aborted) return;
+      if (isStale()) return;
       const html = await response.text();
       if (!response.ok) {
         throw new Error('Unable to load gas slip details.');
       }
-      if (!signal?.aborted) modalBody.innerHTML = html;
+      if (!isStale()) modalBody.innerHTML = html;
     })
     .catch(error => {
-      if (signal?.aborted || error.name === 'AbortError') return;
+      if (isStale() || error.name === 'AbortError') return;
       const alert = document.createElement('div');
       alert.className = 'alert alert-danger mb-0';
       alert.textContent = error.message;

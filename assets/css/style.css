@@ -568,6 +568,47 @@
 }
 
 /* ===== INPUTS ===== */
+.gas-slip-mobile-only {
+  display: none;
+}
+
+#quickTemplateLoad {
+  width: 240px;
+}
+
+#vehicleFilterFields {
+  display: contents;
+}
+
+#gasSlipGrid .request-purpose-cell {
+  position: relative;
+  min-width: 100px;
+}
+
+#gasSlipGrid .request-purpose-cell .excel-input {
+  padding-inline-end: 32px;
+}
+
+#gasSlipGrid .excel-input[role='button'] {
+  cursor: pointer;
+}
+
+.request-purpose-indicator {
+  position: absolute;
+  inset-inline-end: 14px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+#gasSlipGrid input[name='requested_by[]'] {
+  padding-inline: 10px;
+}
+
+#requestPurposeModal textarea[aria-invalid='true'] {
+  border-color: #dc3545;
+}
+
 .excel-input,
 .table-input {
   width: 100%;
@@ -594,6 +635,14 @@
   border: none;
   padding: 8px;
   cursor: pointer;
+}
+
+.gas-slip-date-control {
+  display: contents;
+}
+
+.gas-slip-date-control .gas-slip-calendar-icon {
+  display: none;
 }
 
 /* Hide native calendar icon (Chrome/Edge) */
@@ -2874,13 +2923,19 @@ body.dark-mode tr.advance-withdrawal-row:is(.expired-row, .today-row) > td :is(s
   white-space: nowrap;
 }
 
+#gasSlipModalTitle {
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#gasSlipModalTitle .advance-withdrawal-badge,
 body .advance-withdrawal-row > td > button.advance-withdrawal-tag {
   display: inline-block;
   background: #1e40af;
   border: 0;
   border-radius: var(--bs-border-radius, .375rem);
   color: #fff;
-  cursor: pointer;
   font-family: inherit;
   font-size: .75em;
   font-weight: 700;
@@ -2890,6 +2945,10 @@ body .advance-withdrawal-row > td > button.advance-withdrawal-tag {
   vertical-align: baseline;
 }
 
+
+body .advance-withdrawal-row > td > button.advance-withdrawal-tag {
+  cursor: pointer;
+}
 
 .advance-withdrawal-tag:focus-visible {
   outline: 2px solid currentColor;

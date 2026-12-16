@@ -14,7 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const backdrop = document.createElement('div');
   backdrop.className = 'mobile-sidebar-backdrop';
   backdrop.setAttribute('aria-hidden', 'true');
-  document.body.append(menuButton, backdrop);
+  const menuSlot = document.querySelector('.gas-slip-create .gas-slip-menu-slot');
+  (menuSlot || document.body).append(menuButton);
+  document.body.append(backdrop);
 
   const setOpen = (open) => {
     if (!mobileMedia.matches) return;

@@ -169,3 +169,7 @@ foreach (['normal', 'advance'] as $type) {
         str_contains($html, 'Please issue:') === ($type === 'normal'),
         'Shared print template preserves escaped purpose and QR handoff for ' . $type);
 }
+
+if (defined('GSLIP_TEMPLATE_TEST')) {
+    require __DIR__ . '/legacy_template_cases.php';
+}

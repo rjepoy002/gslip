@@ -25,6 +25,25 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('vehicleSearch')
     ?.addEventListener('input', resetAndFilter);
 
+  const filterToggle = document.querySelector('.vehicle-filter-toggle');
+  filterToggle?.addEventListener('click', () => {
+    filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') !== 'true'));
+  });
+  document.querySelector('.vehicle-filter-reset')?.addEventListener('click', () => {
+    document.getElementById('filterCategory').value = '';
+    document.getElementById('filterOwnership').value = '';
+    filterToggle.setAttribute('aria-expanded', 'false');
+    filterToggle.focus();
+    resetAndFilter();
+  });
+  document.getElementById('vehicleModal')?.addEventListener('hidden.bs.modal', () => {
+    activeVehicleRow = null;
+    if (filterToggle) {
+      filterToggle.setAttribute('aria-expanded', String(Boolean(document.getElementById('filterCategory').value ||
+        document.getElementById('filterOwnership').value)));
+    }
+  });
+
   /* Initial render */
   filterVehicleTable();
 });
@@ -32,6 +51,13 @@ document.addEventListener('DOMContentLoaded', function () {
 function resetAndFilter() {
   currentVehiclePage = 1;
   filterVehicleTable();
+}
+
+function updateSelectedVehicleCard() {
+  const id = activeVehicleRow?.querySelector('[name="vehicle_id[]"]')?.value;
+  document.querySelectorAll('#vehicleTable .vehicle-list-card').forEach(card => {
+    card.setAttribute('aria-pressed', String(Boolean(id && card.closest('tr').dataset.id === id)));
+  });
 }
 
 /* =========================================================
@@ -42,6 +68,7 @@ document.addEventListener('click', function (e) {
   if (!cell) return;
 
   activeVehicleRow = cell.closest('tr');
+  updateSelectedVehicleCard();
 
   bootstrap.Modal
     .getOrCreateInstance(document.getElementById('vehicleModal'))
@@ -62,6 +89,7 @@ document.addEventListener('keydown', function (e) {
 
   e.preventDefault();
   activeVehicleRow = input.closest('tr');
+  updateSelectedVehicleCard();
 
   bootstrap.Modal
     .getOrCreateInstance(document.getElementById('vehicleModal'))
@@ -80,15 +108,28 @@ function filterVehicleTable() {
     document.getElementById('filterOwnership')?.value.toLowerCase() || '';
   const search =
     document.getElementById('vehicleSearch')?.value.toLowerCase() || '';
+  const filterToggle = document.querySelector('.vehicle-filter-toggle');
+  if (filterToggle) {
+    const count = Number(Boolean(category)) + Number(Boolean(ownership));
+    const countBadge = filterToggle.querySelector('.vehicle-filter-count');
+    countBadge.hidden = count === 0;
+    countBadge.textContent = count;
+    filterToggle.setAttribute('aria-label', count ? `Vehicle filters, ${count} active` : 'Vehicle filters');
+  }
 
   const allRows = Array.from(
     document.querySelectorAll('#vehicleTable tbody tr')
   );
+  const narrow = matchMedia('(max-width: 991.98px)').matches;
 
   const visibleRows = allRows.filter(row => {
     const rowCategory  = row.dataset.category?.toLowerCase() || '';
     const rowOwnership = row.dataset.ownership?.toLowerCase() || '';
-    const rowText      = row.innerText.toLowerCase();
+    const card = row.querySelector('.vehicle-list-card');
+    const rowText = card
+      ? [narrow ? '' : row.querySelector('.vehicle-row-number').textContent,
+        ...[...row.cells].slice(1).map(cell => cell.textContent)].join(' ').toLowerCase()
+      : row.innerText.toLowerCase();
 
     return (
       (!category || rowCategory === category) &&
@@ -121,7 +162,7 @@ function paginateVehicles(visibleRows, allRows) {
 ========================================================= */
 function updateVehicleRowNumbers(rowsOnPage, startIndex) {
   rowsOnPage.forEach((row, index) => {
-    const cell = row.querySelector('.row-number');
+    const cell = row.querySelector('.vehicle-row-number') || row.querySelector('.row-number');
     if (cell) {
       cell.textContent = startIndex + index + 1;
     }
