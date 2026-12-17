@@ -60,6 +60,11 @@ async function refreshDashboard() {
      */
     await syncPermissions();
 
+    // The Approved filter sheet may have opened during permission sync.
+    if (document.querySelector('#filterModal[data-initialized].show')) {
+        resetIdleTimer();
+        return;
+    }
     location.reload();
 }
 

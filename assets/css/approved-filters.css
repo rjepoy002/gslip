@@ -1,0 +1,72 @@
+.bulk-print-actions .approved-filter-toggle {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px;
+}
+.approved-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.approved-chips button {
+    display:flex; align-items:center; gap:8px; max-width:100%; padding:6px 11px;
+    background:#edf5ff; color:#145ab8; border:1px solid #cfe2ff; border-radius:24px; font-size:13px;
+}
+.approved-chips span:first-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#filterModal { --edge:#dce3ea; --soft:#f2f5f8; --ink:#203049; --surface:white; --hint:#637488; }
+#filterModal .modal-dialog { max-width:460px; }
+#filterModal .modal-content {
+    margin:0; color:var(--ink); background:var(--surface); border:0; border-radius:16px;
+    box-shadow:0 12px 40px #081b3226; overflow:hidden;
+}
+#filterModal .modal-header, #filterModal .modal-footer {
+    border-color:var(--edge); padding:12px 18px; flex-wrap:nowrap; flex-shrink:0;
+}
+#filterModal small { display:block; color:var(--hint); font-size:12px; }
+#filterModal .modal-body { padding:16px 18px; overscroll-behavior:contain; }
+#filterModal fieldset { margin-top:16px; }
+#filterModal label, #filterModal legend {
+    float:none; font-size:14px; line-height:1.4; font-weight:600; margin:0 0 6px;
+}
+#filterModal .form-control {
+    min-width:0; width:100%; height:42px; font-size:14px; border-radius:10px;
+    border-color:var(--edge); background:var(--surface); color:var(--ink);
+}
+#filterModal #approvedSlipsSearch { padding-inline:36px; }
+#filterModal #approvedSlipsSearch::placeholder { color:var(--hint); opacity:1; }
+#filterModal .bi-search, #clearApprovedSlipsSearch {
+    position:absolute; top:0; display:grid; place-items:center; width:36px; height:42px; text-align:center; color:var(--hint);
+}
+#filterModal .bi-search { pointer-events:none; }
+#clearApprovedSlipsSearch { right:0; border:0; padding:0; background:transparent; }
+#filterModal .filter-options {
+    display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+    padding:3px; gap:2px; background:var(--soft); border-radius:11px;
+}
+#filterModal .filter-options > :is(label,button) {
+    display:grid; place-items:center; margin:0; min-height:36px; padding:0; border:0; cursor:pointer;
+    font-size:13px; font-weight:500; color:var(--ink); background:transparent; border-radius:8px;
+}
+#filterModal .filter-options :is(input:checked + label, [aria-pressed=true]) {
+    color:white !important; background:var(--bs-primary,#0d6efd);
+}
+#filterModal .btn-check:focus-visible + label { outline:2px solid var(--ink); }
+#filterModal .filter-dates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+#filterModal input[type=date]::-webkit-calendar-picker-indicator { opacity:1; }
+#filterModal .filter-dates label { min-width:0; margin:0; font-size:13px; }
+#filterModal .filter-dates input { margin-top:5px; padding-inline:7px; }
+#filterModal .modal-footer { justify-content:space-between; }
+#filterModal .modal-footer .btn { margin:0; flex:none; min-height:40px; border-radius:9px; padding-inline:16px; }
+#filterModal #resetApprovedFilters { padding-inline:0; color:var(--hint); text-decoration:none; }
+body.dark-mode #filterModal { --edge:#425168; --soft:#263447; --ink:#edf3fb; --surface:#192332; --hint:#bac8da; color-scheme:dark; }
+body.dark-mode .approved-chips button { background:#193654; color:#d5ebff; border-color:#335477; }
+body.dark-mode .approved-filter-toggle .badge { color:#125bd0 !important; }
+@media (max-width:991.98px) {
+    .bulk-print-actions .approved-filter-toggle { min-width:40px; min-height:40px; padding:6px 9px; }
+    #filterModal { top:var(--sheet-top,0); height:var(--sheet-height,100dvh); padding:0 !important; }
+    #filterModal .modal-dialog { margin:0; width:100%; max-width:none; height:100%; align-items:flex-end; }
+    #filterModal .modal-content { max-height:100%; border-radius:18px 18px 0 0; }
+    #filterModal .modal-footer { padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+    #filterModal .filter-options > :is(label,button) { min-height:40px; }
+    #filterModal #approvedSlipsSearch { font-size:16px; }
+    #filterModal #approvedSlipsSearch::placeholder { font-size:13px; }
+}
+@media (max-width:374px) {
+    #filterModal :is(.modal-header,.modal-body,.modal-footer) { padding-inline:12px; }
+    #filterModal .filter-options > button { font-size:12px; }
+    #filterModal .filter-dates input { padding-inline:3px; font-size:13px; }
+}

@@ -68,7 +68,9 @@ $whereExtra = " AND $viewScope ";
    Printed filter
 --------------------------------------------------------- */
 
-if (!$showPrinted) {
+if ($_SESSION['show_printed'] === 2) {
+    $whereExtra .= " AND gs.printed_at IS NOT NULL ";
+} elseif (!$showPrinted) {
     $whereExtra .= " AND gs.printed_at IS NULL ";
 }
 
@@ -492,7 +494,7 @@ $totalPages = max(
 
     <title>Dashboard | e-GSlip</title>
 
-    <!-- CSS -->
+    <link rel="stylesheet" href="assets/css/approved-filters.css?v=<?= filemtime(__DIR__ . '/assets/css/approved-filters.css') ?>">
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
 
@@ -525,6 +527,17 @@ $totalPages = max(
             include 'includes/bulk_processing_ui.php';
             ?>
 
+
+            <?php if ($filterChips): ?>
+            <div class="approved-chips" role="group" aria-label="Active filters">
+                <?php foreach ($filterChips as $category => $chip): ?>
+                    <button type="button" data-remove-filter="<?= $category ?>">
+                        <span><?= htmlspecialchars($chip, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Remove filter</span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
 
             <!-- APPROVED GAS SLIPS TABLE -->
             <div class="bulk-table-scroll" role="region" aria-label="Gas slips table" tabindex="0">
@@ -762,7 +775,7 @@ $totalPages = max(
 
             </table>
             <?php else: ?>
-                <?= gasSlipQueueEmptyState($bulkPageContext, $totalRecords, $showBulkProcessing, !empty($listFailed), $search !== '' || $hasDates) ?>
+                <?= gasSlipQueueEmptyState($bulkPageContext, $totalRecords, $showBulkProcessing, !empty($listFailed), $search !== '' || $hasDates || $printStatus !== 'all') ?>
             <?php endif; ?>
             </div>
 
@@ -846,199 +859,58 @@ $totalPages = max(
      FILTER MODAL
 ========================================================= -->
 
-<div
-    class="modal fade"
-    id="filterModal"
-    tabindex="-1"
-    aria-hidden="true"
->
-
-    <div
-        class="modal-dialog modal-sm modal-dialog-centered"
-    >
-
-        <div class="modal-content">
-
-
-            <!-- MODAL HEADER -->
-            <div class="modal-header py-2">
-
-                <h6 class="modal-title mb-0">
-
-                    <i class="fas fa-filter me-1"></i>
-                    Display Filters
-
-                </h6>
-
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                    aria-label="Close"
-                ></button>
-
+<div class="modal fade" id="filterModal" tabindex="-1" aria-hidden="true" aria-labelledby="approvedFilterTitle">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" action="save_filters.php" method="post" autocomplete="off" data-timezone="<?= htmlspecialchars(date_default_timezone_get()) ?>">
+            <?php $_SESSION['approved_filter_token'] ??= bin2hex(random_bytes(32)); ?>
+            <input type="hidden" name="token" value="<?= $_SESSION['approved_filter_token'] ?>">
+            <input type="hidden" name="bulk_group" value="<?= (int)($_GET['bulk_group'] ?? 0) ?>">
+            <div class="modal-header">
+                <i class="bi bi-funnel me-2 text-primary fs-5" aria-hidden="true"></i>
+                <div>
+                    <h2 class="modal-title fs-6 fw-semibold" id="approvedFilterTitle">Filter Gas Slips</h2>
+                    <small>Approved gas slips</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-
-
-            <form
-                method="post"
-                action="save_filters.php"
-            >
-
-                <div class="modal-body">
-
-
-                    <!-- SEARCH -->
-                    <div class="mb-3">
-
-                        <label
-                            class="form-label mb-1"
-                            for="approvedSlipsSearch"
-                        >
-                            Search approved gas slips
-                        </label>
-
-
-                        <div class="input-group input-group-sm">
-
-                            <span class="input-group-text">
-                                <i class="fas fa-search"></i>
-                            </span>
-
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="approvedSlipsSearch"
-                                name="search"
-                                placeholder="Gas Slip No., requester, route..."
-                                value="<?= htmlspecialchars($search); ?>"
-                            >
-
-
-                            <?php if ($search !== ''): ?>
-
-                                <button
-                                    type="button"
-                                    class="btn btn-outline-secondary"
-                                    id="clearApprovedSlipsSearch"
-                                    title="Clear search"
-                                >
-                                    <i class="fas fa-times"></i>
-                                </button>
-
-                            <?php endif; ?>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- INCLUDE PRINTED -->
-                    <div class="form-check">
-
-                        <input
-                            class="form-check-input"
-                            type="checkbox"
-                            id="showPrinted"
-                            name="show_printed"
-                            <?= $showPrinted ? 'checked' : ''; ?>
-                        >
-
-                        <label
-                            class="form-label"
-                            for="showPrinted"
-                        >
-                            Include printed gas slips
-                        </label>
-
-                    </div>
-
-
-                    <!-- APPROVED DATE RANGE -->
-                    <div class="mt-3">
-
-                        <label class="form-label mb-1">
-                            Approved date range
-                        </label>
-
-
-                        <div
-                            class="py-2 d-flex align-items-center"
-                        >
-
-                            <input
-                                type="date"
-                                class="form-control form-control-sm date-filter"
-                                name="date_from"
-                                placeholder="From"
-                                value="<?= htmlspecialchars($_SESSION['date_from'] ?? ''); ?>"
-                            >
-
-
-                            <span class="text-muted px-1">
-                                :
-                            </span>
-
-
-                            <input
-                                type="date"
-                                class="form-control form-control-sm date-filter"
-                                name="date_to"
-                                placeholder="To"
-                                value="<?= htmlspecialchars($_SESSION['date_to'] ?? ''); ?>"
-                            >
-
-
-                            <button
-                                type="submit"
-                                name="clear_dates"
-                                value="1"
-                                class="btn btn-link btn-sm text-danger me-auto"
-                                <?= !$hasDates ? 'disabled' : ''; ?>
-                                title="Clear dates"
-                            >
-
-                                <i class="fas fa-rotate-left"></i>
-
-                            </button>
-
-                        </div>
-
-                    </div>
-
+            <div class="modal-body">
+                <label for="approvedSlipsSearch">Search</label>
+                <div class="position-relative">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input class="form-control" type="text" id="approvedSlipsSearch" name="search"
+                        placeholder="Gas slip no., requester, route..." value="<?= htmlspecialchars($search, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                    <button type="button" id="clearApprovedSlipsSearch" aria-label="Clear search" hidden><i class="bi bi-x-circle"></i></button>
                 </div>
-
-
-                <!-- MODAL FOOTER -->
-                <div class="modal-footer py-2">
-
-                    <button
-                        type="submit"
-                        class="btn btn-primary btn-sm"
-                    >
-                        Apply
-                    </button>
-
-
-                    <button
-                        type="button"
-                        class="btn btn-secondary btn-sm"
-                        data-bs-dismiss="modal"
-                    >
-                        Cancel
-                    </button>
-
-                </div>
-
-            </form>
-
-        </div>
-
+                <fieldset>
+                    <legend>Print status</legend>
+                    <div class="filter-options">
+                        <?php foreach (['all','unprinted','printed'] as $status): ?>
+                            <input type="radio" class="btn-check" id="print-<?= $status ?>" name="print_status" value="<?= $status ?>"
+                                <?= ($printStatus ?? 'all') === $status ? 'checked' : '' ?>>
+                            <label for="print-<?= $status ?>"><?= ucfirst($status) ?></label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <legend>Approved date</legend>
+                    <div class="filter-options">
+                        <?php foreach (['any'=>'Any date','today'=>'Today','week'=>'This week','month'=>'This month'] as $key=>$label): ?>
+                            <button type="button" data-range="<?= $key ?>" aria-pressed="false"><?= $label ?></button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="filter-dates">
+                        <label>From<input type="date" class="form-control" name="date_from" value="<?= htmlspecialchars($dateFrom ?? '') ?>"></label>
+                        <label>To<input type="date" class="form-control" name="date_to" value="<?= htmlspecialchars($dateTo ?? '') ?>"></label>
+                    </div>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-link" id="resetApprovedFilters"><i class="bi bi-arrow-counterclockwise"></i> Reset Filters</button>
+                <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
+            </div>
+        </form>
     </div>
-
 </div>
-
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -1087,89 +959,8 @@ endif;
 ?>
 
 
-<script>
-
-/* =========================================================
-   DATE PICKER
-========================================================= */
-
-document.addEventListener('click', function (e) {
-
-    if (e.target.matches('input[type="date"]')) {
-
-        if (typeof e.target.showPicker === 'function') {
-
-            e.target.showPicker();
-
-        }
-
-    }
-
-});
-
-
-/* =========================================================
-   AUTO-FILL DATE TO
-========================================================= */
-
-document.addEventListener('change', function (e) {
-
-    if (e.target.name === 'date_from') {
-
-        const to =
-            document.querySelector('input[name="date_to"]');
-
-        if (to && !to.value) {
-
-            to.value =
-                new Date().toISOString().slice(0, 10);
-
-        }
-
-    }
-
-});
-
-
-/* =========================================================
-   CLEAR SEARCH
-========================================================= */
-
-const clearSearchBtn =
-    document.getElementById('clearApprovedSlipsSearch');
-
-if (clearSearchBtn) {
-    clearSearchBtn.addEventListener('click', function () {
-
-        const searchInput =
-            document.getElementById('approvedSlipsSearch');
-
-        const filterForm =
-            document.querySelector('#filterModal form');
-
-        if (searchInput && filterForm) {
-            searchInput.value = '';
-
-            // Automatically apply the cleared search
-            filterForm.submit();
-        }
-    });
-}
-
-// Press Enter in search box = Apply Filters
-const searchInput = document.getElementById('approvedSlipsSearch');
-const filterForm = document.querySelector('#filterModal form');
-
-if (searchInput && filterForm) {
-    searchInput.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            filterForm.requestSubmit();
-        }
-    });
-}
-
-/* =========================================================
+<script src="assets/js/approved-filters.js?v=<?= filemtime(__DIR__ . '/assets/js/approved-filters.js') ?>"></script>
+<script>/* =========================================================
    PRINT SELECTED
 ========================================================= */
 
@@ -1178,7 +969,8 @@ document
     .addEventListener('click', function () {
 
         const checked =
-            document.querySelectorAll('.print-check:checked');
+            Array.from(document.querySelectorAll('.bulk-table-scroll .print-check:checked:enabled'))
+                .filter(input => input.closest('tr')?.getClientRects().length);
 
 
         if (checked.length === 0) {

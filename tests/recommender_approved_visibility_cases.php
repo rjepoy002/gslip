@@ -75,7 +75,11 @@ PHP;
     verifyAccess(in_array(501,approvedVisibilityIds(approvedVisibilityPage(91,['fixture_search'=>'APPROVED501'])),true),'Existing global private approver Approved branch unchanged');
     verifyAccess(approvedVisibilityPage(23,['fixture_search'=>'APPROVED507'])['total']===1,'Normal preparer keeps own Approved record behavior');
 
-    foreach([['fixture_search'=>'APPROVED501'],['fixture_search'=>'Unique approved destination'],['fixture_from'=>'2026-10-12','fixture_to'=>'2026-10-12'],['fixture_from'=>'2026-10-13'],['fixture_to'=>'2026-10-11'],['fixture_printed'=>0],['bulk_group'=>1],['bulk_group'=>2]] as $filter) {
+    foreach (['Approved visibility', 'Creator inspection'] as $term) {
+        verifyAccess(approvedVisibilityPage(10, ['fixture_search'=>$term])['total'] >= 3, 'Approved search includes requester and purpose: ' . $term);
+    }
+    verifyAccess(approvedVisibilityPage(10, ['fixture_search'=>'No matching slip xyz'])['total']===0, 'Empty Approved search');
+    foreach([['fixture_search'=>'APPROVED501'],['fixture_search'=>'Unique approved destination'],['fixture_from'=>'2026-10-12','fixture_to'=>'2026-10-12'],['fixture_from'=>'2026-10-13'],['fixture_to'=>'2026-10-11'],['fixture_printed'=>0],['fixture_printed'=>2],['fixture_printed'=>2,'fixture_search'=>'APPROVED','fixture_from'=>'2026-10-12','fixture_to'=>'2026-10-12'],['bulk_group'=>1],['bulk_group'=>2]] as $filter) {
         $first=approvedVisibilityPage(10,$filter);$filtered=[];
         for($p=1;$p<=max(1,ceil($first['total']/15));$p++)$filtered=array_merge($filtered,approvedVisibilityIds(approvedVisibilityPage(10,$filter+['page'=>$p])));
         sort($filtered);
@@ -89,6 +93,10 @@ PHP;
         sort($wanted);
         verifyAccess($filtered===$wanted && $first['total']===count($wanted),'Actual Approved filter/list/history count parity: '.json_encode($filter));
         if($group===1)verifyAccess($counts[1]===$first['total'],'Custom-group tab count matches creator-inclusive list');
+        if(($filter['fixture_printed']??1)===2) {
+            verifyAccess($filtered===[505,506,515], 'Printed uses printed_at and includes matching approval dates');
+            continue;
+        }
         if(isset($filter['fixture_search']))verifyAccess($filtered===[$filter['fixture_search']==='APPROVED501'?501:502],'Creator search matches slip code or related route');
         if(isset($filter['fixture_from']) && $filter['fixture_from']==='2026-10-12')verifyAccess(in_array(501,$filtered,true),'Approval-date boundaries include same-day timestamp');
         if(($filter['fixture_printed']??1)===0)verifyAccess(!array_intersect([505,506,515],$filtered) && in_array(516,$filtered,true),'Hide Printed preserves printed_at semantics including inconsistent legacy values');

@@ -1,47 +1,36 @@
 <?php
 session_start();
-
-/* =========================================================
-   CLEAR DATE FILTERS
-========================================================= */
-
-if (isset($_POST['clear_dates'])) {
-
-    unset($_SESSION['date_from'], $_SESSION['date_to']);
-
-    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? 'approved_slips.php'));
+if (!isset($_SESSION['user_id'], $_SESSION['session_token'], $_SESSION['role'], $_SESSION['department_id'], $_SESSION['area'])) {
+    header('Location: index.php');
     exit;
 }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['approved_filter_token'])
+    || !is_string($_POST['token'] ?? null) || !hash_equals($_SESSION['approved_filter_token'], $_POST['token'])) {
+    http_response_code(403);
+    exit('Reopen Approved Gas Slips and try again.');
+}
 
+function validApprovedDate($date): bool {
+    return $date === '' || (is_string($date) && preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $date, $parts)
+        && checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]));
+}
 
-/* =========================================================
-   SAVE FILTERS
-========================================================= */
+$from = $_POST['date_from'] ?? '';
+$to = $_POST['date_to'] ?? '';
+$status = $_POST['print_status'] ?? '';
+$search = $_POST['search'] ?? '';
+$statuses = ['all'=>1, 'unprinted'=>0, 'printed'=>2];
+if (!is_string($status) || !isset($statuses[$status]) || !is_string($search)
+    || !validApprovedDate($from) || !validApprovedDate($to) || ($to !== '' && $from > $to)) {
+    http_response_code(422);
+    exit('Invalid filters. Check the approved date range.');
+}
 
-// Include printed gas slips
-// Checked by default
-$_SESSION['show_printed'] = isset($_POST['show_printed']) ? 1 : 0;
-
-
-// Search approved gas slips
-$_SESSION['approved_slips_search'] = isset($_POST['search'])
-    ? trim($_POST['search'])
-    : '';
-
-
-// Approved date range
-$_SESSION['date_from'] = !empty($_POST['date_from'])
-    ? $_POST['date_from']
-    : null;
-
-$_SESSION['date_to'] = !empty($_POST['date_to'])
-    ? $_POST['date_to']
-    : null;
-
-
-/* =========================================================
-   RETURN
-========================================================= */
-
-header('Location: ' . ($_SERVER['HTTP_REFERER'] ?? 'approved_slips.php'));
+// Keep the original session values for All and Unprinted.
+$_SESSION['show_printed'] = $statuses[$status];
+$_SESSION['approved_slips_search'] = trim($search);
+$_SESSION['date_from'] = $from ?: null;
+$_SESSION['date_to'] = $to ?: null;
+$group = (int)($_POST['bulk_group'] ?? 0);
+header('Location: approved_slips.php' . ($group > 0 ? '?bulk_group=' . $group : ''), true, 303);
 exit;

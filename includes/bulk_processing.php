@@ -106,7 +106,8 @@ function bulkHistoryCountRecords($conn, $user, $page, $session) {
                 (v.ownership='coop-owned' AND EXISTS(SELECT 1 FROM department_areas da WHERE da.department_id=a.department_id AND da.area_id=u.area_id)))";
             array_push($values,$user,$user);$types.='ii';
         } else {$where.=' AND gs.user_id=?';$values[]=$user;$types.='i';}
-        if(empty($session['show_printed']??1))$where.=' AND gs.printed_at IS NULL';
+        if (($session['show_printed'] ?? 1) === 2) $where.=' AND gs.printed_at IS NOT NULL';
+        elseif(empty($session['show_printed']??1))$where.=' AND gs.printed_at IS NULL';
         foreach(['date_from'=>'>=','date_to'=>'<='] as $key=>$operator) {
             if(!empty($session[$key])){$where.=" AND DATE(gs.approved_at) $operator ?";$values[]=$session[$key];$types.='s';}
         }
