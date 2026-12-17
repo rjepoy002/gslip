@@ -36,8 +36,10 @@ if($isRecommender){
     $stmt = $conn->prepare("
         SELECT gs.id AS gs_id, gs.gas_slip_id, gs.date_issued, gs.requested_by,
             gs.purpose, gs.transaction_type, gs.status, gs.validity_until, gs.printed_at,
+            v.plate_no, v.brand, v.model,
             CONCAT(MIN(r.origin), ' → ', GROUP_CONCAT(r.destination ORDER BY gsr.id SEPARATOR ' → ')) AS route_path
         FROM gas_slips gs
+        LEFT JOIN vehicles v ON v.id = gs.vehicle_id
         LEFT JOIN gas_slip_routes gsr ON gsr.gas_slip_id = gs.id
         LEFT JOIN routes r ON r.id = gsr.route_id
         WHERE $pendingScope
@@ -76,6 +78,7 @@ if($isRecommender){
                 gs.date_issued,
                 gs.requested_by,
                 gs.purpose, gs.transaction_type,
+                v.plate_no, v.brand, v.model,
                 gs.status,
                 gs.validity_until,
                 gs.printed_at,
@@ -174,6 +177,7 @@ if($isRecommender){
                 gs.date_issued,
                 gs.requested_by,
                 gs.purpose, gs.transaction_type,
+                v.plate_no, v.brand, v.model,
                 gs.status,
                 gs.validity_until,
                 gs.printed_at,
@@ -265,6 +269,7 @@ if($isRecommender){
           gs.date_issued,
           gs.requested_by,
           gs.purpose, gs.transaction_type,
+          v.plate_no, v.brand, v.model,
           gs.status,
           gs.validity_until,
           gs.printed_at,
@@ -280,6 +285,7 @@ if($isRecommender){
           ) AS route_path
           
       FROM gas_slips gs 
+      LEFT JOIN vehicles v ON v.id = gs.vehicle_id
       LEFT JOIN gas_slip_routes gsr ON gsr.gas_slip_id = gs.id
       LEFT JOIN routes r ON r.id = gsr.route_id
 

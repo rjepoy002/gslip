@@ -91,7 +91,7 @@ if ($api) {
 <script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>" defer></script>
 <script src="assets/js/chart.js/chart.min.js" defer></script>
 <script src="assets/js/gas-slip.js" defer></script>
-<script src="assets/js/monitoring.js" defer></script>
+<script src="assets/js/monitoring.js?v=<?= filemtime(__DIR__ . '/assets/js/monitoring.js') ?>" defer></script>
 </head>
 <body data-year="<?= date('Y') ?>" data-refresh="60000">
 <?php include __DIR__ . '/includes/sidebar.php'; ?>
@@ -134,6 +134,7 @@ if ($api) {
 </form>
 <section class="panel"><div class="table-heading"><h2>Approved / Printed Gas Slips</h2><label>Rows per page<select id="size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label></div>
 <template id="advance-withdrawal-tag"><?= advanceWithdrawalTag('advance') ?></template>
+<div id="monitoring-empty" hidden><?= gasSlipEmptyState('monitoring') ?></div>
 <div class="table-scroll"><table><thead><tr>
 <?php foreach (['number'=>'Gas Slip No.', 'date'=>'Date Issued', 'department'=>'Department', 'area'=>'Area', 'requester'=>'Requested By'] as $key=>$label): ?>
 <th scope="col" data-column="<?= $key ?>" <?= $key === 'date' ? 'aria-sort="descending"' : '' ?>><button type="button" data-sort="<?= $key ?>"><?= $label ?> <span><?= $key === 'date' ? '▼' : '↕' ?></span></button></th>

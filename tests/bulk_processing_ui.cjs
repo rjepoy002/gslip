@@ -4,8 +4,9 @@ const {execFileSync}=require('node:child_process');
 const {chromium}=require(process.env.GSLIP_UI_PLAYWRIGHT||'playwright');
 const root=path.resolve(__dirname,'..');
 const renderControls = view => execFileSync('php',['-r',`$_SESSION=['is_recommender'=>true,'is_approver'=>true];$bulkPageContext='${view}';$bulkPageTitle='${view==='approved'?'Approved':view==='recommended'?'Recommended':'Pending'} Gas Slips';include 'includes/bulk_processing_ui.php';`],{cwd:root,encoding:'utf8'}).replace(/<script[\s\S]*?<\/script>/g,'');
-const css=['bootstrap.min.css','sweetalert2.min.css','style.css','bulk-processing.css'].map(f=>fs.readFileSync(path.join(root,'assets/css',f),'utf8')).join('\n')+'\n'+fs.readFileSync(path.join(root,'assets/fontawesome/css/all.min.css'),'utf8');
-const scripts=['bootstrap.bundle.min.js','sweetalert2.all.min.js','gas-slip.js','bulk-processing.js'].map(f=>fs.readFileSync(path.join(root,'assets/js',f),'utf8')).join('\n;\n');
+const summary=execFileSync('php',['-r',`require 'includes/display_format.php';echo gasSlipListSummary(['plate_no'=>'306 VUA','brand'=>'Honda','model'=>str_repeat('XRM 125 FI ',12),'validity_until'=>'2026-12-17','requested_by'=>'R. Socrates','purpose'=>str_repeat('Long task ',30)]);`],{cwd:root,encoding:'utf8'});
+const css=['bootstrap.min.css','sweetalert2.min.css','style.css','bulk-processing.css','mobile.css'].map(f=>fs.readFileSync(path.join(root,'assets/css',f),'utf8')).join('\n')+'\n'+fs.readFileSync(path.join(root,'assets/fontawesome/css/all.min.css'),'utf8');
+const scripts=['bootstrap.bundle.min.js','sweetalert2.all.min.js','app-ui.js','gas-slip.js','bulk-processing.js'].map(f=>fs.readFileSync(path.join(root,'assets/js',f),'utf8')).join('\n;\n');
 const groupRows=Array.from({length:24},(_,i)=>({id:i+1,gas_slip_id:`GS${i+1}`,requested_by:`Requested ${i+1}`,excluded:i===1?1:0}));
 let groups=[{id:1,group_name:'Routine Field Trips',names:[{id:1,requested_by_name:'Requested 1'}]},{id:3,group_name:'Empty group',names:[{id:3,requested_by_name:'Future Name'}]}];
 let snapshots=[],invalid=false,processCount=0,resultSummary=null,stateFailures=[],stateRequests=0,editorOps=[],nextGroupId=50,nextNameId=100;
@@ -18,7 +19,8 @@ const filterModal=execFileSync('php',['-r',"$hasDates=false;$showPrinted=true;$d
 const printStart=approvedSource.indexOf("document\n    .getElementById('printSelected')");
 const printHandlers=approvedSource.slice(printStart,approvedSource.indexOf('</script>',printStart));
 function historyRowsFor(view,group){const base=groupRows.slice(0,view==='recommended'?6:4);return group===0?base:group===1?base.slice(0,view==='recommended'?2:3):[];}
-function html(url){const u=new URL(url),group=Number(u.searchParams.get('bulk_group')||0),page=Number(u.searchParams.get('page')||1),pending=(u.searchParams.get('view')||'pending')==='pending',approved=u.searchParams.get('view')==='approved',pageRows=pending?rowsFor(group):historyRowsFor(u.searchParams.get('view'),group);return `<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><main style="padding:16px;max-width:1200px;margin:auto">${renderControls(u.searchParams.get('view')||'pending')}<div class="bulk-table-scroll" role="region" aria-label="Gas slips table" tabindex="0"><table class="styled-table excel-table"><thead><tr class="group-header">${approved?'<th class="no-modal"><input id="checkAll" type="checkbox" aria-label="Select printed slips"></th>':''}${pending?'<th class="bulk-select-column no-modal"><input id="bulk-all" type="checkbox" aria-label="Select all eligible gas slips across all pages" disabled></th>':''}<th>No.</th><th>Gas Slip No.</th><th>Date Requested</th><th>Requested By</th><th>Purpose</th><th>Route</th><th>Status</th></tr></thead><tbody>${pageRows.slice((page-1)*10,page*10).map(r=>`<tr class="gas-slip-row ${r.id===1?'today-row':''}" data-id="${r.id}" tabindex="0">${approved?`<td class="no-modal"><input class="print-check" type="checkbox" value="${r.id}"></td>`:''}${pending?'<td class="bulk-select-column no-modal"></td>':''}<td>${r.id}</td><td><strong>${r.gas_slip_id}</strong><span class="badge bg-info">P</span></td><td>2026-11-06</td><td>${r.requested_by}</td><td>Field work</td><td>Office → Field</td><td>For Recommendation</td></tr>`).join('')||'<tr><td colspan="7">No pending gas slips found</td></tr>'}</tbody></table></div><ul class="pagination"><li><a href="?page=1">Page 1</a></li><li><a href="?page=2">Page 2</a></li></ul></main><div class="modal" id="gasSlipModal"><div class="modal-dialog"><div class="modal-content"><div id="gasSlipModalTitle"></div><div id="gasSlipModalBody"></div></div></div></div>${approved?filterModal:''}<script>${scripts}
+const emptyCards=Object.fromEntries(['pending','group'].map(context=>[context,execFileSync('php',['-r',`require 'includes/display_format.php';echo gasSlipEmptyState('${context}');`],{cwd:root,encoding:'utf8'})]));
+function html(url){const u=new URL(url),group=Number(u.searchParams.get('bulk_group')||0),page=Number(u.searchParams.get('page')||1),pending=(u.searchParams.get('view')||'pending')==='pending',approved=u.searchParams.get('view')==='approved',pageRows=pending?rowsFor(group):historyRowsFor(u.searchParams.get('view'),group);return `<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><main style="padding:16px;max-width:1200px;margin:auto">${renderControls(u.searchParams.get('view')||'pending')}<div class="bulk-table-scroll" role="region" aria-label="Gas slips table" tabindex="0">${!pageRows.length ? emptyCards[group?"group":"pending"] : `<table class="styled-table excel-table"><thead><tr class="group-header">${approved?'<th class="no-modal check-all-cell"><input id="checkAll" type="checkbox" aria-label="Select printed slips"></th>':''}${pending?'<th class="bulk-select-column no-modal"><input id="bulk-all" type="checkbox" aria-label="Select all eligible gas slips across all pages" disabled></th>':''}<th>No.</th><th>Gas Slip No.</th><th>Date Requested</th><th>Requested By</th><th>Purpose</th><th>Route</th><th>Status</th></tr></thead><tbody>${pageRows.slice((page-1)*10,page*10).map(r=>`<tr class="gas-slip-row ${r.id===1?'today-row':''}" data-id="${r.id}" tabindex="0">${approved?`<td class="no-modal check-cell"><input class="print-check" type="checkbox" value="${r.id}"></td>`:''}${pending?'<td class="bulk-select-column no-modal"></td>':''}<td>${r.id}</td><td class="slip-list-number"><strong>${r.gas_slip_id}</strong><span class="badge bg-info">P</span>${summary}</td><td>2026-11-06</td><td>${r.requested_by}</td><td>Field work</td><td>Office → Field</td><td>For Recommendation</td></tr>`).join('')}</tbody></table>`}</div><ul class="pagination"><li><a href="?page=1">Page 1</a></li><li><a href="?page=2">Page 2</a></li></ul></main><div class="modal" id="gasSlipModal"><div class="modal-dialog"><div class="modal-content"><div id="gasSlipModalTitle"></div><div id="gasSlipModalBody"></div></div></div></div>${approved?filterModal:''}<script>${scripts}
 ${approved?printHandlers:''}</script>`;}
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -68,7 +70,7 @@ ${approved?printHandlers:''}</script>`;}
     const a=getComputedStyle(label),c=getComputedStyle(checkbox),p=getComputedStyle(phrase);
     return {width:c.width,height:c.height,gap:a.gap,alignment:a.alignItems,font:a.fontSize,paragraphFont:getComputedStyle(document.querySelector('.bulk-confirmation-warning p')).fontSize,weight:p.fontWeight,decoration:p.textDecorationLine,offset:p.textUnderlineOffset,sectionGap:getComputedStyle(document.querySelector('.bulk-typed-confirmation')).marginTop,instructionGap:getComputedStyle(document.querySelector('.bulk-confirmation-instruction')).marginBottom,fits:span.scrollWidth<=span.clientWidth};
    });
-   assert.equal(style.width,'18px');assert.equal(style.height,'18px');assert.equal(style.gap,'12px');assert.equal(style.alignment,'flex-start');
+   assert.equal(style.width,'18px');assert.equal(style.height,page.viewportSize().width<576?'40px':'18px');assert.equal(style.gap,'12px');assert.ok(['flex-start','flow-start'].includes(style.alignment));
    assert.equal(style.font,'16px');assert.equal(style.weight,'700');assert.equal(style.decoration,'underline');assert.equal(style.offset,'3px');
    assert.equal(style.sectionGap,'16px');assert.equal(style.instructionGap,'8px');assert.equal(style.fits,true);
    assert.equal(await page.locator('.bulk-acknowledgment-heading').textContent(),'I understand the consequences');
@@ -167,8 +169,8 @@ ${approved?printHandlers:''}</script>`;}
     assert.equal(await page.locator('.bulk-actions').isVisible(),limit>=2);
     assert.equal(await page.locator('thead .bulk-select-column').isVisible(),limit>=2);
     assert.equal(await page.locator('.bulk-check').count(),limit>=2?limit:0);
-    assert.equal(await page.locator('thead th:visible').first().textContent(),limit>=2?'':'No.');
-    if(limit===0)assert.equal(await page.locator('td[colspan]').getAttribute('colspan'),'7');
+    if(limit)assert.equal(await page.locator('thead th:visible').first().textContent(),limit>=2?'':'No.');
+    if(limit===0)assert.ok(await page.locator('.slip-empty').isVisible());
     if(limit===1) {
      await page.locator('.gas-slip-row td').last().click();await page.locator('#gasSlipModal #recommendBtn').waitFor();
      await page.evaluate(()=>bootstrap.Modal.getInstance(document.getElementById('gasSlipModal')).hide());
@@ -287,7 +289,7 @@ ${approved?printHandlers:''}</script>`;}
   await page.getByRole('tab',{name:'Empty group'}).click();
   await page.waitForFunction(()=>document.querySelector('#bulk-tabs .active')?.getAttribute('aria-label')==='Empty group (0 eligible)');
   assert.equal(await page.locator('#bulk-action').isDisabled(),true);assert.equal(await page.locator('#bulk-reject').isDisabled(),true);
-  assert.equal(await page.locator('td[colspan]').textContent(),'No eligible gas slips in this group.');
+  assert.equal(await page.locator('.slip-empty h3').innerText(),'No gas slips in this group');
   await page.locator('#bulk-manage').click();await page.locator('.swal2-popup').waitFor();
   await page.locator('.name').first().fill('new');await page.getByRole('option',{name:'New Requested Name',exact:true}).click();
   await page.getByRole('button',{name:'Remove New Requested Name',exact:true}).waitFor();
@@ -332,19 +334,27 @@ ${approved?printHandlers:''}</script>`;}
   groups.push(...Array.from({length:9},(_,i)=>({id:10+i,group_name:`Additional field group ${i+1}`,names:[{id:10+i,requested_by_name:`Name ${i+1}`}]})));
   await page.goto('http://bulk.test/fixture');await ready();
   const screenshots=fs.mkdtempSync(path.join(os.tmpdir(),'gslip-bulk-layout-'));
-  for(const width of [1280,768,390,320]) {
+  for(const width of [1280,768,430,390,360,320]) {
    await page.setViewportSize({width,height:900});
    const layout=await page.evaluate(()=>{
     const tabs=document.querySelector('.bulk-nav-left'),style=getComputedStyle(tabs),toolbar=document.querySelector('.bulk-navigation').getBoundingClientRect();
     const manage=document.getElementById('bulk-manage').getBoundingClientRect(),heading=document.querySelector('.bulk-page-heading').getBoundingClientRect();
     const table=document.querySelector('.bulk-table-scroll');
-    return {sameRow:Math.abs(document.querySelector('.bulk-nav-left').getBoundingClientRect().top+document.querySelector('.bulk-nav-left').getBoundingClientRect().height/2-document.querySelector('.bulk-actions').getBoundingClientRect().top-document.querySelector('.bulk-actions').getBoundingClientRect().height/2)<2,pageOverflow:document.documentElement.scrollWidth>innerWidth,overflowY:style.overflowY,tabHeight:tabs.getBoundingClientRect().height,tabScroll:tabs.scrollWidth>tabs.clientWidth,verticalScroll:tabs.scrollHeight>tabs.clientHeight+1,tabTops:[...tabs.children].map(t=>{const r=t.getBoundingClientRect();return r.top+r.height/2;}),headerWrapped:manage.top>=heading.bottom,headerRight:manage.left>=heading.right,tableScroll:table.scrollWidth>table.clientWidth,buttonsFit:[...document.querySelectorAll('.bulk-actions button:not([hidden])')].every(b=>{const r=b.getBoundingClientRect();return r.left>=toolbar.left&&r.right<=toolbar.right&&r.bottom<=toolbar.bottom;}),rowColor:getComputedStyle(document.querySelector('tr[data-id="1"] td')).backgroundColor};
+    return {sameRow:Math.abs(document.querySelector('.bulk-nav-left').getBoundingClientRect().top+document.querySelector('.bulk-nav-left').getBoundingClientRect().height/2-document.querySelector('.bulk-actions').getBoundingClientRect().top-document.querySelector('.bulk-actions').getBoundingClientRect().height/2)<2,pageOverflow:document.documentElement.scrollWidth>innerWidth,overflowY:style.overflowY,tabHeight:tabs.getBoundingClientRect().height,tabScroll:tabs.scrollWidth>tabs.clientWidth,verticalScroll:tabs.scrollHeight>tabs.clientHeight+1,tabTops:[...tabs.children].map(t=>{const r=t.getBoundingClientRect();return r.top+r.height/2;}),headerWrapped:manage.top>=heading.bottom,headerRight:manage.left>=heading.right,tableScroll:table.scrollWidth>table.clientWidth,buttonsFit:[...document.querySelectorAll('.bulk-actions button:not([hidden])')].every(b=>{const r=b.getBoundingClientRect();return r.left>=toolbar.left&&r.right<=toolbar.right&&r.bottom<=toolbar.bottom;}),rowColor:getComputedStyle(document.querySelector(innerWidth<992?'tr[data-id="1"]':'tr[data-id="1"] td')).backgroundColor};
    });
    assert.equal(layout.pageOverflow,false,`No page overflow at ${width}px`);
    assert.equal(layout.overflowY,'hidden');assert.equal(layout.verticalScroll,false);assert.ok(layout.tabHeight<=60);
    assert.ok(Math.max(...layout.tabTops)-Math.min(...layout.tabTops)<2);assert.equal(layout.tabScroll,true);assert.equal(layout.buttonsFit,true);
    assert.equal(layout.rowColor,'rgb(245, 223, 161)');
-   if(width<=390){assert.equal(layout.tableScroll,true);}else{assert.equal(layout.sameRow,true);}
+   assert.equal(layout.tableScroll,false);
+   assert.equal(layout.sameRow,width>=992);
+   assert.equal(await page.locator('.slip-list-summary').first().isVisible(),width<992);
+   if(width<992){
+    assert.match(await page.locator('.slip-list-line').first().innerText(),/12\/17\/26/);
+    assert.equal(await page.locator('#bulk-action i').isVisible(),true);
+    assert.equal(await page.locator('#bulk-action span').isVisible(),false);
+    assert.equal(await page.locator('#bulk-action').getAttribute('aria-label'),await page.locator('#bulk-action').textContent());
+   }
    assert.equal(await page.locator('tr[data-id="1"] .badge').textContent(),'P');
    await page.screenshot({path:path.join(screenshots,`${width}.png`),fullPage:true});
    await page.locator('#bulk-manage').click();await page.locator('.bulk-groups-dialog').waitFor();
@@ -424,7 +434,7 @@ ${approved?printHandlers:''}</script>`;}
    if(view==='approved') {
     assert.equal(await page.locator('#printSelected').count(),1);assert.equal(await page.locator('[data-bs-target="#filterModal"]').count(),1);
     assert.equal(await page.locator('.bulk-navigation > .bulk-print-actions #printSelected').count(),1);
-    for(const width of [1280,768,390,320]) {
+    for(const width of [1280,768,430,390,360,320]) {
      await page.setViewportSize({width,height:900});
      const layout=await page.evaluate(()=>{const nav=document.querySelector('.bulk-navigation').getBoundingClientRect(),tabs=document.querySelector('.bulk-nav-left').getBoundingClientRect(),print=document.getElementById('printSelected').getBoundingClientRect(),settings=document.querySelector('[data-bs-target="#filterModal"]').getBoundingClientRect();return {sameRow:Math.abs(tabs.top+tabs.height/2-print.top-print.height/2)<2,order:print.right<=settings.left+1,fit:settings.right<=nav.right+1&&print.left>=nav.left-1,overflow:document.documentElement.scrollWidth>innerWidth};});
      assert.equal(layout.order,true);assert.equal(layout.fit,true);assert.equal(layout.overflow,false);if(width>=768)assert.equal(layout.sameRow,true);

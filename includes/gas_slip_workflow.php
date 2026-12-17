@@ -2,8 +2,16 @@
 // Shared workflow implementations; HTTP guards and individual UI remain in their original endpoints.
 require_once __DIR__ . '/gas_slip_access.php';
 
+// Bulk actions have no individual modal gate. Apply its Manila calendar-day
+// rule inside the conditional write, after the bulk caller locks each slip.
+function bulkGasSlipDateScope(): string {
+    return " AND (gs.transaction_type = 'advance' OR
+        (gs.transaction_type = 'normal' AND gs.validity_until >= DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR)))";
+}
+
 function recommendGasSlipWorkflow($conn, $gasSlipId, $userId, $departmentId = 0, $bulkTransaction = false) {
 $recommendScope = gasSlipPermissionSql('recommend', $userId);
+if ($bulkTransaction) $recommendScope .= bulkGasSlipDateScope();
 if (!$bulkTransaction) { $conn->query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED'); }
 if (!$bulkTransaction) { $conn->begin_transaction(); }
 if (!$bulkTransaction) { register_shutdown_function(function () use ($conn) { try { $conn->rollback(); } catch (Throwable $e) {} }); }
@@ -426,6 +434,7 @@ if ($affectedRows > 0) {
 
 function approveGasSlipWorkflow($conn, $gasSlipId, $userId, $departmentId = 0, $bulkTransaction = false) {
 $approveScope = gasSlipPermissionSql('approve', $userId);
+if ($bulkTransaction) $approveScope .= bulkGasSlipDateScope();
 
 // The persisted recommended stage is authoritative. Current recommender-only
 // settings apply when creating recommendations, not retroactively to this stage.

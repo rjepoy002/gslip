@@ -238,6 +238,7 @@ if (!$settings) {
                     <?php endwhile; ?>
                     </tbody>
                 </table>
+                <div id="issuance-empty" hidden><?= gasSlipEmptyState('search') ?></div>
             </div>
 
             <div class="mt-2">
@@ -246,7 +247,7 @@ if (!$settings) {
         </form>
 
     <?php else: ?>
-        <p>No gas slips have been created yet.</p>
+        <?= gasSlipEmptyState('issuance') ?>
     <?php endif; ?>
 </div>
 
@@ -360,7 +361,11 @@ $(document).ready(function () {
     wrapper.prepend(topControls);
 
     // Sync checkboxes on draw
+    $('#print-selected').prop('hidden', !$('#gasSlipTable').length);
     table.on('draw', function() {
+        const empty = table.page.info().recordsDisplay === 0;
+        $('#gasSlipTable, #gasSlipTable_info, #gasSlipTable_paginate, #print-selected').prop('hidden', empty);
+        $('#issuance-empty').prop('hidden', !empty);
         $('#gasSlipTable tbody .row-checkbox').each(function() {
             $(this).prop('checked', selectedIds.includes($(this).val()));
         });
@@ -454,7 +459,9 @@ $(document).ready(function () {
                     break;
                 case 'p':
                     e.preventDefault();
-                    document.getElementById('gas-slip-form').submit();
+                    if (!document.getElementById('print-selected').hidden) {
+                        document.getElementById('gas-slip-form')?.submit();
+                    }
                     break;
                 case 's':
                     e.preventDefault();

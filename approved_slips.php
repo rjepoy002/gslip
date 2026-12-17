@@ -60,7 +60,7 @@ $dateTo = !empty($_SESSION['date_to'])
 ========================================================= */
 
 require_once __DIR__ . '/includes/bulk_processing.php';
-$viewScope = gasSlipPermissionSql("view", $userId) . ' AND (' . bulkHistoryGroupSql($conn, (int)$userId) . ')';
+$viewScope = gasSlipPermissionSql("view", $userId) . ' AND (' . bulkHistoryGroupSql($conn, (int)$userId, $listFailed) . ')';
 $whereExtra = " AND $viewScope ";
 
 
@@ -167,6 +167,7 @@ if ($isRecommender) {
             gs.date_issued,
             gs.requested_by,
             gs.purpose, gs.transaction_type,
+            gs.validity_until, v.plate_no, v.brand, v.model,
             gs.status,
             gs.printed_at,
             gs.approved_at,
@@ -182,6 +183,7 @@ if ($isRecommender) {
             ) AS route_path
 
         FROM gas_slips gs
+        LEFT JOIN vehicles v ON v.id = gs.vehicle_id
 
         LEFT JOIN gas_slip_routes gsr
             ON gsr.gas_slip_id = gs.id
@@ -297,6 +299,7 @@ if ($isRecommender) {
             gs.date_issued,
             gs.requested_by,
             gs.purpose, gs.transaction_type,
+            gs.validity_until, v.plate_no, v.brand, v.model,
             gs.status,
             gs.printed_at,
             gs.approved_at,
@@ -423,6 +426,7 @@ if ($isRecommender) {
             gs.date_issued,
             gs.requested_by,
             gs.purpose, gs.transaction_type,
+            gs.validity_until, v.plate_no, v.brand, v.model,
             gs.status,
             gs.printed_at,
             gs.approved_at,
@@ -438,6 +442,7 @@ if ($isRecommender) {
             ) AS route_path
 
         FROM gas_slips gs
+        LEFT JOIN vehicles v ON v.id = gs.vehicle_id
 
         LEFT JOIN gas_slip_routes gsr
             ON gsr.gas_slip_id = gs.id
@@ -523,6 +528,7 @@ $totalPages = max(
 
             <!-- APPROVED GAS SLIPS TABLE -->
             <div class="bulk-table-scroll" role="region" aria-label="Gas slips table" tabindex="0">
+            <?php if ($result->num_rows > 0): ?>
             <table class="styled-table excel-table">
 
                 <thead>
@@ -533,7 +539,10 @@ $totalPages = max(
                             <input
                                 type="checkbox"
                                 id="checkAll"
+                                aria-label="Select all printable gas slips on this page"
                             >
+                            <label for="checkAll">Select All</label>
+                            <span id="print-selected-count" role="status"></span>
                         </th>
 
                         <th>No.</th>
@@ -556,9 +565,6 @@ $totalPages = max(
 
 
                 <tbody>
-
-                <?php if ($result->num_rows > 0): ?>
-
                     <?php $no = 1; ?>
 
                     <?php while ($row = $result->fetch_assoc()): ?>
@@ -581,6 +587,7 @@ $totalPages = max(
                                     <input
                                         type="checkbox"
                                         class="print-check"
+                                        aria-label="Select gas slip <?= htmlspecialchars($row['gas_slip_id']) ?> for printing"
                                         value="<?= htmlspecialchars($row['gs_id']); ?>"
                                     >
 
@@ -594,7 +601,7 @@ $totalPages = max(
                             </td>
 
 
-                            <td>
+                            <td class="slip-list-number">
 
                                 <strong>
                                     <?= htmlspecialchars($row['gas_slip_id']); ?>
@@ -687,6 +694,7 @@ $totalPages = max(
 
                                 ?>
                                 <?= advanceWithdrawalTag($row['transaction_type']) ?>
+                                <?= gasSlipListSummary($row) ?>
 
                             </td>
 
@@ -750,40 +758,16 @@ $totalPages = max(
                         </tr>
 
                     <?php endwhile; ?>
-
-                <?php else: ?>
-
-                    <tr>
-
-                        <td
-                            colspan="8"
-                            class="text-center text-muted py-4"
-                        >
-
-                            <?php if ($search !== ''): ?>
-
-                                No approved gas slips found matching
-                                "<strong><?= htmlspecialchars($search); ?></strong>".
-
-                            <?php else: ?>
-
-                                No approved gas slips found.
-
-                            <?php endif; ?>
-
-                        </td>
-
-                    </tr>
-
-                <?php endif; ?>
-
                 </tbody>
 
             </table>
+            <?php else: ?>
+                <?= gasSlipQueueEmptyState($bulkPageContext, $totalRecords, $showBulkProcessing, !empty($listFailed), $search !== '' || $hasDates) ?>
+            <?php endif; ?>
             </div>
 
 
-            <?php include 'includes/pagination.php'; ?>
+            <?php if ($totalRecords > 0) include 'includes/pagination.php'; ?>
 
         </div>
 
@@ -1229,24 +1213,6 @@ document
 
     });
 
-
-/* =========================================================
-   CHECK ALL
-========================================================= */
-
-document
-    .getElementById('checkAll')
-    .addEventListener('change', function () {
-
-        document
-            .querySelectorAll('.print-check')
-            .forEach(cb => {
-
-                cb.checked = this.checked;
-
-            });
-
-    });
 
 </script>
 

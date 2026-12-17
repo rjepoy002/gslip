@@ -132,6 +132,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
             </div>
 
             <!-- Recent Activity -->
+            <?php if ($result->num_rows > 0): ?>
             <table class="styled-table excel-table">
                 <thead>
                     <tr class="group-header">
@@ -144,7 +145,6 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                     </tr>
                 </thead>
                 <tbody>
-                <?php if ($result->num_rows > 0): ?>
                   <?php $no = 1; ?>
                   <?php while ($row = $result->fetch_assoc()): ?>
 
@@ -193,17 +193,13 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                       
                     </tr>
                   <?php endwhile; ?>
-                <?php else: ?>
-                  <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
-                      No pending gas slips found
-                    </td>
-                  </tr>
-                <?php endif; ?>
                 </tbody>
 
             </table>
-            <?php include 'includes/pagination.php'; ?>
+            <?php else: ?>
+                <?= gasSlipEmptyState($totalRecords ? 'page' : 'draft') ?>
+            <?php endif; ?>
+            <?php if ($totalRecords > 0) include 'includes/pagination.php'; ?>
 
         </div>
 

@@ -332,6 +332,7 @@
     <div class="fw-semibold mb-0 px-3" style="padding-top: 10px; color: #64748b;">Recent Gas Slips</div>
     <hr class="hr-modern my-2">
 
+    <?php if ($recentResult && $recentResult->num_rows > 0): ?>
     <table class="styled-table excel-table mt-0">
         <thead>
             <tr>
@@ -344,8 +345,6 @@
             </tr>
         </thead>
         <tbody>
-
-        <?php if ($recentResult && $recentResult->num_rows > 0): ?>
             <?php $no = 1; ?>
             <?php while ($row = $recentResult->fetch_assoc()): ?>
                 <tr
@@ -400,15 +399,10 @@
                     </td>
                 </tr>
             <?php endwhile; ?>
-        <?php else: ?>
-            <tr>
-                <td colspan="5" class="text-center text-muted">
-                    No recent records found
-                </td>
-            </tr>
-        <?php endif; ?>
-
         </tbody>
     </table>
+    <?php else: ?>
+        <?= gasSlipEmptyState($recentResult ? 'recent' : 'error') ?>
+    <?php endif; ?>
 
 </div>

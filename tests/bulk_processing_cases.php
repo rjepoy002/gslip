@@ -226,6 +226,20 @@ verifyAccess($single['success'],'Original individual Recommend still processes a
 verifyAccess(!bulkHttp('validate',['token'=>$minimum['token']])['valid'],'A drop from two eligible records to one invalidates confirmation');
 verifyAccess(!bulkHttp('process',['token'=>$minimum['token'],'acknowledge'=>true])['success'],'Final submission rejects changed eligibility without processing the remaining single record');
 verifyAccess($conn->query('SELECT status FROM gas_slips WHERE id=230')->fetch_row()[0]==='pending','Rejected bulk submission leaves the single remaining request unchanged');
+// A slip can expire after confirmation. Check the actual locked writes for both workflows.
+foreach (['recommend'=>10,'approve'=>30] as $verb=>$actor) {
+    $first = $actor === 10 ? 810 : 820;
+    $second = $first + 1;
+    $stage = $actor === 10 ? 'pending' : 'recommended';
+    foreach ([$first,$second] as $id) addBulkSlip($id,'Calendar test',20,$stage);
+    if ($actor === 30) $conn->query("UPDATE gas_slips SET recommended_by=10 WHERE id IN ($first,$second)");
+    $snap = snapshotBulk($verb,0,[$first,$second],$actor);
+    $conn->query("UPDATE gas_slips SET validity_until='2020-01-01',transaction_type=IF(id=$first,'normal','advance') WHERE id IN ($first,$second)");
+    $done = bulkHttp('process',['token'=>$snap['token'],'acknowledge'=>true,'phrase'=>strtoupper($verb).' ALL'],$actor);
+    verifyAccess(bulkIds($done['summary']['skipped'])===[$first] && bulkIds($done['summary']['successful'])===[$second]
+        && $conn->query("SELECT status FROM gas_slips WHERE id=$first")->fetch_row()[0]===$stage,
+        "Bulk $verb skips expired normal and accepts past claimed date");
+}
 include __DIR__.'/approval_separation_cases.php';
 $before=(int)$conn->query('SELECT COUNT(*) FROM gas_slips')->fetch_row()[0];
 verifyAccess(bulkHttp('delete',['group'=>$group])['success'],'Group deletion preserved');

@@ -6,7 +6,8 @@
  const $ = id => document.getElementById(id);
  const params = new URLSearchParams(location.search);
  let group = Number(params.get('bulk_group') || 0);
- const actionable = root.dataset.page === 'pending';
+ const pending = root.dataset.page === 'pending';
+ const actionable = pending && !!$('bulk-all');
  const workflow = {value:'recommend'};
  let records = [], groups = [], counts = {}, selected = new Set(), busy = false, initialized = false, initializing = false;
  const key = () => `gslip-bulk:${root.dataset.user}:${location.pathname}:${workflow.value}:${group}`;
@@ -30,8 +31,15 @@
   if(!actionable)return;
   root.querySelector('.bulk-actions').hidden=!show;
   document.querySelectorAll('.bulk-select-column').forEach(cell=>cell.hidden=!show);
-  const empty=document.querySelector('.bulk-table-scroll tbody td[colspan]');
-  if(empty)empty.colSpan=show?8:7;
+ }
+ function actionLabel(button, label, icon) {
+  button.setAttribute('aria-label',label);
+  const glyph=document.createElement('i');
+  glyph.className='fas fa-'+icon;
+  glyph.setAttribute('aria-hidden','true');
+  const text=document.createElement('span');
+  text.textContent=label;
+  button.replaceChildren(glyph,text);
  }
  function update() {
   root.dataset.busy=String(busy);
@@ -43,11 +51,12 @@
   $('bulk-all').setAttribute('aria-label',`Select all ${n} eligible gas slips in ${groups.find(g=>Number(g.id)===group)?.group_name||'All Gas Slips'} across all pages`);
   $('bulk-all').checked = all; $('bulk-all').indeterminate = x > 0 && !all; $('bulk-all').disabled = !available || busy;
   const verb = workflow.value === 'recommend' ? 'Recommend' : 'Approve';
-  $('bulk-action').textContent = `${verb} ${x && !all ? 'Selected' : 'All'} (${x && !all ? x : n})`;
+  if ($('bulk-selected-count')) $('bulk-selected-count').textContent = `${x} selected`;
+  actionLabel($('bulk-action'), `${verb} ${x && !all ? 'Selected' : 'All'} (${x && !all ? x : n})`, workflow.value==='recommend'?'paper-plane':'circle-check');
   $('bulk-action').disabled = !available || x===1 || busy;
   root.querySelector('.bulk-actions').title=x===1?'Select at least two gas slips, or open the single gas slip details for individual processing.':'';
   $('bulk-reject').hidden = !group;
-  $('bulk-reject').textContent = `Reject ${all ? 'All' : 'Selected'} (${x})`;
+  actionLabel($('bulk-reject'), `Reject ${all ? 'All' : 'Selected'} (${x})`, 'circle-xmark');
   $('bulk-reject').disabled = !available || !group || x<2 || busy;
   root.querySelectorAll('.bulk-tab').forEach(b => b.disabled = busy);
   document.querySelectorAll('.bulk-check').forEach(c => {c.checked=selected.has(Number(c.value)); c.disabled=busy;});
@@ -65,7 +74,7 @@
    const button=document.createElement('button'); button.type='button'; button.className=`bulk-tab nav-link text-nowrap ${Number(g.id)===group?'active':''}`;
    button.setAttribute('role','tab'); button.setAttribute('aria-selected',Number(g.id)===group?'true':'false');
    button.textContent=g.group_name;
-   const badge=document.createElement('span');badge.className='bulk-tab-count';badge.textContent=counts[g.id];badge.setAttribute('aria-hidden','true');button.append(badge);button.setAttribute('aria-label',`${g.group_name} (${counts[g.id]} ${actionable?'eligible':'records'})`);
+   const badge=document.createElement('span');badge.className='bulk-tab-count';badge.textContent=counts[g.id];badge.setAttribute('aria-hidden','true');button.append(badge);button.setAttribute('aria-label',`${g.group_name} (${counts[g.id]} ${pending?'eligible':'records'})`);
    button.onclick=()=>navigate(Number(g.id)); $('bulk-tabs').append(button);
   });
   $('bulk-tabs').querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -96,7 +105,6 @@
    try {const saved=JSON.parse(sessionStorage.getItem(key())); if(saved){selected=new Set(saved.ids.filter(id=>available.has(id)));if([...saved.eligible].sort().join(',')!==[...available].sort().join(',')) $('bulk-message').textContent='Eligibility changed. Review the updated count and selection.';}} catch {selected.clear();}
   } else {selected=new Set([...selected].filter(id=>available.has(id)));if(old!==ids().join(',')) $('bulk-message').textContent='Eligibility changed. Review the updated count and selection.';}
   tabs();rowControls();update();
-  if(group && records.length===0) {const empty=document.querySelector('.styled-table tbody td[colspan]');if(empty)empty.textContent=actionable?'No eligible gas slips in this group.':'No gas slips in this group.';}
   document.querySelectorAll('.pagination a').forEach(a=>{const u=new URL(a.href);u.searchParams.set('bulk_group',group);u.searchParams.delete('bulk_workflow');a.href=u.href;});
  }
  function bulkResultMessage(action,summary,expectedCount) {
@@ -261,6 +269,17 @@
   } catch(e){error(e);}
  }
  if(actionable) {
+  // Move the same controls across the breakpoint so selection and handlers persist.
+  const mobile = matchMedia('(max-width: 991.98px)');
+  const header = $('bulk-all').closest('th');
+  const controls = [...header.children];
+  const toolbar = root.querySelector('.bulk-actions');
+  function placeSelection() {
+   if (mobile.matches) toolbar.prepend(...controls);
+   else header.append(...controls);
+  }
+  mobile.addEventListener('change', placeSelection);
+  placeSelection();
   $('bulk-all').onchange=e=>{selected=e.target.checked?new Set(ids()):new Set();update();};
   $('bulk-action').onclick=()=>act(workflow.value);$('bulk-reject').onclick=()=>act('reject');
  }
@@ -268,11 +287,17 @@
  async function initialize() {
   if(initializing) return;
   initializing=true;initialized=false;
+  const groupEmpty = group && document.querySelector('.bulk-table-scroll .slip-empty[role="status"]');
+  if (groupEmpty) groupEmpty.hidden = true;
   bulkVisibility(false);
   $('bulk-retry').hidden=true;$('bulk-retry').disabled=true;
   $('bulk-message').textContent='Loading bulk-processing controls…';
   if(actionable){$('bulk-action').textContent='Loading…';$('bulk-action').disabled=true;$('bulk-all').disabled=true;$('bulk-reject').disabled=true;}
-  try {await load();$('bulk-message').textContent='';}
+  try {
+   await load();
+   $('bulk-message').textContent='';
+   if (groupEmpty) groupEmpty.hidden = false;
+  }
   catch(e){
    initialized=false;
    $('bulk-message').textContent=e instanceof TypeError?'Unable to connect to the server. Please try again.':e.message;

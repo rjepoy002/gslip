@@ -47,9 +47,9 @@ function bulkGroupFilterSql($conn, $user, $group) {
     }
     return 'gs.id IN ('.($ids?implode(',',$ids):'0').')';
 }
-function bulkHistoryGroupSql($conn, $user) {
+function bulkHistoryGroupSql($conn, $user, &$listFailed = false) {
     try { return bulkGroupFilterSql($conn,$user,(int)($_GET['bulk_group']??0)); }
-    catch (Throwable $e) { return '1=0'; }
+    catch (Throwable $e) { $listFailed = true; return '1=0'; }
 }
 function bulkRecords($conn, $user, $action, $group = 0, $onlyId = 0) {
     if (!in_array($action, ['recommend','approve','auto'], true)) { throw new InvalidArgumentException('Invalid workflow.'); }

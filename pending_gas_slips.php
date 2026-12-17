@@ -84,11 +84,12 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
             ?>
             <!-- Recent Activity -->
             <div class="bulk-table-scroll" role="region" aria-label="Gas slips table" tabindex="0">
+            <?php if ($result->num_rows > 0): ?>
             <table class="styled-table excel-table">
                 <thead>
                     <tr class="group-header">
                       <?php if ($showBulkProcessing): ?>
-                      <th class="bulk-select-column no-modal" hidden><input type="checkbox" id="bulk-all" aria-label="Select all eligible gas slips across all pages" disabled></th>
+                      <th class="bulk-select-column no-modal" hidden><input type="checkbox" id="bulk-all" aria-label="Select all eligible gas slips across all pages" disabled><label for="bulk-all">Select All</label><span id="bulk-selected-count" role="status"></span></th>
                       <?php endif; ?>
                       <th>No.</th>
                       <th>Gas Slip No.</th>
@@ -100,7 +101,6 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                     </tr>
                 </thead>
                 <tbody>
-                <?php if ($result->num_rows > 0): ?>
                   <?php $no = 1; ?>
                   <?php while ($row = $result->fetch_assoc()): ?>
 
@@ -126,7 +126,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                       <?php if ($showBulkProcessing): ?><td class="bulk-select-column no-modal" hidden></td><?php endif; ?>
                       <td><?= $no++; ?></td>
 
-                      <td>
+                      <td class="slip-list-number">
                         <strong><?= htmlspecialchars($row['gas_slip_id']); ?></strong>
                         <?php
                           switch ($row['status']) {
@@ -147,6 +147,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                           }
                         ?>
                         <?= advanceWithdrawalTag($row['transaction_type']) ?>
+                        <?= gasSlipListSummary($row) ?>
                       </td>
 
                       <td>
@@ -187,18 +188,14 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                       </td>
                     </tr>
                   <?php endwhile; ?>
-                <?php else: ?>
-                  <tr>
-                    <td colspan="<?= $showBulkProcessing ? 8 : 7 ?>" class="text-center text-muted py-4">
-                      No pending gas slips found
-                    </td>
-                  </tr>
-                <?php endif; ?>
                 </tbody>
 
             </table>
+            <?php else: ?>
+                <?= gasSlipQueueEmptyState($bulkPageContext, $totalRecords, $showBulkProcessing, !empty($listFailed)) ?>
+            <?php endif; ?>
             </div>
-            <?php include 'includes/pagination.php'; ?>
+            <?php if ($totalRecords > 0) include 'includes/pagination.php'; ?>
 
         </div>
 

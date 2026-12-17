@@ -2984,3 +2984,61 @@ body .advance-withdrawal-tooltip {
   line-height: 1.4;
   white-space: normal;
 }
+
+/* Shared gas slip list empty and unavailable states. */
+.slip-empty {
+  --empty-ink: #172c28;
+  --empty-muted: #58697d;
+  --empty-accent: #087b55;
+  --empty-tint: #e7f3ed;
+  width: 100%;
+  box-sizing: border-box;
+  margin-block: .875rem;
+  padding: clamp(24px, 4vw, 32px) 1rem;
+  border: 1px solid #dce5e0;
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+body.dark-mode .slip-empty {
+  --empty-ink: #e4f0eb;
+  --empty-muted: #b1c2bb;
+  --empty-accent: #79d7ab;
+  --empty-tint: #254338;
+  border-color: #40544c;
+  background: #1d2c28;
+}
+
+.slip-empty > i {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--empty-accent);
+  background: var(--empty-tint);
+  font-size: 1.25rem;
+}
+
+.slip-empty[role="alert"] > i {
+  background: #fff2e2;
+  color: #92400e;
+}
+
+.slip-empty > h3 {
+  margin: .75rem 0 .25rem;
+  color: var(--empty-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+body .slip-empty > p {
+  margin: 0 auto;
+  max-width: 48ch;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--empty-muted);
+}

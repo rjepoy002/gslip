@@ -4,6 +4,7 @@
                 <button
                     class="btn btn-primary btn-sm text-nowrap"
                     id="printSelected"
+                    <?= isset($result) && !$result->num_rows ? 'hidden disabled' : '' ?>
                 >
                     <i class="bi bi-printer"></i>
                     Print Selected

@@ -90,11 +90,10 @@
             status.append(text('span', row.status === 'printed' ? 'Printed' : 'Approved', 'badge ' + row.status));
             tr.append(status); body.append(tr);
         });
-        if (!data.rows.length) {
-            const cell = text('td', 'No Approved or Printed gas slips match these filters.'); cell.colSpan = 8;
-            const row = document.createElement('tr'); row.append(cell); body.append(row);
-        }
         const total = data.counts.total;
+        $('monitoring-empty').hidden = total !== 0;
+        body.closest('.table-scroll').hidden = total === 0;
+        $('range').closest('.pagination').hidden = total === 0;
         $('range').textContent = `Showing ${total ? (data.page - 1) * data.size + 1 : 0}–${Math.min(data.page * data.size, total)} of ${total.toLocaleString()} records`;
         $('page-label').textContent = `Page ${data.page} of ${data.pages}`;
         $('previous').disabled = data.page <= 1; $('next').disabled = data.page >= pages;
@@ -133,6 +132,16 @@
         $('chart-empty').hidden = graph.some(g => Number(g.total) > 0);
         $('updated').textContent = 'Last Updated: ' + data.updated;
     }
+    function showLoadError(error) {
+        connectionIssue = true;
+        const retained = !!$('records').querySelector('tr[data-id]');
+        if (!retained) {
+            $('monitoring-empty').hidden = true;
+            $('records').closest('.table-scroll').hidden = true;
+            $('range').closest('.pagination').hidden = true;
+        }
+        $('message').textContent = error.message + (retained ? ' Displayed results are retained.' : '') + ' Automatic refresh will retry.';
+    }
     async function load(interrupt = true) {
         if (modal.classList.contains('show') || document.hidden || (!interrupt && busy)) { schedule(); return; }
         if (controller) controller.abort();
@@ -146,7 +155,7 @@
             if (current !== version || modal.classList.contains('show')) return;
             render(data); connectionIssue = false; $('message').textContent = '';
         } catch (error) {
-            if (error.name !== 'AbortError' && current === version) { connectionIssue = true; $('message').textContent = error.message + ' Displayed results are retained; automatic refresh will retry.'; }
+            if (error.name !== 'AbortError' && current === version) showLoadError(error);
         } finally {
             if (current === version) { busy = false; $('records').removeAttribute('aria-busy'); refreshStatus(); schedule(); }
         }
@@ -278,7 +287,7 @@
             const years = [...new Set([Number(document.body.dataset.year), ...options.years.map(y => Number(y.year))])].sort((a,b) => b-a);
             $('year').replaceChildren(...years.map(y => new Option(y, y))); set('year', document.body.dataset.year); updateAreas();
             await load();
-        } catch (error) { connectionIssue = true; refreshStatus(); $('message').textContent = error.message; clearTimeout(timer); timer = setTimeout(initialize, interval); }
+        } catch (error) { showLoadError(error); refreshStatus(); clearTimeout(timer); timer = setTimeout(initialize, interval); }
     }
     initialize();
 })();

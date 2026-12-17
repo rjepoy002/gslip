@@ -154,8 +154,10 @@ function initPrintCheckCell() {
   const checkAllBox  = document.getElementById('checkAll');
 
   if (checkAllCell && checkAllBox) {
+    document.querySelectorAll('.print-check').forEach(box => box.addEventListener('change', syncCheckAllState));
+    syncCheckAllState();
     checkAllCell.addEventListener('click', function (e) {
-      if (e.target.tagName.toLowerCase() === 'input') return;
+      if (e.target.closest('input, label')) return;
 
       checkAllBox.checked = !checkAllBox.checked;
       toggleAllCheckboxes(checkAllBox.checked);
@@ -173,6 +175,7 @@ function toggleAllCheckboxes(state) {
   document.querySelectorAll('.print-check').forEach(cb => {
     cb.checked = state;
   });
+  syncCheckAllState();
 }
 
 function syncCheckAllState() {
@@ -183,5 +186,8 @@ function syncCheckAllState() {
   if (!checkAll) return;
 
   checkAll.checked = all.length > 0 && all.length === checked.length;
+  checkAll.indeterminate = checked.length > 0 && checked.length < all.length;
+  const count = document.getElementById('print-selected-count');
+  if (count) count.textContent = checked.length + ' selected';
 }
 

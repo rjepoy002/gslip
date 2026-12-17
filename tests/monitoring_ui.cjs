@@ -174,8 +174,17 @@ let requests = [], fail = false, exportFail = false;
         assert.equal(await page.locator('[name="search"]').inputValue(),'');
         assert.equal(await page.locator('#filter-count').isVisible(),false,'Reset clears active filter indicator');
         await applyFilters({year:'2025'}); await page.waitForFunction(()=>document.getElementById('total').textContent==='0');
-        assert.match(await page.locator('#records').textContent(),/No Approved or Printed/);
+        assert.match(await page.locator('#monitoring-empty').innerText(),/No approved or printed/);
+        assert.equal(await page.locator('#range').isVisible(),false);
+        assert.equal(await page.locator('#records').isVisible(),false);
+        fail = true; await page.clock.runFor(61000);
+        await page.waitForFunction(()=>document.getElementById('message').textContent.includes('Temporary'));
+        assert.equal(await page.locator('#monitoring-empty').isVisible(),false);
+        fail = false; await page.clock.runFor(61000);
+        await page.locator('#monitoring-empty').waitFor();
         await page.click('#reset'); await page.waitForFunction(()=>document.getElementById('total').textContent==='31');
+        assert.equal(await page.locator('#monitoring-empty').isVisible(),false);
+        assert.ok(await page.locator('#range').isVisible());
         await page.locator('#overview-toggle').focus(); await page.keyboard.press('Space');
         for (let i=0;i<3;i++) { await page.click('#overview-toggle'); await page.click('#overview-toggle'); }
         await page.clock.runFor(1000);
@@ -300,7 +309,10 @@ let requests = [], fail = false, exportFail = false;
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'Expanded mobile overview has no horizontal overflow');
         await page.screenshot({path:path.join(require('node:os').tmpdir(),'gslip-monitoring-mobile.png'),fullPage:true});
         for (const [id,label] of [[999,'Pending'],[998,'Recommended'],[1,'Approved'],[2,'Printed'],[997,'Rejected']]) {
-            await page.evaluate(id=>openGasSlipDetails(id),id);
+            await page.evaluate(id=>new Promise(resolve=>{
+                document.getElementById('gasSlipModal').addEventListener('shown.bs.modal',()=>resolve(true),{once:true});
+                openGasSlipDetails(id);
+            }),id);
             await page.waitForSelector('#gasSlipModalBody .gas-slip-timeline');
             await page.waitForFunction(label=>document.getElementById('gasSlipModalTitle').textContent.includes(label),label);
             const dialog=await page.locator('#gasSlipModal .modal-dialog').boundingBox();

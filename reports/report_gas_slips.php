@@ -107,6 +107,7 @@ $stmt->execute();
 $result = $stmt->get_result();
 ?>
 
+<?php if ($result->num_rows > 0): ?>
 <table class="styled-table excel-table">
 
     <thead>
@@ -126,9 +127,6 @@ $result = $stmt->get_result();
     </thead>
 
     <tbody>
-
-    <?php if ($result->num_rows > 0): ?>
-
         <?php $no = 1; ?>
 
         <?php while ($row = $result->fetch_assoc()): ?>
@@ -176,17 +174,9 @@ $result = $stmt->get_result();
         </tr>
 
         <?php endwhile; ?>
-
-    <?php else: ?>
-
-        <tr>
-            <td colspan="9" class="text-center text-muted py-4">
-                No gas slips found for the selected date range.
-            </td>
-        </tr>
-
-    <?php endif; ?>
-
     </tbody>
 
 </table>
+<?php else: ?>
+    <?= gasSlipEmptyState('report') ?>
+<?php endif; ?>
