@@ -605,10 +605,6 @@
   padding-inline: 10px;
 }
 
-#requestPurposeModal textarea[aria-invalid='true'] {
-  border-color: #dc3545;
-}
-
 .excel-input,
 .table-input {
   width: 100%;
@@ -2929,6 +2925,7 @@ body.dark-mode tr.advance-withdrawal-row:is(.expired-row, .today-row) > td :is(s
   overflow-wrap: anywhere;
 }
 
+#gasSlipGrid .advance-fuel-badge .badge,
 #gasSlipModalTitle .advance-withdrawal-badge,
 body .advance-withdrawal-row > td > button.advance-withdrawal-tag {
   display: inline-block;
@@ -3041,4 +3038,343 @@ body .slip-empty > p {
   font-size: .875rem;
   line-height: 1.5;
   color: var(--empty-muted);
+}
+
+/* Shared Create and draft editor palette, including the mobile card layout. */
+body.gas-slip-create {
+  --slip-page: #f4f7f6;
+  --slip-card-bg: #fff;
+  --slip-text: #172c28;
+  --slip-muted: #64748b;
+  --slip-border: #dce5e0;
+  --slip-primary: #087b55;
+  --slip-primary-hover: #066344;
+  --slip-radius: .625rem;
+  --slip-input-radius: .5625rem;
+  --slip-accent: var(--slip-primary);
+  --slip-accent-soft: #e7f3ed;
+  --slip-dark-green: var(--slip-primary-hover);
+  --slip-error: #bb273c;
+  background: var(--slip-page);
+}
+
+body.gas-slip-create.dark-mode {
+  --slip-page: #131f1c;
+  --slip-card-bg: #1d2c28;
+  --slip-text: #e4f0eb;
+  --slip-muted: #b1c2bb;
+  --slip-border: #40544c;
+  --slip-accent: #79d7ab;
+  --slip-accent-soft: #254338;
+  --slip-dark-green: var(--slip-primary);
+  --slip-error: #ff8a9a;
+}
+
+.gas-slip-create #gasSlipGrid #btnSave,
+.gas-slip-create #requestPurposeModal [data-editor-apply] {
+  --bs-btn-bg: var(--slip-primary);
+  --bs-btn-border-color: var(--slip-primary);
+  --bs-btn-hover-bg: var(--slip-primary-hover);
+  --bs-btn-hover-border-color: var(--slip-primary-hover);
+  --bs-btn-active-bg: var(--slip-primary-hover);
+  --bs-btn-active-border-color: var(--slip-primary-hover);
+  --bs-btn-disabled-bg: var(--slip-primary);
+  --bs-btn-disabled-border-color: var(--slip-primary);
+}
+
+/* The same Purpose editor serves the table and the mobile cards. */
+#requestPurposeModal .modal-content {
+  background: var(--slip-card-bg);
+  color: var(--slip-text);
+  border: 1px solid var(--slip-border);
+  border-radius: .875rem;
+  box-shadow: 0 .5rem 1.75rem rgb(0 0 0 / 12%);
+}
+#requestPurposeModal .modal-header {
+  gap: .625rem;
+  padding: 1rem 1rem .25rem;
+  border: 0;
+}
+#requestPurposeModal .modal-header > i {
+  flex: none;
+  width: 2.375rem;
+  line-height: 2.375rem;
+  text-align: center;
+  color: var(--slip-accent);
+  background: var(--slip-accent-soft);
+  border-radius: var(--slip-radius);
+}
+#requestPurposeModal .modal-title {
+  color: var(--slip-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+#requestPurposeHint, #modalPurposeCount {
+  color: var(--slip-muted);
+  font-size: .8125rem;
+}
+#requestPurposeModal .modal-body { padding: .875rem 1rem .625rem; }
+#requestPurposeModal textarea {
+  font-size: .9375rem;
+  color: var(--slip-text);
+  background: var(--slip-card-bg);
+  border-color: var(--slip-border);
+  border-radius: var(--slip-input-radius);
+  padding: .625rem .75rem;
+}
+#requestPurposeModal textarea::placeholder { color: var(--slip-muted); }
+#requestPurposeModal textarea:focus { border-color: var(--slip-accent); }
+#requestPurposeModal :is(textarea:focus, button:focus-visible) {
+  outline: 2px solid var(--slip-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+#requestPurposeModal textarea[aria-invalid='true'] {
+  border-color: var(--slip-error);
+  outline-color: var(--slip-error);
+}
+#modalPurposeCount { margin-top: .375rem; font-variant-numeric: tabular-nums; }
+#modalPurposeCount.text-danger { color: var(--slip-error) !important; }
+#requestPurposeModal #modalPurposeMessage { color: var(--slip-error); }
+#requestPurposeModal .modal-footer {
+  border-color: var(--slip-border);
+  padding-inline: .75rem;
+}
+#requestPurposeModal .modal-footer .btn {
+  padding-block: .4375rem;
+  border-radius: var(--slip-radius);
+  font-size: .875rem;
+  font-weight: 600;
+}
+#requestPurposeModal [data-editor-cancel] {
+  color: var(--slip-text);
+  border-color: var(--slip-border);
+  background: var(--slip-card-bg);
+}
+#requestPurposeModal [data-editor-cancel]:hover { background: var(--slip-page); }
+
+/* Create and draft editor. The existing card layout takes over below 992px. */
+@media (min-width: 992px) {
+  body.gas-slip-create .app-content { background: var(--slip-page); }
+  body.gas-slip-create .create-slip-panel {
+    background: var(--slip-card-bg);
+    color: var(--slip-text);
+    --entry-heading: #eaf2ef;
+    --row-even: #f0f5f3;
+    --row-hover: #e8f1ed;
+    --row-error: #fff1f3;
+    padding: 18px clamp(16px, 1.6vw, 24px);
+    border: 1px solid var(--slip-border);
+    box-shadow: 0 2px 6px #0f172a08;
+  }
+  body.gas-slip-create.dark-mode .create-slip-panel {
+    --entry-heading: #2b4038;
+    --row-even: #22342e;
+    --row-hover: #2c453b;
+    --row-error: #482832;
+    color-scheme: dark;
+  }
+  .gas-slip-create .create-slip-panel h1 { color: var(--slip-text); position: relative; font-size: 1.43rem; padding-left: 51px; }
+  .create-slip-panel h1 i {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 39px;
+    line-height: 39px;
+    text-align: center;
+    color: var(--slip-accent);
+    background: var(--slip-accent-soft);
+    border-radius: var(--slip-radius);
+    font-size: 1.14rem;
+  }
+  .gas-slip-create .create-slip-panel .page-subtitle { color: var(--slip-muted); padding-left: 51px; font-size: 13px; }
+  .create-slip-panel .gas-slip-header-meta {
+    margin: 17px 0;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--slip-border);
+  }
+  .create-slip-panel .gas-slip-issued { color: var(--slip-text); font-weight: 600; }
+  .create-slip-panel .gas-slip-issued :is(strong, i),
+  .create-slip-panel .template-icon, .create-slip-panel .slip-section,
+  #gasSlipGrid :is(.row-index, .vehicle-caret, .request-purpose-indicator) {
+    color: var(--slip-muted);
+  }
+  .create-slip-panel .gas-slip-issued strong { font-size: 13px; font-weight: 400; margin-right: 4px; }
+  .create-slip-panel .gas-slip-template-actions { position: relative; }
+  .create-slip-panel .template-icon { position: absolute; left: 11px; pointer-events: none; }
+  .create-slip-panel :is(#quickTemplateLoad, #btnTemplate, #btnAddRow, #btnSave) {
+    height: 36px;
+    border-radius: var(--slip-radius);
+    font-size: .875rem;
+  }
+  .create-slip-panel :is(#quickTemplateLoad, #btnTemplate) {
+    border-color: var(--slip-border);
+    color: var(--slip-text);
+    background-color: var(--slip-card-bg);
+    font-size: 13px;
+  }
+  .create-slip-panel #quickTemplateLoad { padding-left: 32px; text-overflow: ellipsis; }
+  body.dark-mode .create-slip-panel #quickTemplateLoad {
+    appearance: auto;
+    background-image: none;
+    padding-right: 8px;
+  }
+  .create-slip-panel #btnTemplate { color: var(--slip-accent); padding-inline: 12px; }
+  .create-slip-panel #btnTemplate span,
+  .create-slip-panel [data-slip-count],
+  #gasSlipGrid button .gas-slip-desktop-only,
+  #gasSlipGrid [data-selection-label] { color: inherit; }
+  .create-slip-panel #btnTemplate:hover { background: var(--entry-heading); }
+  .create-slip-panel .slip-section {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .create-slip-panel #slipDetailsTitle { color: var(--slip-text); font-size: 16px; margin: 0; font-weight: 600; }
+  .create-slip-panel #templateOutput:empty { display: none; }
+  #gasSlipGrid {
+    margin: 0;
+    font-family: inherit;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 12px;
+    box-shadow: 0 0 0 1px var(--slip-border);
+    color: var(--slip-text);
+  }
+  #gasSlipGrid thead, #gasSlipGrid tfoot { position: sticky; z-index: 3; }
+  #gasSlipGrid thead { top: 0; }
+  #gasSlipGrid tfoot { bottom: 0; }
+  #gasSlipGrid :is(td, th) {
+    padding: 8px 6px;
+    border: solid var(--slip-border);
+    border-width: 0 0 1px;
+    vertical-align: middle;
+  }
+  #gasSlipGrid thead tr { background: var(--slip-card-bg); }
+  #gasSlipGrid th:first-child { border-top-left-radius: 12px; }
+  #gasSlipGrid th:last-child { border-top-right-radius: 12px; }
+  #gasSlipGrid thead th {
+    background: var(--entry-heading);
+    color: var(--slip-text);
+    font-weight: 600;
+    padding-inline: 12px;
+  }
+  #gasSlipGrid th:first-child { width: 66px; text-align: center; }
+  #gasSlipGrid th:nth-child(2) { width: 141px; }
+  #gasSlipGrid th:nth-child(3) { width: 23%; }
+  #gasSlipGrid th:nth-last-child(-n+2) { width: 116px; text-align: center; padding-inline: 3px; }
+  #gasSlipGrid th:last-child { width: 100px; }
+  @media (max-width: 1199px) {
+    #gasSlipGrid th:nth-child(3) { width: auto; }
+    #gasSlipGrid :is(td, th) { padding-inline: 3px; }
+    #gasSlipGrid thead th { padding-inline: 5px; }
+  }
+  #gasSlipGrid tbody tr { scroll-margin-block: 45px 66px; cursor: default; }
+  /* Count only slip rows, even if a message row is inserted between them. */
+  #gasSlipGrid > tbody > tr:where(:nth-child(even of :has(> .row-index))) {
+    --row-fill: var(--row-even);
+  }
+  #gasSlipGrid > tbody > tr:hover { --row-fill: var(--row-hover); }
+  #gasSlipGrid > tbody > tr:is(:active, :focus-within) { --row-fill: var(--slip-accent-soft); }
+  #gasSlipGrid > tbody > tr.table-danger {
+    --row-fill: var(--row-error);
+    --row-marker: inset 0 -2px #dc3545;
+  }
+  #gasSlipGrid > tbody > tr:has(> .row-index) > td {
+    background: var(--row-fill, var(--slip-card-bg));
+    box-shadow: var(--row-marker, none);
+  }
+  /* The shared dark theme forces pale danger cells with dark text. */
+  body.dark-mode #gasSlipGrid > tbody > tr.table-danger:has(> .row-index) > td {
+    background-color: var(--row-error) !important;
+    color: var(--slip-text) !important;
+  }
+  #gasSlipGrid .row-index { padding-inline: 1px; white-space: nowrap; }
+  #gasSlipGrid .row-index .row-number {
+    display: inline-block;
+    vertical-align: middle;
+    min-width: 27px;
+    line-height: 27px;
+    border-radius: var(--slip-radius);
+    color: var(--slip-accent);
+    background: var(--slip-accent-soft);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Pad only the single-digit labels. Keep the original row text and indexes. */
+  #gasSlipGrid tr:nth-child(-n+9 of :has(> .row-index)) .row-number::before { content: "0"; }
+  body.dark-mode #gasSlipGrid tr.table-danger .row-number { color: var(--slip-accent) !important; }
+  #gasSlipGrid .remove-row { padding: 4px 5px; color: var(--slip-error) !important; }
+  #gasSlipGrid .remove-row:is(:hover, :focus-visible) { background: var(--row-error); }
+  #gasSlipGrid tbody tr:first-child .remove-row { display: none; }
+  #gasSlipGrid :is(.excel-input, .table-input, .destination-cell button, .fuel-btn) {
+    width: 100%;
+    height: 35px;
+    padding: 0 7px;
+    border: 1px solid var(--slip-border);
+    background: var(--slip-card-bg);
+    color: var(--slip-text);
+    font-size: 13px;
+    border-radius: var(--slip-input-radius);
+    text-overflow: ellipsis;
+    scroll-margin-block: 50px 72px;
+  }
+  #gasSlipGrid input::placeholder { color: var(--slip-muted); opacity: 1; }
+  #gasSlipGrid .request-purpose-indicator { font-size: 10px; }
+  #gasSlipGrid .request-purpose-cell input.excel-input { padding-right: 26px; }
+  #gasSlipGrid .vehicle-cell { position: relative; }
+  #gasSlipGrid .vehicle-cell input.vehicle-display { padding-right: 23px; cursor: pointer; }
+  @media (max-width: 1199px) {
+    #gasSlipGrid th:first-child { width: 56px; }
+    #gasSlipGrid th:nth-child(2) { width: 132px; }
+    #gasSlipGrid th:nth-last-child(2) { width: 109px; }
+    #gasSlipGrid th:last-child { width: 92px; }
+    #gasSlipGrid .vehicle-cell input.vehicle-display { padding-inline: 5px 18px; }
+    #gasSlipGrid .vehicle-cell .vehicle-caret { right: 9px; }
+    #gasSlipGrid .row-index .remove-row { padding-inline: 2px; }
+  }
+  #gasSlipGrid .vehicle-caret {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    font-size: 10px;
+  }
+  #gasSlipGrid input[type=date]::-webkit-calendar-picker-indicator { opacity: .7; }
+  #gasSlipGrid :is(.destination-cell button, .fuel-btn), #gasSlipGrid #btnAddRow {
+    color: var(--slip-accent);
+    padding: 0;
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  #gasSlipGrid :is(.destination-cell button, .fuel-btn, #btnAddRow):hover {
+    background: var(--slip-accent-soft);
+    text-decoration: underline;
+  }
+  #gasSlipGrid input:hover { border-color: var(--slip-muted); }
+  .create-slip-panel :is(#quickTemplateLoad, #btnTemplate):focus-visible,
+  #gasSlipGrid :is(input:focus, button:focus-visible) {
+    outline: 2px solid var(--slip-accent);
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  #gasSlipGrid input:focus { border-color: var(--slip-accent); }
+  #gasSlipGrid input:user-invalid { border-color: #dc3545; outline-color: #dc3545; }
+  #gasSlipGrid input:disabled { opacity: .65; cursor: not-allowed; }
+  #gasSlipGrid tfoot td {
+    background: var(--slip-card-bg);
+    color: var(--slip-text);
+    border-radius: 0 0 12px 12px;
+    padding: 10px 12px;
+    border-bottom: 0;
+    box-shadow: 0 -1px var(--slip-border);
+  }
+  #gasSlipGrid #btnAddRow { border: 1px dashed var(--slip-accent); padding-inline: 10px; font-size: 14px; }
+  #gasSlipGrid #btnSave { font-weight: 600; padding-inline: 18px; }
 }

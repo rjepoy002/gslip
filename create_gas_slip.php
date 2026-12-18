@@ -104,18 +104,18 @@ $templates = $stmtTemplates
             <div class="page-header mb-2">
             <div class="gas-slip-title-line">
               <span class="gas-slip-mobile-only gas-slip-menu-slot"></span>
-              <h1 class="mb-1">Create Gas Slip</h1>
+              <h1 class="mb-1"><i class="gas-slip-desktop-only fa-solid fa-file-circle-plus me-2" aria-hidden="true"></i>Create Gas Slip</h1>
             </div>
             <p class="page-subtitle mb-1 gas-slip-desktop-only">
-                Enter gas slip details directly in the table below. Each row represents one gas slip.
+                Create and submit fuel requisition slips.
             </p>
-            <br class="gas-slip-desktop-only">
+
 
             <div class="d-flex justify-content-between align-items-center text-muted small flex-wrap gap-2 gas-slip-header-meta">
 
             <!-- Left -->
             <div class="gas-slip-issued">
-              <strong>Date Issued:</strong>
+              <i class="gas-slip-desktop-only fa-regular fa-calendar me-1" aria-hidden="true"></i><strong>Date Issued:</strong>
 
               <?php
                 $currentDate = date('Y-m-d');
@@ -140,9 +140,10 @@ $templates = $stmtTemplates
               <!-- Right -->
               <div class="d-flex align-items-center gap-2 gas-slip-template-actions">
 
-                <select id="quickTemplateLoad"
+                <i class="gas-slip-desktop-only fa-regular fa-copy template-icon" aria-hidden="true"></i>
+                <select id="quickTemplateLoad" aria-label="Select Template"
                         class="form-select form-select-sm">
-                  <option value="">--- Select Template ---</option>
+                  <option value="">Select Template</option>
 
                   <?php foreach ($templates as $t): ?>
                     <option
@@ -169,29 +170,28 @@ $templates = $stmtTemplates
 
             </div>
 
+            </div>
             <?php if ($editMode): ?>
                 <input type="hidden" name="gas_slip_id" value="<?= $gasSlip['id'] ?>">
             <?php endif; ?>
 
-            <table class="styled-table excel-table" id="gasSlipGrid">
-
+            <div class="slip-section">
+              <h2 id="slipDetailsTitle">Gas Slip Details</h2>
+              <span aria-hidden="true">&middot;</span>
+              <span data-slip-count role="status">1 gas slip</span>
+            </div>
+            <table class="styled-table excel-table" id="gasSlipGrid" aria-label="Gas Slip Details">
                 <thead>
-                <tr class="group-header">
-                <th rowspan="2">#</th>
-
-                <th colspan="3">Slip Details</th>
-                <th colspan="1">Vehicle</th>
-                <th rowspan="2">Destinations</th>
-                <th rowspan="2">Fuel Request</th>
-                </tr>
-
                 <tr class="sub-header">
+                <th>#</th>
                 <th>Validity Until<button type="button" class="validity-date-help ms-1"
                   aria-label="For Advance Withdrawal, enter the actual date the fuel was claimed at the gas station. Advance withdrawals do not expire."><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></th>
                 <th>Purpose</th>
                 <th>Requested By</th>
 
-                <th>Plate / Brand / Model</th>
+                <th>Vehicle</th>
+                <th>Destinations</th>
+                <th>Fuel Request</th>
                 </tr>
                 </thead>
 
@@ -214,10 +214,9 @@ $templates = $stmtTemplates
                   </button>
                   <button type="button"
                           class="btn btn-sm text-danger remove-row"
-                          title="Remove row"
+                          title="Remove gas slip" aria-label="Remove gas slip"
                           style="visibility:hidden; font-weight: 800;">
-                    <span class="gas-slip-desktop-only">✕</span>
-                    <span class="gas-slip-mobile-only" aria-hidden="true"><i class="fa-regular fa-trash-can"></i></span>
+                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                   </button>
                 </td>
 
@@ -263,7 +262,7 @@ $templates = $stmtTemplates
                     </button>
                     <input type="text"
                           name="purpose[]"
-                          aria-label="Purpose"
+                          aria-label="Purpose" placeholder="Enter purpose"
                           role="button"
                           aria-haspopup="dialog"
                           aria-controls="requestPurposeModal"
@@ -307,10 +306,12 @@ $templates = $stmtTemplates
 
                   <input type="text"
                         class="excel-input vehicle-display"
-                        placeholder="Select Vehicle"
+                        placeholder="Select vehicle" aria-label="Vehicle"
+                        aria-haspopup="dialog" aria-controls="vehicleModal"
                         value="<?= $editMode ? htmlspecialchars($gasSlip['plate_no'] . " - " . $gasSlip['brand'] . " " . $gasSlip['model']) : '' ?>"
                         readonly>
 
+                  <i class="gas-slip-desktop-only fa-solid fa-chevron-down vehicle-caret" aria-hidden="true"></i>
                   <input type="hidden"
                         class="vehicle-efficiency">
 
@@ -337,7 +338,8 @@ $templates = $stmtTemplates
                     class="btn btn-sm btn-outline-primary"
                     data-id="<?= (int) ($gasSlip['id'] ?? 0) ?>"
                     aria-haspopup="dialog" aria-controls="destinationsModal">
-                    <span class="gas-slip-desktop-only">👁 View (<span class="dest-count"><?=$gasSlip['route_count']?? 0 ?></span>)</span>
+                    <span class="gas-slip-desktop-only"><i class="fa-solid fa-location-dot me-1" aria-hidden="true"></i><span data-selection-label>Add</span></span>
+                    <span hidden class="dest-count">0</span>
                     <span class="gas-slip-mobile-only gas-slip-summary-row">
                       <span class="gas-slip-summary-icon" aria-hidden="true"><i class="fa-solid fa-route"></i></span>
                       <span class="gas-slip-summary-copy">
@@ -364,7 +366,8 @@ $templates = $stmtTemplates
 
                   <button type="button"
                           class="btn btn-sm btn-outline-primary fuel-btn" aria-haspopup="dialog" aria-controls="fuelModal">
-                    <span class="gas-slip-desktop-only">👁 View (<span class="fuel-count">0</span>)</span>
+                    <span class="gas-slip-desktop-only"><i class="fa-solid fa-gas-pump me-1" aria-hidden="true"></i><span data-selection-label>Add</span></span>
+                    <span hidden class="fuel-count">0</span>
                     <span class="gas-slip-mobile-only gas-slip-summary-row">
                       <span class="gas-slip-summary-icon" aria-hidden="true"><i class="fa-solid fa-gas-pump"></i></span>
                       <span class="gas-slip-summary-copy">
@@ -374,7 +377,7 @@ $templates = $stmtTemplates
                       <i class="fa-solid fa-chevron-right gas-slip-summary-chevron" aria-hidden="true"></i>
                     </span>
                   </button>
-                  <div class="advance-fuel-badge d-none mt-1"><span class="badge bg-warning text-dark">ADVANCE</span></div>
+                  <div class="advance-fuel-badge d-none mt-1"><span class="badge">Advance</span></div>
 
                 </td>
 
@@ -390,15 +393,14 @@ $templates = $stmtTemplates
                         <button type="button"
                                 id="btnAddRow"
                                 class="btn btn-sm btn-outline-primary">
-                          <i class="fas fa-plus" aria-hidden="true"></i> <span class="gas-slip-desktop-only">Add Row</span><span class="gas-slip-mobile-only">Add Gas Slip</span>
+                          <i class="fas fa-plus" aria-hidden="true"></i> Add Gas Slip
                         </button>
 
-                        <!-- Right -->
                         <button type="submit"
                                 name="save_gasslip"
                                 id="btnSave"
                                 class="btn btn-primary">
-                          <i class="gas-slip-mobile-only fa-solid fa-paper-plane me-1" aria-hidden="true"></i>
+                          <i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i>
                           Submit Gas Slip
                         </button>
                         
@@ -420,14 +422,18 @@ $templates = $stmtTemplates
 
 </div>
 
-<div class="modal" id="requestPurposeModal" tabindex="-1" aria-labelledby="requestPurposeTitle" aria-hidden="true">
+<div class="modal" id="requestPurposeModal" tabindex="-1" aria-labelledby="requestPurposeTitle" aria-describedby="requestPurposeHint" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header py-2">
-        <h2 class="modal-title fs-5" id="requestPurposeTitle">Edit Purpose</h2>
+      <div class="modal-header">
+        <i class="fa-solid fa-file-pen" aria-hidden="true"></i>
+        <div>
+          <h2 class="modal-title" id="requestPurposeTitle">Edit Purpose</h2>
+          <p id="requestPurposeHint" class="mb-0">Enter the purpose of this gas slip.</p>
+        </div>
         <button type="button" class="btn-close" data-editor-close aria-label="Close"></button>
       </div>
-      <div class="modal-body py-2">
+      <div class="modal-body">
         <textarea id="modalPurpose" class="form-control" rows="5" aria-label="Purpose" placeholder="Enter purpose..."
                   aria-describedby="modalPurposeCount modalPurposeMessage"></textarea>
         <div id="modalPurposeCount" class="small text-end" data-editor-count></div>
@@ -435,7 +441,7 @@ $templates = $stmtTemplates
       </div>
       <div class="modal-footer py-2">
         <button type="button" class="btn btn-outline-secondary" data-editor-cancel>Cancel</button>
-        <button type="button" class="btn btn-primary" data-editor-apply>Apply Purpose</button>
+        <button type="button" class="btn btn-primary" data-editor-apply><i class="fa-solid fa-check me-1" aria-hidden="true"></i>Apply Purpose</button>
       </div>
     </div>
   </div>

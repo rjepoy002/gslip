@@ -47,6 +47,18 @@
     }));
   }
 
+  function renderSelection(row, selector, count, item, emptyLabel) {
+    const button = row.querySelector(selector);
+    const label = count ? `${count} ${item}${count === 1 ? '' : 's'}` : 'Add';
+    write(button, '[data-selection-label]', label.replace('fuel request', 'request'));
+    const icon = button.querySelector('.gas-slip-desktop-only i');
+    icon.classList.toggle('fa-plus', !count);
+    icon.classList.toggle(item === 'destination' ? 'fa-location-dot' : 'fa-gas-pump', Boolean(count));
+    button.toggleAttribute('data-populated', count > 0);
+    if (mobile.matches) button.removeAttribute('aria-label');
+    else button.setAttribute('aria-label', count ? `Edit ${label}` : emptyLabel);
+  }
+
   function render(row, index) {
     const toggle = row.querySelector('.gas-slip-card-toggle');
     if (!toggle) return;
@@ -65,7 +77,7 @@
 
     const requesterInput = row.querySelector('[name="requested_by[]"]');
     if (mobile.matches) requesterInput.placeholder = 'Enter full name';
-    else requesterInput.removeAttribute('placeholder');
+    else requesterInput.placeholder = 'Enter name';
     const requester = requesterInput.value.trim();
     const purpose = row.querySelector('[name="purpose[]"]').value.trim();
     const vehicle = row.querySelector('.vehicle-display').value.trim();
@@ -75,6 +87,9 @@
     icon.className = `fa-solid ${vehicleIcons[category] || 'fa-car'}`;
     const routes = list(row, '.destinations-data');
     const fuel = list(row, '.fuel-data');
+    row.querySelector('.vehicle-display').title = vehicle;
+    renderSelection(row, '.destination-cell button', routes.length, 'destination', 'Add destinations');
+    renderSelection(row, '.fuel-btn', fuel.length, 'fuel request', 'Add fuel request');
     const routeNames = routes.map(route => route.name).filter(Boolean);
     const routeCount = routes.length ? `${routes.length} ${routes.length === 1 ? 'destination' : 'destinations'}` : '';
     // The destination picker displays the longest selected route, including for restored rows.
@@ -96,10 +111,16 @@
     write(row, '[data-card-model]', model || '—');
     write(row, '[data-card-requester]', requester || 'Requester');
     write(row, '[data-card-note]', purpose || 'Purpose');
-    row.querySelector('[data-card-advance]').hidden = row.querySelector('.transaction-type').value !== 'advance';
+    const advance = row.querySelector('.transaction-type').value === 'advance';
+    row.querySelector('[data-card-advance]').hidden = !advance;
+    row.querySelector('.advance-fuel-badge').classList.toggle('d-none', !advance);
   }
 
   function refresh() {
+    const count = body.rows.length;
+    grid.closest('form')?.querySelectorAll('[data-slip-count]').forEach(label => {
+      label.textContent = `${count} gas slip${count === 1 ? '' : 's'}`;
+    });
     [...body.rows].forEach(render);
   }
 

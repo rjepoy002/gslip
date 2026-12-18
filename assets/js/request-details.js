@@ -28,7 +28,7 @@
     const attached = hasRow();
     const count = length(normalize(textarea.value));
     const counter = dialog.querySelector('[data-editor-count]');
-    counter.textContent = `${count}/255`;
+    counter.textContent = `${count} / 255`;
     counter.classList.toggle('text-danger', count > 255);
     textarea.setAttribute('aria-invalid', String(count > 255));
     dialog.querySelector('[data-editor-apply]').disabled = !attached || count > 255;

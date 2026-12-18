@@ -78,6 +78,58 @@ const purposes = page => page.locator('[name="purpose[]"]').evaluateAll(fields =
 const promptCount = page => page.evaluate(() => prompts.length);
 const screenshotDir = process.env.GSLIP_REQUEST_DETAILS_SCREENSHOTS;
 
+async function checkDesktopGrid(page) {
+  const grid = page.locator('#gasSlipGrid');
+  const rows = grid.locator('tbody tr');
+  const counts = page.locator('[data-slip-count]');
+  assert.deepEqual(await counts.allTextContents(), ['1 gas slip']);
+  assert.equal(await grid.locator('thead tr').count(), 1);
+  assert.equal(await grid.locator('thead th').count(), 7);
+  assert.ok(await counts.isVisible());
+  assert.equal(await grid.locator('tbody td').evaluateAll(cells => cells.every(cell =>
+    getComputedStyle(cell).borderLeftWidth === '0px' && getComputedStyle(cell).borderRightWidth === '0px')), true);
+  assert.equal(await rows.first().locator('.fuel-btn').getAttribute('aria-label'), 'Add fuel request');
+  assert.equal(await rows.first().locator('.destination-cell button').getAttribute('aria-label'), 'Add destinations');
+  const labels = rows.first().locator('[data-selection-label]');
+  assert.deepEqual(await labels.allTextContents(), ['Add', 'Add']);
+  await rows.first().evaluate(row => {
+    row.querySelector('.destinations-data').value = '[{"km":27}]';
+    row.querySelector('.fuel-data').value = '[{"id":1,"qty":3},{"id":3,"qty":1}]';
+    row.querySelector('.transaction-type').value = 'advance';
+    row.querySelector('.vehicle-display').value = 'Long vehicle '.repeat(30);
+    row.querySelector('[name="requested_by[]"]').value = 'Long name '.repeat(30);
+  });
+  assert.deepEqual(await labels.allTextContents(), ['1 destination', '2 requests']);
+  assert.equal(await rows.first().locator('.fuel-btn').getAttribute('aria-label'), 'Edit 2 fuel requests');
+  assert.ok(await rows.first().locator('.advance-fuel-badge').isVisible());
+  await page.click('#btnAddRow');
+  assert.deepEqual(await rows.last().locator('[data-selection-label]').allTextContents(), ['Add', 'Add']);
+  assert.ok(!await rows.last().locator('.advance-fuel-badge').isVisible());
+  await rows.first().evaluate(row => {
+    row.querySelector('.destinations-data').value = '[]';
+    row.querySelector('.fuel-data').value = '[]';
+    row.querySelector('.transaction-type').value = 'normal';
+  });
+  assert.deepEqual(await labels.allTextContents(), ['Add', 'Add']);
+  assert.ok(!await rows.first().locator('.advance-fuel-badge').isVisible());
+  await page.evaluate(() => {
+    for (let i = 0; i < 20; ++i) document.querySelector('#btnAddRow').click();
+    document.body.classList.add('dark-mode');
+  });
+  for (const index of [10, 1, 19]) await rows.nth(index).locator('.remove-row').click();
+  assert.deepEqual(await counts.allTextContents(), ['19 gas slips']);
+  assert.deepEqual(await rows.locator('.row-number').allTextContents(),
+    Array.from({length: 19}, (_, i) => String(i + 1)));
+  await page.evaluate(() => window.scrollTo(0, 260));
+  assert.ok(Math.abs((await grid.locator('thead').boundingBox()).y) < 1);
+  const footer = await grid.locator('tfoot').boundingBox();
+  assert.ok(Math.abs(footer.y + footer.height - page.viewportSize().height) < 1);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const last = await rows.last().boundingBox();
+  assert.ok(last.y + last.height <= (await grid.locator('tfoot').boundingBox()).y + 1);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+}
+
 async function checkCompactCards(browser) {
   const page = await open(browser, 390, {timezoneId: 'America/Los_Angeles'});
   const rows = page.locator('#gasSlipGrid tbody > tr');
@@ -95,6 +147,7 @@ async function checkCompactCards(browser) {
     gasSlipCards.loaded(prepared);
   });
   assert.equal(await page.locator('[data-card-collapsed]').count(), 3);
+  assert.equal(await page.locator('[data-slip-count]').innerText(), '3 gas slips');
   assert.ok(!await first.locator('.remove-row').isVisible());
   assert.ok(!await first.locator('[data-card-advance]').isVisible());
   assert.ok(await second.locator('[data-card-advance]').isVisible());
@@ -103,7 +156,7 @@ async function checkCompactCards(browser) {
   assert.equal(await second.locator('[data-card-note] b').count(), 0);
   const values = () => page.evaluate(() => [...new FormData(document.querySelector('#gasSlipForm'))]);
   const original = await values();
-  for (const width of [320, 375, 390, 430, 820]) {
+  for (const width of [320, 375, 390, 430, 820, 991]) {
     await page.setViewportSize({width,height:800});
     await page.evaluate(dark => document.body.classList.toggle('dark-mode',dark), width === 430);
     const height = (await second.boundingBox()).height;
@@ -219,7 +272,7 @@ async function checkDatePicker(browser) {
   try {
     await checkCompactCards(browser);
     await checkDatePicker(browser);
-    for (const width of [1024, 1280, 1440, 1920]) {
+    for (const width of [992, 1024, 1280, 1366, 1440, 1920]) {
       const page = await open(browser, width);
       const row = page.locator('#gasSlipGrid tbody tr');
       const preview = page.locator('[name="purpose[]"]');
@@ -245,12 +298,12 @@ async function checkDatePicker(browser) {
         await dialog.locator('.modal-content').screenshot({path: path.join(screenshotDir, 'request-details-desktop.png')});
       }
       await dialog.locator('textarea').fill('é'.repeat(254));
-      assert.equal(await dialog.locator('[data-editor-count]').textContent(), '254/255');
+      assert.equal(await dialog.locator('[data-editor-count]').textContent(), '254 / 255');
       await dialog.locator('textarea').fill('é'.repeat(254) + '😀');
-      assert.equal(await dialog.locator('[data-editor-count]').textContent(), '255/255');
+      assert.equal(await dialog.locator('[data-editor-count]').textContent(), '255 / 255');
       assert.ok(await dialog.getByRole('button', {name: 'Apply Purpose'}).isEnabled());
       await dialog.locator('textarea').fill('é'.repeat(254) + '😀x');
-      assert.equal(await dialog.locator('[data-editor-count]').textContent(), '256/255');
+      assert.equal(await dialog.locator('[data-editor-count]').textContent(), '256 / 255');
       assert.ok(await dialog.getByRole('button', {name: 'Apply Purpose'}).isDisabled());
       await dialog.locator('textarea').press('Escape');
       assert.ok(await dialog.isVisible());
@@ -291,10 +344,11 @@ async function checkDatePicker(browser) {
         await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
       }
       assert.equal((await row.boundingBox()).height, height);
+      await checkDesktopGrid(page);
       await page.close();
     }
 
-    for (const width of [320, 360, 375, 390, 414, 430, 768, 820]) {
+    for (const width of [320, 360, 375, 390, 414, 430, 768, 820, 991]) {
       const page = await open(browser, width);
       const assertFits = async selector => {
         const sizes = await page.locator(selector).evaluate(el => [el.clientWidth, el.scrollWidth]);
@@ -318,6 +372,10 @@ async function checkDatePicker(browser) {
         assert.equal(await menu.getAttribute('aria-expanded'), 'false');
       }
       assert.ok(!await page.locator('#gasSlipGrid thead').isVisible());
+      assert.ok(await page.getByRole('heading', {name: 'Gas Slip Details'}).isVisible());
+      const count = page.locator('[data-slip-count]');
+      assert.ok(await count.isVisible());
+      assert.equal(await count.innerText(), '1 gas slip');
       assert.match(await page.locator('#btnAddRow').innerText(), /Add Gas Slip/);
       const first = page.locator('#gasSlipGrid tbody > tr').first();
       const toggle = first.locator('.gas-slip-card-toggle');
@@ -344,6 +402,7 @@ async function checkDatePicker(browser) {
       await page.locator('#btnAddRow').tap();
       const second = page.locator('#gasSlipGrid tbody > tr').nth(1);
       assert.equal(await second.locator('.gas-slip-card-toggle').getAttribute('aria-expanded'), 'true');
+      assert.equal(await count.innerText(), '2 gas slips');
       await second.locator('.gas-slip-purpose-preview').tap();
       const dialog = page.locator('#requestPurposeModal');
       const textarea = dialog.locator('textarea');
@@ -525,6 +584,7 @@ async function checkDatePicker(browser) {
         await renumbered.locator('.remove-row').tap();
       }
       assert.equal(await page.locator('#gasSlipGrid tbody > tr').count(), 1);
+      assert.equal(await count.innerText(), '1 gas slip');
       await toggle.tap();
       await page.locator('#gasSlipForm').dispatchEvent('submit');
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'Validation expands a collapsed row');
@@ -582,7 +642,7 @@ async function checkDatePicker(browser) {
     });
     await page.waitForFunction(() => Boolean(window.submitted));
     assert.deepEqual(await page.evaluate(() => submitted), ['Retain this']);
-    console.log('Gas slip card and shared Purpose browser checks passed at eight narrow and four desktop widths.');
+    console.log('Gas slip card and shared Purpose browser checks passed at nine narrow and six desktop widths.');
   } finally {
     await browser.close();
   }
