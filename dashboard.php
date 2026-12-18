@@ -1,228 +1,94 @@
 <?php
 session_start();
 require_once 'includes/config.php';
-$conn = getDBConnection();
-// 🔐 AUTH GUARD
-if (
-    !isset($_SESSION['user_id']) ||
-    !isset($_SESSION['session_token']) ||
-    !isset($_SESSION['role']) ||
-    !isset($_SESSION['department_id']) ||
-    !isset($_SESSION['area'])
-) {
-    header('Location: index.php');
-    exit;
+require_once __DIR__ . '/includes/gas_slip_access.php';
+require_once __DIR__ . '/includes/login_session.php';
+require_once __DIR__ . '/includes/dashboard/years.php';
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+header('Cache-Control: private, no-store');
+$rankRequest = ($_GET['panel'] ?? '') === 'insights';
+try {
+    $conn = getDBConnection();
+    $actor = currentGasSlipActor($conn);
+    if (!$actor || !isset($actor['department_id'], $actor['area_id'])) {
+        rememberClearSessionIdentity();
+        if ($rankRequest) {
+            http_response_code(401);
+            exit('Session expired. Sign in again.');
+        }
+        $_SESSION['dashboard_expired'] = true;
+        header('Location: index.php');
+        exit;
+    }
+    refreshWorkflowSession($conn, $actor);
+    unset($actor);
+} catch (mysqli_sql_exception $error) {
+    http_response_code(503);
+    exit('Could not verify your session. Please retry.');
 }
 
-$userId = $_SESSION['user_id'];
-$role = $_SESSION['role'] ?? '';
-$department = $_SESSION['department_id'] ?? 0;
-$area = $_SESSION['area'];
-
-$isAdmin        = ($role === 'admin');
-$isRecommender  = !empty($_SESSION['is_recommender']);
-$isApprover     = !empty($_SESSION['is_approver']);
-$isPrivateApprover     = !empty($_SESSION['is_private_approver']);
-
-
-require_once __DIR__ . '/includes/dashboard/years.php';
+$department = (int)$_SESSION['department_id'];
+$area = (int)$_SESSION['area'];
+require __DIR__ . '/includes/dashboard/user.php';
+$showInsights = $isAdmin || $isApprover || $isRecommender;
+if ($rankRequest && !$showInsights) {
+    http_response_code(403);
+    exit('Usage insights are unavailable for this account.');
+}
 $dashboardErrors = [];
+$today = new DateTimeImmutable('today', new DateTimeZone('Asia/Manila'));
 try {
-    $dashboardYears = dashboardAvailableYears($conn, (int)$userId);
+    $dashboardYears = dashboardAvailableYears($conn, $userId);
 } catch (mysqli_sql_exception $exception) {
     $dashboardYears = [];
-    $dashboardErrors = array_fill_keys(['approved', 'fuel', 'fuel_items', 'drivers'], true);
+    $dashboardErrors = array_fill_keys(['approved', 'fuel', 'vehicles', 'routes', 'fuel_items', 'drivers'], true);
     error_log("Dashboard year lookup failed (" . $exception->getCode() . ")");
 }
 $dashboardYear = dashboardSelectedYear($dashboardYears, $_GET['year'] ?? null);
-$modules = ['counts', 'recent', 'user'];
+$period = in_array($_GET['period'] ?? '', ['3','6'], true) ? (int)$_GET['period'] : 0;
+$allTime = ($_GET['ranking'] ?? '') === 'all';
+$modules = $rankRequest ? [] : ['counts', 'recent'];
 if ($dashboardYear !== null) {
-    $modules[] = 'approved';
-    if ($isApprover || $isAdmin) $modules[] = 'fuel';
+    [$annualSql, $annualArgs] = dashboardWindow($dashboardYear, 0, $today);
+    if (!$rankRequest) {
+        $modules[] = 'approved';
+        if ($isApprover || $isAdmin) $modules[] = 'fuel';
+    }
+    if ($showInsights) {
+        [$rankSql, $rankArgs] = $allTime ? ['1=1', []] : dashboardWindow($dashboardYear, $period, $today);
+        array_push($modules, 'vehicles', 'routes', 'fuel_items', 'drivers');
+    }
 }
-if ($isAdmin || $isApprover || $isRecommender) {
-    array_push($modules, 'vehicles', 'routes');
-    if ($dashboardYear !== null) array_push($modules, 'fuel_items', 'drivers');
-}
+if (!$rankRequest && ($isAdmin || $isPrivateApprover)) $modules[] = 'departments';
 foreach ($modules as $module) {
     try {
         require __DIR__ . "/includes/dashboard/$module.php";
-        // Support installations where mysqli returns false instead of throwing.
-        $loaded = match ($module) {
-            'approved' => $result, 'fuel' => $fuelResult, 'vehicles' => $topVehicleResult,
-            'drivers' => $topDriverResult, 'routes' => $topRouteResult, 'fuel_items' => $topFuelItemResult,
-            'recent' => $recentResult, default => true,
-        };
-        if ($loaded === false) $dashboardErrors[$module] = true;
     } catch (mysqli_sql_exception $exception) {
         $dashboardErrors[$module] = true;
         error_log("Dashboard $module query failed (" . $exception->getCode() . ")");
     }
 }
-
-/* =========================================================
-   SECONDARY RECOMMENDER DELEGATION NOTICE
-========================================================= */
-
-$secondaryDelegation = null;
-
-$delegationStmt = $conn->prepare("
-    SELECT
-        rd.id,
-        rd.start_date,
-        rd.end_date,
-        CONCAT(
-            primary_user.first_name,
-            ' ',
-            CASE
-                WHEN primary_user.middle_name IS NOT NULL
-                     AND primary_user.middle_name != ''
-                THEN CONCAT(LEFT(primary_user.middle_name, 1), '. ')
-                ELSE ''
-            END,
-            primary_user.last_name
-        ) AS primary_name
-    FROM recommender_delegations rd
-
-    INNER JOIN users primary_user
-        ON primary_user.id = rd.primary_recommender_id
-
-    INNER JOIN users secondary_user
-        ON secondary_user.id = rd.secondary_recommender_id
-
-    WHERE rd.secondary_recommender_id = ?
-      AND rd.department_id = ?
-      AND secondary_user.area_id = ?
-      AND rd.status = 'active'
-      AND CURDATE() BETWEEN rd.start_date AND rd.end_date
-
-    ORDER BY rd.id DESC
-    LIMIT 1
-");
-
-if ($delegationStmt) {
-
-    $delegationStmt->bind_param(
-        "iii",
-        $userId,
-        $department,
-        $area
-    );
-
-    $delegationStmt->execute();
-
-    $delegationResult = $delegationStmt->get_result();
-
-    if ($delegationResult->num_rows > 0) {
-        $secondaryDelegation = $delegationResult->fetch_assoc();
+if ($rankRequest) {
+    if (!$allTime && isset($_GET['year']) && (string)$dashboardYear !== $_GET['year'] && !$dashboardErrors) {
+        http_response_code(409);
+        exit('Analytics years changed. Refresh the dashboard.');
     }
-
-    $delegationStmt->close();
+    require_once __DIR__ . '/includes/display_format.php';
+    require __DIR__ . '/includes/dashboard/insights.php';
+    exit;
 }
 
 /* =========================================================
-   SECONDARY APPROVER ASSIGNMENT NOTICE
+   ASSIGNMENT NOTICES
 ========================================================= */
 
-$secondaryApprover = null;
-
-$secondaryApproverStmt = $conn->prepare("
-    SELECT
-        da.id,
-        da.department_id,
-        d.name AS department_name,
-
-        CONCAT(
-            primary_user.first_name,
-            ' ',
-            CASE
-                WHEN primary_user.middle_name IS NOT NULL
-                     AND primary_user.middle_name != ''
-                THEN CONCAT(LEFT(primary_user.middle_name, 1), '. ')
-                ELSE ''
-            END,
-            primary_user.last_name
-        ) AS primary_name,
-
-        primary_user.designation AS primary_designation
-
-    FROM department_approvers da
-
-    INNER JOIN departments d
-        ON d.id = da.department_id
-
-    INNER JOIN department_approvers primary_da
-        ON primary_da.department_id = da.department_id
-        AND primary_da.is_primary = 1
-
-    INNER JOIN users primary_user
-        ON primary_user.id = primary_da.user_id
-
-    WHERE da.user_id = ?
-      AND da.is_primary = 0
-      AND d.status = 'active'
-
-    ORDER BY da.id DESC
-    LIMIT 1
-");
-
-if ($secondaryApproverStmt) {
-
-    $secondaryApproverStmt->bind_param(
-        "i",
-        $userId
-    );
-
-    $secondaryApproverStmt->execute();
-
-    $secondaryApproverResult = $secondaryApproverStmt->get_result();
-
-    if ($secondaryApproverResult->num_rows > 0) {
-        $secondaryApprover = $secondaryApproverResult->fetch_assoc();
-    }
-
-    $secondaryApproverStmt->close();
+$secondaryDelegation = $secondaryApprover = $recommenderOnlyApproval = null;
+try {
+    require __DIR__ . '/includes/dashboard/notices.php';
+} catch (mysqli_sql_exception $error) {
+    $dashboardErrors['notices'] = true;
+    error_log('Dashboard notice lookup failed (' . $error->getCode() . ')');
 }
-
-/* =========================================================
-   RECOMMENDER ONLY APPROVAL NOTICE
-========================================================= */
-
-$recommenderOnlyApproval = null;
-
-if ($isRecommender) {
-
-    $recommenderOnlyStmt = $conn->prepare("
-        SELECT
-            recommender_only
-        FROM department_approval_settings
-        WHERE department_id = ?
-          AND area_id = ?
-          AND recommender_only = 1
-        LIMIT 1
-    ");
-
-    if ($recommenderOnlyStmt) {
-
-        $recommenderOnlyStmt->bind_param(
-            "ii",
-            $department,
-            $area
-        );
-
-        $recommenderOnlyStmt->execute();
-
-        $recommenderOnlyResult =
-            $recommenderOnlyStmt->get_result();
-
-        if ($recommenderOnlyResult->num_rows > 0) {
-            $recommenderOnlyApproval = true;
-        }
-
-        $recommenderOnlyStmt->close();
-    }
-}
-
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -241,37 +107,32 @@ if ($isRecommender) {
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
-    <script src="assets/js/sweetalert2.all.min.js"></script>
     <script src="assets/js/chart.js/chart.min.js"></script>
 </head>
 <body>
 
-<?php include 'includes/sidebar.php'; ?>
+<?php
+ob_start();
+try {
+    include 'includes/sidebar.php';
+    ob_end_flush();
+} catch (mysqli_sql_exception $error) {
+    ob_end_clean();
+    error_log('Dashboard navigation unavailable (' . $error->getCode() . ')');
+    exit('<p role="alert">Could not load dashboard navigation. Please reload the page.</p></body></html>');
+}
+?>
 
 <div class="app-content dashboard-content">
 
-    <main class="main-content dash" id="dashboard">
+    <main class="main-content dash" id="dashboard" data-preference-scope="<?= hash('sha256', 'gslip.dashboard.' . (int)$userId) ?>">
             <header class="dash-header">
-                <div><h1>Dashboard</h1><p>Gas slip activity and fuel usage</p></div>
-                <?php if (count($dashboardYears) > 1): ?>
-                <form method="get">
-                    <label for="dash-year" class="visually-hidden">Analytics year</label>
-                    <i class="bi bi-calendar3" aria-hidden="true"></i>
-                    <select id="dash-year" name="year">
-                        <?php foreach ($dashboardYears as $y): ?>
-                            <option <?= $y === $dashboardYear ? 'selected' : '' ?>><?= $y ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <noscript><button type="submit">Apply</button></noscript>
-                </form>
-                <?php elseif ($dashboardYear !== null): ?>
-                <div class="dash-year-label">
-                    <i class="bi bi-calendar3" aria-hidden="true"></i>
-                    <span class="visually-hidden">Analytics year</span> <?= $dashboardYear ?>
-                </div>
-                <?php endif; ?>
+                <div><h1>Dashboard</h1><p>Gas slip activity and fuel allocation</p></div>
             </header>
 
+            <?php if (isset($dashboardErrors['notices'])): ?>
+                <p role="alert">Some assignment notices could not be loaded.</p>
+            <?php endif; ?>
             <?php if ($secondaryDelegation): ?>
 
             <div class="secondary-recommender-notice mb-4">
@@ -424,7 +285,7 @@ window.egslipPushPromptOnLogin = true;
 Swal.fire({
   icon: 'success',
   title: 'Success',
-  text: '<?= $_SESSION['swal_success']; ?>',
+  text: <?= json_encode($_SESSION['swal_success'], JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>,
   timer: 2000,
   showConfirmButton: false
 });
@@ -434,10 +295,13 @@ Swal.fire({
 <script>
 window.dashboardData = <?= json_encode([
     'monthlyData' => $monthlyData ?? [],
-    'dieselData' => $dieselData ?? [],
-    'unleadedData' => $unleadedData ?? [],
-    'deptLabels' => $showDepartments ? ($deptLabels ?? []) : [],
-    'deptTotals' => $showDepartments ? ($deptTotals ?? []) : [],
+    'advanceData' => $advanceData ?? [],
+    'year' => $dashboardYear,
+    'period' => $period ?? 0,
+    'currentYear' => (int)$today->format('Y'),
+    'currentMonth' => (int)$today->format('n'),
+    ...($showFuel ? ['dieselData' => $dieselData ?? [], 'unleadedData' => $unleadedData ?? []] : []),
+    ...($showDepartments ? ['deptLabels' => $deptLabels ?? [], 'deptTotals' => $deptTotals ?? []] : []),
 ], JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 </script>
 

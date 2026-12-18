@@ -1,6 +1,5 @@
 <?php
 require_once __DIR__.'/../includes/bulk_processing.php';
-$conn->query('ALTER TABLE users ADD session_token VARCHAR(64)');
 $conn->query("UPDATE users SET session_token='fixture'");
 foreach ([1,2] as $repeat) {
     $conn->multi_query(file_get_contents(__DIR__.'/../migrations/20261106_bulk_processing.sql'));

@@ -20,7 +20,7 @@ $server = null;
 $sandbox = sys_get_temp_dir() . '/gslip_access_http_' . bin2hex(random_bytes(6));
 try {
     foreach ([
-        "users (id INT PRIMARY KEY, department_id INT, area_id INT, assigned_recommender_id INT, status VARCHAR(20) DEFAULT 'active', role VARCHAR(20) DEFAULT 'user', first_name VARCHAR(50) DEFAULT 'First', middle_name VARCHAR(50) DEFAULT '', last_name VARCHAR(50) DEFAULT 'Last', designation VARCHAR(50) DEFAULT '')",
+        "users (id INT PRIMARY KEY, session_token VARCHAR(64) DEFAULT 'fixture', department_id INT, area_id INT, assigned_recommender_id INT, status VARCHAR(20) DEFAULT 'active', role VARCHAR(20) DEFAULT 'user', first_name VARCHAR(50) DEFAULT 'First', middle_name VARCHAR(50) DEFAULT '', last_name VARCHAR(50) DEFAULT 'Last', designation VARCHAR(50) DEFAULT '')",
         'departments (id INT PRIMARY KEY, name VARCHAR(50))',
         'areas (id INT PRIMARY KEY, area_name VARCHAR(100))',
         'department_areas (department_id INT, area_id INT)',
@@ -33,8 +33,8 @@ try {
         "vehicles (id INT PRIMARY KEY, ownership VARCHAR(30), plate_no VARCHAR(20) DEFAULT 'TEST', brand VARCHAR(50) DEFAULT 'Test', model VARCHAR(50) DEFAULT 'Test')",
         "gas_slips (id INT PRIMARY KEY, gas_slip_id VARCHAR(30), user_id INT, area_id INT, vehicle_id INT DEFAULT 1, status VARCHAR(20), recommended_by INT, approved_by INT, rejected_by INT, date_issued DATETIME DEFAULT CURRENT_TIMESTAMP, validity_until DATE DEFAULT '2099-01-01', purpose VARCHAR(255) DEFAULT 'Test', transaction_type ENUM('normal','advance') NOT NULL DEFAULT 'normal', requested_by VARCHAR(100) DEFAULT 'Test', recommended_at DATETIME, approved_at DATETIME, rejected_at DATETIME, printed_at DATETIME, approver_type VARCHAR(20), rejection_reason TEXT)",
         'routes (id INT PRIMARY KEY, origin VARCHAR(100), destination VARCHAR(100))',
-        'gas_slip_routes (id INT PRIMARY KEY, gas_slip_id INT, route_id INT)',
-        'fuel_items (id INT PRIMARY KEY, name VARCHAR(50))',
+        'gas_slip_routes (id INT PRIMARY KEY, gas_slip_id INT, route_id INT, sequence_no INT DEFAULT 1)',
+        "fuel_items (id INT PRIMARY KEY, name VARCHAR(50), unit VARCHAR(10) DEFAULT 'L')",
         'fuel_requests (id INT PRIMARY KEY, gas_slip_id INT, fuel_item_id INT, quantity DECIMAL(10,2), container VARCHAR(50))',
         'notifications (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, gas_slip_id INT, type VARCHAR(20), title VARCHAR(100), message VARCHAR(255), created_at DATETIME DEFAULT CURRENT_TIMESTAMP, is_displayed TINYINT DEFAULT 0, is_read TINYINT DEFAULT 0)',
         'system_settings (setting_key VARCHAR(100) PRIMARY KEY, setting_value VARCHAR(100))'
@@ -96,11 +96,14 @@ try {
     include __DIR__ . '/../includes/pending/query.php';
     verifyAccess((int)$totalRecords === count($queue) && $result->num_rows === count($queue), 'Actual pending module count and query agree with shared queue policy');
     $conn->rollback();
+    require_once __DIR__ . '/../includes/dashboard/years.php';
+    include __DIR__ . '/../includes/dashboard/user.php';
+    [$annualSql, $annualArgs] = [$rankSql, $rankArgs] = dashboardWindow((int)date('Y'),0,new DateTimeImmutable());
     include __DIR__ . '/../includes/dashboard/counts.php';
-    verifyAccess((int)$total === count(permissionIds($conn,10)), 'Actual dashboard total matches accessible records');
+    verifyAccess((int)$total === 2, 'Actual dashboard total matches accessible completed records');
     include __DIR__ . '/../includes/dashboard/recent.php';
     foreach ($recentResult as $row) { verifyAccess(canUserAccessGasSlip($conn,10,(int)$row['id']), 'Actual dashboard Recent row can open: ' . $row['id']); }
-    $conn->query("INSERT INTO fuel_items VALUES (1,'Diesel')");
+    $conn->query("INSERT INTO fuel_items (id,name) VALUES (1,'Diesel')");
     $conn->query("INSERT INTO fuel_requests (id,gas_slip_id,fuel_item_id,quantity) VALUES (1,108,1,1),(2,109,1,1),(3,110,1,1)");
     foreach (['approved','fuel','vehicles','routes','drivers','fuel_items'] as $module) {
         include __DIR__ . '/../includes/dashboard/' . $module . '.php';
@@ -118,6 +121,8 @@ try {
                 'department_id'=>1, 'area'=>$actor===21?2:1, 'is_recommender'=>$actor===10,
                 'is_approver'=>in_array($actor,[30,91]), 'is_private_approver'=>$actor===91];
             $dashboardYear = 2020;
+            include __DIR__ . '/../includes/dashboard/user.php';
+            [$annualSql, $annualArgs] = [$rankSql, $rankArgs] = dashboardWindow(2020,0,new DateTimeImmutable());
             foreach (['counts','recent','approved','fuel','vehicles','routes','drivers','fuel_items'] as $module) {
                 include __DIR__ . '/../includes/dashboard/' . $module . '.php';
             }
@@ -126,12 +131,12 @@ try {
             sort($actual);
             verifyAccess($actual===array_values($expected), "Dashboard private and cooperative recent visibility for $actor");
             $visible = in_array(108,$expected,true);
-            verifyAccess($monthlyData[1]===($visible?1:0) && array_sum($monthlyData)===$monthlyData[1]
+            verifyAccess($total===count($expected) && $advanceData[1]===($visible?1:0) && $monthlyData[1]===($visible?1:0) && array_sum($monthlyData)===$monthlyData[1]
                 && $dieselData[1]===($visible?12.75:0) && array_sum($dieselData)==$dieselData[1],
                 "Historical dashboard month and fuel precision for $actor");
             verifyAccess($topDriverResult->num_rows===(int)$visible && $topFuelItemResult->num_rows===(int)$visible
-                && array_sum($topVehicleData)==count($expected)+($visible?11.75:0),
-                "Annual driver and fuel rankings and all-time vehicle scope for $actor");
+                && array_sum($topVehicleData)==($visible?12.75:0),
+                "Annual driver and fuel rankings and annual vehicle scope for $actor");
         }
         $conn->query("UPDATE gas_slips SET date_issued='2022-05-02' WHERE id<>108");
         $conn->query("UPDATE gas_slips SET date_issued='2024-04-01' WHERE id=110");
@@ -155,13 +160,14 @@ try {
         $conn->rollback();
         $_SESSION = $session;
     })($conn);
+    include __DIR__ . '/dashboard_cases.php';
     $conn->query("INSERT INTO notifications (id,user_id,gas_slip_id,type,title,message) VALUES (1,10,102,'new_pending','Test','Test'),(2,31,104,'new_pending','Other','Other')");
 
     // Exercise the real detail endpoint in an isolated HTTP sandbox, including
     // PHP filter_input() and JSON/body modes. Only its config is replaced.
     mkdir($sandbox . '/includes',0777,true);
     mkdir($sandbox . '/ajax');
-    foreach (['includes/display_format.php','view_gas_slip_modal.php','recommend_gas_slip.php','approve_gas_slip.php','reject_gas_slip.php','approve_gas_slip_08272026.php','approve_gas_slip_09022026.php','reject_gas_slip_07132026.php','includes/gas_slip_workflow.php','includes/gas_slip_rejection.php','includes/bulk_processing.php','includes/notifications.php','includes/pagination_setup.php','includes/system_settings.php','includes/gas_slip_access.php','includes/recommender_assignment.php','includes/recommender_areas.php','ajax/get_notifications.php'] as $file) {
+    foreach (['includes/display_format.php','view_gas_slip_modal.php','recommend_gas_slip.php','approve_gas_slip.php','reject_gas_slip.php','includes/gas_slip_workflow.php','includes/gas_slip_rejection.php','includes/bulk_processing.php','includes/notifications.php','includes/pagination_setup.php','includes/system_settings.php','includes/gas_slip_access.php','includes/recommender_assignment.php','includes/recommender_areas.php','ajax/get_notifications.php'] as $file) {
         copy(__DIR__ . '/../' . $file, $sandbox . '/' . $file);
     }
     file_put_contents($sandbox . '/includes/config.php', '<?php date_default_timezone_set("Asia/Manila"); function getDBConnection() { return new mysqli("localhost","root","",' . var_export($db,true) . '); }');
@@ -234,6 +240,23 @@ try {
     }
     include __DIR__ . '/recommender_pending_visibility_cases.php';
     include __DIR__ . '/recommender_approved_visibility_cases.php';
+    // Real HTTP endpoints, isolated database. Exercise the write predicates independently of disabled controls.
+    foreach (['recommend'=>10, 'approve'=>30, 'final'=>10] as $step=>$actor) {
+        $stage = $step==='approve' ? 'recommended' : 'pending';
+        $target = $step==='approve' ? 'approve_gas_slip.php' : 'recommend_gas_slip.php';
+        if ($step==='final') $conn->query('INSERT INTO department_approval_settings VALUES (1,1,1)');
+        foreach ([-1,0,1] as $days) {
+            $conn->query("INSERT INTO gas_slips(id,gas_slip_id,user_id,area_id,status,recommended_by,validity_until)
+                VALUES (799,'DAY799',20,1,'$stage',IF('$stage'='recommended',10,NULL),DATE(UTC_TIMESTAMP()+INTERVAL 8 HOUR)+INTERVAL $days DAY)");
+            $response = creatorVisibilityHttp($target,$actor,['id'=>799]);
+            $after = $conn->query('SELECT status FROM gas_slips WHERE id=799')->fetch_row()[0];
+            verifyAccess(($response['data']['success']??null)===($days>=0)
+                && $after===($days<0?$stage:($step==='recommend'?'recommended':'approved')), "Individual $step Manila offset $days");
+            $conn->query('DELETE FROM notifications WHERE gas_slip_id=799');
+            $conn->query('DELETE FROM gas_slips WHERE id=799');
+        }
+        if ($step==='final') $conn->query('DELETE FROM department_approval_settings WHERE department_id=1 AND area_id=1');
+    }
     if (defined('GSLIP_BULK_TEST')) { include __DIR__ . '/bulk_processing_cases.php'; }
     if (defined('GSLIP_ADVANCE_TEST')) { include __DIR__ . '/advance_withdrawal_cases.php'; }
 } finally {

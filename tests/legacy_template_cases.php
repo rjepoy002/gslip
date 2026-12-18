@@ -21,7 +21,6 @@ session_start();
 header('X-Fixture-Types: '.json_encode($_POST['transaction_type'] ?? null));
 PHP, file_get_contents(__DIR__.'/../save_gas_slip.php')));
 foreach ([
-    "ALTER TABLE fuel_items ADD unit VARCHAR(10) DEFAULT 'L'",
     "ALTER TABLE routes ADD route VARCHAR(10) DEFAULT 'R1'",
     "CREATE TABLE templates (id INT,template_name VARCHAR(40),created_by INT,status VARCHAR(10))",
     "CREATE TABLE template_rows (id INT,template_id INT,vehicle_id INT,purpose VARCHAR(80),requested_by VARCHAR(40),row_order INT)",

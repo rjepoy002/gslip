@@ -69,167 +69,7 @@ if ($isAdmin) {
 // Get counts per status
 // =========================================================
 
-$statuses = ['draft', 'pending', 'recommended', 'approved', 'cancelled'];
-$counts = [];
-$sidebarViewScope = gasSlipPermissionSql('view', $userId);
-
-foreach ($statuses as $status) {
-
-  // user → only own records
-  $stmtCount = $conn->prepare("
-      SELECT COUNT(*) as total
-      FROM gas_slips
-      WHERE status = ?
-      AND user_id = ?
-      AND printed_at IS NULL
-  ");
-  $stmtCount->bind_param("si", $status, $userId);
-
-  // For recommenders, also count department pending slips
-  if($isRecommender && $status !== 'draft'){
-    
-    if($status === 'approved'){
-
-      $approvedScope = recommenderApprovedSlipSql($userId);
-
-      $stmtCount = $conn->prepare("
-          SELECT COUNT(gs.id) as total
-          FROM gas_slips gs
-          LEFT JOIN users u ON u.id = gs.user_id
-          WHERE 
-            $approvedScope AND gs.status = 'approved'
-      ");
-
-    }elseif($status === 'recommended'){
-
-      $stmtCount = $conn->prepare("
-          SELECT COUNT(gs.id) as total
-          FROM gas_slips gs
-          LEFT JOIN users u ON u.id = gs.user_id
-          WHERE 
-            gs.recommended_by = ?
-            AND gs.status = ? AND $sidebarViewScope
-      ");
-      $stmtCount->bind_param("is", $userId, $status);
-
-    }elseif($status === 'pending'){
-      $queueScope = recommenderPendingSlipSql($userId);
-      $stmtCount = $conn->prepare("SELECT COUNT(*) AS total FROM gas_slips gs WHERE $queueScope");
-    }
-
-  }elseif($isApprover){
-      // For approvers, count recommended slips in their deparment. if ASOD/ANOD then count all recommended in their area. if scope is private then count all recommended regardless of department/area
-      if($status === 'pending'){
-        $queueScope = '(' . gasSlipPermissionSql('recommend', $userId) . ' OR ' . gasSlipPermissionSql('approve', $userId) . ')';
-        $stmtCount = $conn->prepare("SELECT COUNT(*) AS total FROM gas_slips gs WHERE $queueScope");
-      }elseif($status === 'recommended'){
-
-        if(!$isPrivateApprover){
-          $stmtCount = $conn->prepare("
-              SELECT COUNT(gs.id) as total
-              FROM gas_slips gs
-              LEFT JOIN users u ON u.id = gs.user_id
-              WHERE 
-                gs.recommended_by = ?
-                AND gs.status = ? AND $sidebarViewScope
-          ");
-          $stmtCount->bind_param("is", $userId, $status);
-        }
-
-      // For approvers, count approved slips where they are the approver. if ASOD/ANOD then count all approved in their area. if scope is private then count all approved regardless of department/area
-        }elseif($status === 'approved'){
-
-            $stmtCount = $conn->prepare("
-
-                SELECT COUNT(DISTINCT gs.id) AS total
-
-                FROM gas_slips gs
-
-                LEFT JOIN users u
-                    ON u.id = gs.user_id
-
-                LEFT JOIN users a
-                    ON a.id = ?
-
-                LEFT JOIN vehicles v
-                    ON v.id = gs.vehicle_id
-
-                WHERE
-                    gs.status = 'approved' AND $sidebarViewScope
-
-                    AND gs.printed_at IS NULL
-
-                    AND (
-
-                        /* =====================================
-                          PRIVATE VEHICLES
-                          ===================================== */
-                        (
-                            v.ownership = 'private'
-
-                            AND (
-                                EXISTS (
-                                    SELECT 1
-                                    FROM approval_global_settings ags
-                                    WHERE ags.private_vehicle_approver_user_id = a.id
-                                )
-
-                                OR gs.recommended_by = ?
-
-                                OR gs.approved_by = ?
-                            )
-                        )
-
-                        OR
-
-                        /* =====================================
-                          CO-OP OWNED VEHICLES
-                          ===================================== */
-                        (
-                            v.ownership = 'coop-owned'
-
-                            AND EXISTS (
-                                SELECT 1
-                                FROM department_areas da
-                                WHERE da.department_id = a.department_id
-                                AND da.area_id = u.area_id
-                            )
-                        )
-
-                    )
-
-            ");
-
-            $stmtCount->bind_param(
-                "iii",
-                $userId, // a.id
-                $userId, // recommended_by for private
-                $userId  // approved_by for private
-            );
-        }
-  }
-
-  $stmtCount->execute();
-  $countRow = $stmtCount->get_result()->fetch_assoc();
-  $counts[$status] = $countRow['total'] ?? 0;
-}
-
-/* =========================================================
- QUERY ACCOUNTS FOR APPROVAL
-========================================================= */
-$approvalCount = 0;
-
-// $stmt = $conn->prepare("
-//     SELECT COUNT(*)
-//     FROM users u
-//     WHERE u.status = 'inactive'
-//     AND EXISTS (
-//         SELECT 1
-//         FROM department_areas da
-//         WHERE da.department_id = ?
-//         AND da.area_id = u.area_id
-//     )
-// ");
+require __DIR__ . '/sidebar_counts.php';
 
 if($isAdmin){
   $stmt = $conn->prepare("
@@ -330,7 +170,7 @@ $stmt->close();
         <span>
           Draft Gas Slips
           <span class="badge bg-secondary ms-1">
-            <?= $counts['draft'] ?? 0 ?>
+            <?= $counts['draft'] ?? '—' ?>
           </span>
         </span>
     </a>
@@ -341,24 +181,9 @@ $stmt->close();
       <span>
         Pending Gas Slips
         <span class="badge bg-info ms-1">
-          <!--?= //$counts['pending'] ?? 0 ?-->
-          <?=
-              ($counts['pending'] ?? 0) +
-              ((!$isAdmin && !$isApprover && !$isRecommender)
-                  ? ($counts['recommended'] ?? 0)
-                  : 0)
-          ?>
+          <?= $counts['pending'] ?? '—' ?>
         </span>
-        <!-- <?php // if (!$isAdmin && !$isApprover && !$isRecommender): ?>
-          <span class="badge bg-info ms-1">
-            <!?= $counts['pending'] + $counts['recommended'] ?? 0 ?>
-          </span>
-        <?php // else: ?>
-          <span class="badge bg-info ms-1">
-            <!?= $counts['pending'] ?? 0 ?>
-          </span>
-        <?php // endif; ?> -->
-      
+      </span>
   </a>
 
   <?php if ($isRecommender || $isApprover && !$isPrivateApprover): ?>
@@ -368,18 +193,9 @@ $stmt->close();
           Recommended Slips
 
           <span class="badge bg-warning ms-1">
-            <?= $counts['recommended'] ?? 0 ?>
+            <?= $counts['recommended'] ?? '—' ?>
           </span>
-          <!-- <?php // if (!$isAdmin && !$isApprover && !$isRecommender): ?>
-            <span class="badge bg-info ms-1">
-              <!?= $counts['pending'] + $counts['recommended'] ?? 0 ?>
-            </span>
-          <?php // else: ?>
-            <span class="badge bg-info ms-1">
-              <!?= $counts['pending'] ?? 0 ?>
-            </span>
-          <?php // endif; ?> -->
-        
+        </span>
     </a>
   <?php endif; ?>
 
@@ -388,7 +204,7 @@ $stmt->close();
       <span>
         Approved Gas Slips
         <span class="badge bg-success ms-1">
-          <?= ($counts['approved'] ?? 0) ?>
+          <?= ($counts['approved'] ?? '—') ?>
         </span>
       </span>
   </a>

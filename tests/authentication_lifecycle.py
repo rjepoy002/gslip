@@ -96,7 +96,7 @@ try:
         work = webroot/'gslip'
         work.mkdir()
         shutil.copytree(ROOT/'includes', work/'includes', ignore=shutil.ignore_patterns('web_push_config.php'))
-        for name in ['index.php','index_09042026.php','logout.php','signup_handler.php','forgotpass_handler.php','reset_password.php','maintenance.php','dashboard.php']:
+        for name in ['index.php','logout.php','signup_handler.php','forgotpass_handler.php','reset_password.php','maintenance.php','dashboard.php']:
             shutil.copy(ROOT/name, work/name)
         for name in ['auth_security.php','login_session.php','remember_login.php','maintenance.php','dark-mode-preload.php','changelog_modal.php']:
             shutil.copy(ROOT/'includes'/name, work/'includes'/name)
@@ -107,7 +107,6 @@ try:
         shutil.copy(ROOT/'images/logo_paleco.png',work/'images/logo_paleco.png')
         config = (ROOT/'includes/config.php').read_text().replace('gsccxzp_pal_db_test', DB)
         (work/'includes/config.php').write_text(config)
-        (work/'includes/sidebar.php').write_text('<!-- isolated admin sidebar -->')
         (work/'expire.php').write_text("<?php session_start(); $_SESSION=[]; session_destroy(); echo 'expired';")
         (work/'partial.php').write_text("<?php session_start(); $_SESSION=['user_id'=>900001]; echo 'partial';")
         (work/'guarded.php').write_text("<?php require 'includes/auth.php'; echo 'guard passed';")
@@ -216,6 +215,8 @@ try:
         check(request(blocked,'index.php',{'csrf':token,'username':'auth-user','password':'Auth-test-123!','remember_me':'1'})[2]['Location'] == 'maintenance.php', 'normal password login remains blocked')
         active_admin, _ = login(remember=True,user='auth-admin')
         check(cookie(active_admin) is None, 'explicit admin login during maintenance issues no persistent token')
+        check(request(active_admin,'dashboard.php')[0] == 200, 'admin dashboard during maintenance')
+        check(request(warning_user,'dashboard.php')[2]['Location'] == 'maintenance.php', 'maintenance blocks dashboard')
         check(request(active_admin,'probe.php')[0] == 200, 'admin maintenance exemption retained')
         check(request(client(),'probe.php')[2]['Location'] == 'maintenance.php', 'maintenance guard remains authoritative')
         st = state(active_admin)
@@ -268,6 +269,18 @@ try:
         option_code = "require "+json.dumps(str(ROOT/'includes/remember_login.php'))+"; $_SERVER['DOCUMENT_ROOT']="+json.dumps(str(ROOT.parent))+"; $_SERVER['HTTPS']='on'; echo json_encode(rememberCookieOptions(time()+60));"
         options = json.loads(php(option_code))
         check(options['secure'] and options['httponly'] and options['samesite']=='Lax' and options['path']=='/gslip/', 'HTTPS and application-subdirectory cookie options')
+        (work/'stale.php').write_text("<?php session_start(); $_SESSION['role']='admin'; $_SESSION['is_recommender']=$_SESSION['is_approver']=$_SESSION['is_private_approver']=true;")
+        stale, _ = login()
+        request(stale,'stale.php')
+        status, body, _ = request(stale,'dashboard.php')
+        check(status == 200 and all(k not in body for k in ['dieselData','deptTotals','insights-title']), 'stale flags do not disclose analytics')
+        check(request(stale,'dashboard.php?panel=insights')[0]==403, 'ranking endpoint enforces live panel assignment')
+        sql("UPDATE users SET session_token=NULL WHERE id=900001")
+        check(request(stale,'dashboard.php?panel=insights')[0]==401, 'revoked token denied on rankings')
+        inactive, _ = login()
+        sql("UPDATE users SET status='inactive' WHERE id=900001")
+        check(request(inactive,'dashboard.php')[2]['Location']=='index.php', 'inactive dashboard actor redirected')
+        sql("UPDATE users SET status='active' WHERE id=900001")
         # Missing migration fails closed for opt-in but preserves ordinary login.
         sql('RENAME TABLE remember_tokens TO auth_test_saved_tokens')
         try:
@@ -282,6 +295,23 @@ try:
             runpy.run_path(str(ROOT/'tests/push_notifications_http.py'),init_globals={'h':globals()})
             if os.environ.get('GSLIP_UI_PLAYWRIGHT'):
                 subprocess.run(['node',str(ROOT/'tests/push_notifications_browser.cjs')],env=dict(os.environ,GSLIP_AUTH_TEST_URL=base),check=True)
+        # Populated authenticated dashboard. Only the disposable database receives these rows.
+        sql("INSERT INTO vehicles(id,plate_no,brand,model,category,ownership,status,remarks) VALUES(1,'TEST-1','Demo','Demo','4-wheels','coop-owned','active','')")
+        sql("INSERT INTO fuel_items(id,name,unit,container,status,remarks) VALUES(1,'Diesel','L','no','active','')")
+        sql("INSERT INTO gas_slips(id,gas_slip_id,user_id,date_issued,validity_until,vehicle_id,purpose,transaction_type,requested_by,area_id,status,area_code,sequence_no) VALUES "
+            "(1,'AUTH1',900001,'2024-02-01','2024-02-02',1,'Synthetic','normal','Test',1,'printed','TST',1),"
+            "(2,'AUTH2',900001,'2024-11-01','2023-01-01',1,'Synthetic','advance','Test',1,'approved','TST',2),"
+            "(3,'AUTH3',900002,'2023-10-01','2023-10-02',1,'Synthetic','normal','Admin',1,'approved','TST',3)")
+        sql("INSERT INTO fuel_requests(gas_slip_id,fuel_item_id,quantity,container) VALUES(1,1,'5.125','no'),(2,1,'2.25','no'),(3,1,'7','no')")
+        viewer, _ = login()
+        body = request(viewer,'dashboard.php')[1]
+        check('AUTH1' in body and 'AUTH2' in body and 'AUTH3' not in body and 'dieselData' not in body, 'personal records and fuel panel protected')
+        manager, _ = login(user='auth-admin')
+        body = request(manager,'dashboard.php?year=2024')[1]
+        check('AUTH3' in body and '7.38 L' in body and '5.125' in body and 'dash-year' in body, 'admin annual view and full precision')
+        rank = request(manager,'dashboard.php?year=2024&period=3&panel=insights')[1]
+        check('2.25 L' in rank and 'Recent Gas Slips' not in rank, 'authenticated ranking fragment respects issue period')
+        check('14.38 L' in request(manager,'dashboard.php?ranking=all&panel=insights')[1], 'explicit all time rankings')
         # UI suite uses this same isolated server and actual rendered pages.
         if os.environ.get('GSLIP_UI_PLAYWRIGHT'):
             sql("UPDATE users SET reset_token='ui-test-token',reset_expires=NOW()+INTERVAL 10 MINUTE WHERE id=900001")

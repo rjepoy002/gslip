@@ -36,7 +36,7 @@ try {
             VALUES($id,'APPROVED$id',$owner,1,$vehicle,'$status',".($rec??'NULL').','.($app??'NULL').",'".($id===504?'recommender':'primary')."',$printed,DATE_ADD('2090-01-01',INTERVAL $id SECOND),'2026-10-12 15:00:00','Approved visibility','Creator inspection')");
     }
     $conn->query("INSERT INTO routes VALUES(501,'Search origin','Unique approved destination')");
-    $conn->query('INSERT INTO gas_slip_routes VALUES(501,502,501),(502,502,501)');
+    $conn->query('INSERT INTO gas_slip_routes (id,gas_slip_id,route_id) VALUES(501,502,501),(502,502,501)');
     $conn->query('CREATE TABLE bulk_processing_groups(id INT PRIMARY KEY,owner_user_id INT,is_active TINYINT)');
     $conn->query('CREATE TABLE bulk_processing_group_names(group_id INT,owner_user_id INT,normalized_name VARCHAR(100))');
     $conn->query('INSERT INTO bulk_processing_groups VALUES(1,10,1),(2,11,1)');
@@ -101,10 +101,9 @@ PHP;
         if(isset($filter['fixture_from']) && $filter['fixture_from']==='2026-10-12')verifyAccess(in_array(501,$filtered,true),'Approval-date boundaries include same-day timestamp');
         if(($filter['fixture_printed']??1)===0)verifyAccess(!array_intersect([505,506,515],$filtered) && in_array(516,$filtered,true),'Hide Printed preserves printed_at semantics including inconsistent legacy values');
     }
-    $sidebar=file_get_contents(__DIR__.'/../includes/sidebar.php');$start=strpos($sidebar,'$statuses =');$end=strpos($sidebar,'$approvalCount = 0;',$start);
-    $userId=10;$isRecommender=true;$isApprover=false;eval(substr($sidebar,$start,$end-$start));
-    $approvedOnly=(int)$conn->query("SELECT COUNT(*) FROM gas_slips gs WHERE $scope AND gs.status='approved'")->fetch_row()[0];
-    verifyAccess((int)$counts['approved']===$approvedOnly && $approvedOnly<count($expected),'Sidebar counts creator-or-author approved only, excluding printed');
+    $userId=10; $isRecommender=true; $isApprover=$isPrivateApprover=false; $canCreateGasSlip=true;
+    include __DIR__.'/../includes/sidebar_counts.php';
+    verifyAccess((int)$counts['approved']===count($expected),'Sidebar matches default Approved list including printed');
     verifyAccess(str_contains(file_get_contents(__DIR__.'/../includes/dashboard/cards.php'),"\$counts['approved']"),'Dashboard Approved card still consumes sidebar count');
 
     foreach([501,502,505,506] as $id) {

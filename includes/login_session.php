@@ -3,13 +3,32 @@
 function establishLoginSession(mysqli $conn, array $row, string $sessionToken): void
 {
     session_regenerate_id(true);
-    $isPrivateApprover = false;
     $middleInitial = '';
 
     if (!empty($row['middle_name'])) {
         $middleInitial = strtoupper(substr(trim($row['middle_name']), 0, 1)) . '. ';
     }
 
+    refreshWorkflowSession($conn, $row);
+
+    /* =========================================================
+      STORE SESSION DATA
+    ========================================================= */
+
+    $_SESSION['user_id'] = $row['id'];
+    $_SESSION['username'] = $row['username'];
+    $_SESSION['fullname'] = $row['first_name'] . ' ' . $middleInitial . ' ' . $row['last_name'];
+    $_SESSION['area'] = $row['area_id'];
+    $_SESSION['session_token'] = $sessionToken;
+    $_SESSION['department_id'] = $row['department_id'];
+    $_SESSION['designation'] = $row['designation'] ?? '';
+
+}
+
+// Recheck assignments without rotating a live session or its remember token.
+function refreshWorkflowSession(mysqli $conn, array $row): void
+{
+    $isPrivateApprover = false;
     /* =========================================================
       DETERMINE WORKFLOW ACCESS
     ========================================================= */
@@ -107,22 +126,10 @@ function establishLoginSession(mysqli $conn, array $row, string $sessionToken): 
 
     $pappStmt->close();
 
-    /* =========================================================
-      STORE SESSION DATA
-    ========================================================= */
-
-    $_SESSION['role'] = $row['role'] ?? ''; // admin/user only
-
-    $_SESSION['is_recommender'] = $isRecommender;
-    $_SESSION['is_approver']    = $isApprover;
-    $_SESSION['is_private_approver']    = $isPrivateApprover;
-
-    $_SESSION['user_id'] = $row['id'];
-    $_SESSION['username'] = $row['username'];
-    $_SESSION['fullname'] = $row['first_name'] . ' ' . $middleInitial . ' ' . $row['last_name'];
-    $_SESSION['area'] = $row['area_id'];
-    $_SESSION['session_token'] = $sessionToken;
+    $_SESSION['role'] = $row['role'] ?? '';
     $_SESSION['department_id'] = $row['department_id'];
-    $_SESSION['designation'] = $row['designation'] ?? '';
-
+    $_SESSION['area'] = $row['area_id'];
+    $_SESSION['is_recommender'] = $isRecommender;
+    $_SESSION['is_approver'] = $isApprover;
+    $_SESSION['is_private_approver'] = $isPrivateApprover;
 }

@@ -51,7 +51,7 @@ try {
 
     $conn->query("UPDATE users SET session_token='fixture'");
     mkdir($sandbox . '/includes/settings/cards',0777,true);
-    foreach (['includes/display_format.php','view_gas_slip_modal.php','includes/gas_slip_details_modal.php','monitoring.php','save_monitoring_access.php','includes/monitoring.php','includes/monitoring_access.php','includes/system_settings.php','includes/gas_slip_access.php','includes/gas_slip_report.php','includes/recommender_assignment.php','includes/recommender_areas.php','includes/sidebar.php','includes/admin_sidebar.php','includes/settings/cards/monitoring_access_card.php'] as $file) copy(__DIR__ . '/../' . $file,$sandbox . '/' . $file);
+    foreach (['includes/display_format.php','view_gas_slip_modal.php','includes/gas_slip_details_modal.php','monitoring.php','save_monitoring_access.php','includes/monitoring.php','includes/monitoring_access.php','includes/system_settings.php','includes/gas_slip_access.php','includes/gas_slip_report.php','includes/recommender_assignment.php','includes/recommender_areas.php','includes/sidebar.php','includes/sidebar_counts.php','includes/admin_sidebar.php','includes/settings/cards/monitoring_access_card.php'] as $file) copy(__DIR__ . '/../' . $file,$sandbox . '/' . $file);
     file_put_contents($sandbox . '/includes/config.php','<?php date_default_timezone_set("Asia/Manila"); function getDBConnection() { return new mysqli("localhost","root","",' . var_export($db,true) . '); }');
     // Real sessions keep stale admin/department flags intentionally. The policy
     // must instead use each actor's current database profile on every request.
@@ -100,7 +100,7 @@ try {
     if(!$isd) throw new RuntimeException('ISD recommender fixture required.');
     $isdId=(int)$isd['id']; $isdDepartment=(int)$isd['department_id'];
     saveMonitoringDepartments($conn,$admin,[$isdDepartment]);
-    $foreign=$conn->query("SELECT gs.id,gs.gas_slip_id,gs.area_id,u.department_id FROM gas_slips gs JOIN users u ON u.id=gs.user_id WHERE gs.status IN ('approved','printed') AND u.department_id<>$isdDepartment LIMIT 1")->fetch_assoc();
+    $foreign=$conn->query("SELECT gs.id,gs.gas_slip_id,gs.area_id,u.department_id FROM gas_slips gs JOIN users u ON u.id=gs.user_id WHERE gs.status IN ('approved','printed') AND u.department_id<>$isdDepartment ORDER BY gs.date_issued DESC,gs.id DESC LIMIT 1")->fetch_assoc();
     if(!$foreign) throw new RuntimeException('Cross-department Approved/Printed fixture required.');
     $foreignId=(int)$foreign['id'];
     // Printing classification changes only in the disposable copy.

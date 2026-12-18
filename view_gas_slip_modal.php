@@ -95,6 +95,7 @@ $stmt = $conn->prepare("
     gs.gas_slip_id,
     gs.date_issued,
     gs.validity_until,
+    " . gasSlipDateEligibleSql() . " AS date_eligible,
     gs.requested_by,
     
     CONCAT(
@@ -146,7 +147,7 @@ $result = $stmt->get_result();
 $data = $result->fetch_assoc();
 $canRecommendSlip = !$readOnly && canUserAccessGasSlip($conn, $userId, (int) $gas_slip_id, 'recommend');
 $canApproveSlip = !$readOnly && canUserAccessGasSlip($conn, $userId, (int) $gas_slip_id, 'approve');
-$isExpired = ($data['transaction_type'] ?? null) !== 'advance' && strtotime(date('Y-m-d', strtotime($data['validity_until']))) < strtotime(date('Y-m-d'));
+$isExpired = !$data['date_eligible'];
 
 if (!$data) {
   if ($mode === 'json') {

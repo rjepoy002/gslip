@@ -2,64 +2,119 @@
 require_once __DIR__ . '/../display_format.php';
 $showFuel = $isAdmin || $isApprover;
 $showDepartments = $isPrivateApprover || $isAdmin;
-$chartScope = $department_name;
-if (in_array($department_name, ['ASOD', 'ANOD'], true) && !$isApprover) {
-    $chartScope = $isRecommender ? $area_name : '';
-} elseif ($showDepartments) {
-    $chartScope = '';
-}
-$dashboardPlot = static function ($id, $title, $hasData, $error, $empty) {
+$dashboardPlot = static function ($id, $title, $hasData, $error, $empty, $subtitle = '') {
+    $departmentPlot = $id === 'departmentPieChart';
     ?>
     <article class="dash-box dash-plot" data-plot="<?= $id ?>">
-        <h3><?= htmlspecialchars($title) ?></h3>
+        <?php if ($departmentPlot): ?>
+            <div class="dash-section-head">
+                <div><h2><?= htmlspecialchars($title) ?></h2><small><?= htmlspecialchars($subtitle) ?></small></div>
+            </div>
+            <div class="dash-body" id="departments-body">
+        <?php else: ?>
+            <h3><?= htmlspecialchars($title) ?></h3>
+            <small><?= htmlspecialchars($subtitle) ?></small>
+        <?php endif; ?>
         <?php if ($error || !$hasData): ?>
             <p class="dash-empty"><i class="bi bi-<?= $error ? 'exclamation-circle' : 'bar-chart' ?>"></i>
                 <?= $error ? 'Could not load chart data.' : $empty ?></p>
         <?php else: ?>
             <div class="dash-canvas"><canvas id="<?= $id ?>" role="img" aria-label="<?= htmlspecialchars($title) ?>"></canvas></div>
         <?php endif; ?>
+        <?php if ($departmentPlot): ?></div><?php endif; ?>
     </article>
     <?php
 };
 ?>
 <section class="dash-analytics" aria-labelledby="analytics-title">
-    <h2 id="analytics-title">Monthly Analytics<?php if ($dashboardYear !== null): ?> <small><?= $dashboardYear ?></small><?php endif; ?></h2>
+    <div class="dash-section-head">
+        <div class="dash-controls">
+        <h2 id="analytics-title">Monthly Analytics</h2>
+            <?php if (count($dashboardYears) > 1): ?>
+                <form method="get" action="dashboard.php#analytics-title">
+                    <label for="dash-year" class="visually-hidden">Analytics year</label>
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <select id="dash-year" name="year">
+                        <?php foreach ($dashboardYears as $y): ?>
+                            <option <?= $y === $dashboardYear ? 'selected' : '' ?>><?= $y ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <noscript><button type="submit">Apply</button></noscript>
+                </form>
+                <?php elseif ($dashboardYear !== null): ?>
+                <div class="dash-year-label">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <span class="visually-hidden">Analytics year</span> <?= $dashboardYear ?>
+                </div>
+                <?php endif; ?>
+
+        <?php if ($dashboardYear !== null): ?>
+        <select id="dash-period" aria-label="Reporting period">
+            <option value="0">Full Year</option>
+            <option value="6">Last 6 Months</option>
+            <option value="3">Last 3 Months</option>
+        </select>
+        <?php endif; ?>
+        </div>
+        <?php if ($dashboardYear !== null): ?><small id="dash-range" aria-live="polite"></small><?php endif; ?>
+    </div>
+    <div class="dash-body" id="analytics-body">
     <?php if ($dashboardYear === null): ?>
-        <p class="dash-box dash-empty"><i class="bi bi-bar-chart" aria-hidden="true"></i>
-            <?= isset($dashboardErrors['approved']) ? 'Could not load analytics years.' : 'No gas slip activity available.' ?></p>
+        <p class="dash-box dash-empty"><?= isset($dashboardErrors['approved']) ? 'Could not load analytics years.' : 'No authorized gas slips available.' ?></p>
     <?php else: ?>
     <?php if ($showFuel): ?>
         <div class="dash-tabs dash-switch" role="group" aria-label="Monthly chart">
             <button type="button" aria-pressed="true" data-chart="approvedLineChart">Gas Slips</button>
-            <button type="button" aria-pressed="false" data-chart="fuelBarChart">Fuel Usage</button>
+            <button type="button" aria-pressed="false" data-chart="fuelBarChart">Fuel Allocation</button>
         </div>
     <?php endif; ?>
     <div class="dash-plots">
         <?php
-        $dashboardPlot('approvedLineChart', trim($chartScope . ' Monthly Approved Gas Slips'),
-            !empty($hasApprovedMonths), isset($dashboardErrors['approved']), 'No approved gas slips for this year.');
+        $dashboardPlot('approvedLineChart', 'Monthly Gas Slips', !empty($hasApprovedMonths),
+            isset($dashboardErrors['approved']), 'No approved or printed slips this year.', 'Approved & Printed · By Issue Month');
         if ($showFuel) {
-            $dashboardPlot('fuelBarChart', 'Monthly Fuel Consumption (L)', !empty($hasFuelMonths),
-                isset($dashboardErrors['fuel']), 'No fuel consumption records available.');
+            $dashboardPlot('fuelBarChart', 'Monthly Fuel Allocation', !empty($hasFuelMonths),
+                isset($dashboardErrors['fuel']), 'No fuel allocations this year.', 'Diesel & Unleaded · Approved & Printed · By Issue Month');
         }
         ?>
     </div>
     <?php endif; ?>
+    </div>
+</section>
+<section class="dash-box dash-mix" aria-labelledby="mix-title">
+    <div class="dash-section-head">
+        <h2 id="mix-title">Withdrawal Types</h2>
+    </div>
+    <div class="dash-body" id="mix-body">
+    <?php if (isset($dashboardErrors['approved'])): ?>
+        <p class="dash-empty">Could not load withdrawal types.</p>
+    <?php else: ?>
+        <div class="mix-values" aria-live="polite">
+            <span>Normal Withdrawal <b id="mix-normal"></b></span>
+            <span>Advance Withdrawal <b id="mix-advance"></b></span>
+            <span>Total <b id="mix-total"></b></span>
+        </div>
+        <div class="mix-track" aria-hidden="true"><div></div></div>
+    <?php endif; ?>
+    </div>
 </section>
 <?php if ($showDepartments || $isRecommender || $isApprover): ?>
 <div class="dash-plots">
     <?php
+    if ($isAdmin || $isApprover || $isRecommender) include __DIR__ . '/insights.php';
     if ($showDepartments) {
         $dashboardPlot('departmentPieChart', 'Department Gas Slip Distribution', !empty($deptTotals) && array_sum($deptTotals),
-            isset($dashboardErrors['counts']), 'No department activity found.');
+            isset($dashboardErrors['departments']), 'No department activity found.', 'Approved & Printed · All Time');
     }
-    if ($isAdmin || $isApprover || $isRecommender) include __DIR__ . '/insights.php';
     ?>
 </div>
 <?php endif; ?>
 
 <section class="dash-box dash-recent" aria-labelledby="recent-title">
-    <h2 id="recent-title">Recent Gas Slips</h2>
+    <div class="dash-section-head">
+        <h2 id="recent-title">Recent Gas Slips <small>Approved &amp; Printed</small></h2>
+    </div>
+    <div class="dash-body" id="recent-body">
     <?php if (!empty($recentResult) && $recentResult->num_rows): ?>
     <table>
         <thead><tr><th>No.</th><th>Gas Slip No.</th><th>Date Issued</th><th>Requested By</th><th>Purpose</th><th>Route</th></tr></thead>
@@ -101,4 +156,5 @@ $dashboardPlot = static function ($id, $title, $hasData, $error, $empty) {
     <?php else: ?>
         <?= gasSlipEmptyState(empty($recentResult) ? 'error' : 'recent') ?>
     <?php endif; ?>
+    </div>
 </section>

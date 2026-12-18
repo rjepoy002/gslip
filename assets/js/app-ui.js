@@ -97,7 +97,9 @@ function initSidebarToggle() {
   const toggleBtn = document.getElementById('sidebarToggle');
   if (!sidebar || !content || !toggleBtn) return;
 
-  if (localStorage.getItem('sidebarCollapsed') === 'true') {
+  let collapsed = false;
+  try { collapsed = localStorage.getItem('sidebarCollapsed') === 'true'; } catch {}
+  if (collapsed) {
     sidebar.classList.add('collapsed');
     content.classList.add('sidebar-collapsed');
   }
@@ -105,10 +107,7 @@ function initSidebarToggle() {
   toggleBtn.addEventListener('click', () => {
     sidebar.classList.toggle('collapsed');
     content.classList.toggle('sidebar-collapsed');
-    localStorage.setItem(
-      'sidebarCollapsed',
-      sidebar.classList.contains('collapsed')
-    );
+    try { localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed')); } catch {}
   });
 }
 

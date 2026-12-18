@@ -1,6 +1,6 @@
 <?php
 // Runs only inside the existing isolated MySQL/HTTP bulk regression sandbox.
-foreach(['approve_gas_slip_08272026.php','approve_gas_slip_09022026.php','reject_gas_slip_07132026.php'] as $file)copy(__DIR__.'/../'.$file,$sandbox.'/'.$file);
+foreach(['approve_gas_slip_08272026.php','approve_gas_slip_09022026.php','reject_gas_slip_07132026.php'] as $file)if(is_file(__DIR__.'/../'.$file))copy(__DIR__.'/../'.$file,$sandbox.'/'.$file);
 if(!is_dir($sandbox.'/includes/pending'))mkdir($sandbox.'/includes/pending');
 copy(__DIR__.'/../includes/pending/query.php',$sandbox.'/includes/pending/query.php');
 $prefix=explode('?>',file_get_contents(__DIR__.'/../pending_gas_slips.php'),2)[0];
@@ -37,8 +37,8 @@ verifyAccess(!canUserAccessGasSlip($conn,10,301,'approve') && !canUserAccessGasS
 verifyAccess(in_array(301,separationIds('pending_gas_slips.php',30),true),'Real independent Approver Pending query retains the previously stuck recommendation');
 verifyAccess(!in_array(301,separationIds('pending_gas_slips.php',10),true) && in_array(301,separationIds('recommended_gas_slips.php',10),true),'Approval Only author loses own Pending action but retains Recommended history');
 $notificationsBefore=(int)$conn->query('SELECT COUNT(*) FROM notifications WHERE gas_slip_id IN (301,302)')->fetch_row()[0];
-foreach(['approve_gas_slip.php','approve_gas_slip_08272026.php','approve_gas_slip_09022026.php'] as $endpoint)verifyAccess(!json_decode(separationPost($endpoint,['id'=>301]),true)['success'],'Direct self-approval denied by '.$endpoint);
-foreach(['reject_gas_slip.php','reject_gas_slip_07132026.php'] as $endpoint)separationPost($endpoint,['gas_slip_id'=>302,'rejection_reason'=>'Forbidden self rejection']);
+foreach(['approve_gas_slip.php','approve_gas_slip_08272026.php','approve_gas_slip_09022026.php'] as $endpoint)if(is_file($sandbox."/".$endpoint))verifyAccess(!json_decode(separationPost($endpoint,['id'=>301]),true)['success'],'Direct self-approval denied by '.$endpoint);
+foreach(['reject_gas_slip.php','reject_gas_slip_07132026.php'] as $endpoint)if(is_file($sandbox."/".$endpoint))separationPost($endpoint,['gas_slip_id'=>302,'rejection_reason'=>'Forbidden self rejection']);
 verifyAccess((int)$conn->query('SELECT COUNT(*) FROM notifications WHERE gas_slip_id IN (301,302)')->fetch_row()[0]===$notificationsBefore,'Denied direct actions create no notifications');
 verifyAccess($conn->query('SELECT id,recommended_by,recommended_at FROM gas_slips WHERE id IN (301,302) ORDER BY id')->fetch_all(MYSQLI_ASSOC)===$original && (int)$conn->query("SELECT COUNT(*) FROM gas_slips WHERE id IN (301,302) AND status='recommended' AND approved_by IS NULL AND rejected_by IS NULL")->fetch_row()[0]===2,'Denied actions and permission changes preserve status, recommendation identity/timestamps and approval history');
 $body=file_get_contents('http://'.$address.'/view_gas_slip_modal.php?fixture_user=10&id=301&mode=body');

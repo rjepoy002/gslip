@@ -73,11 +73,8 @@ try {
     sort($paginated);
     verifyAccess($paginated===$expected && count(array_unique($paginated))===count($paginated),'Actual pagination has no duplicate or missing creator/action overlaps');
     // Execute the existing sidebar count block, without unrelated HTML/settings queries.
-    $sidebar=file_get_contents(__DIR__.'/../includes/sidebar.php');
-    $start=strpos($sidebar,'$statuses =');
-    $end=strpos($sidebar,'$approvalCount = 0;',$start);
-    $userId=10; $isRecommender=true; $isApprover=false;
-    eval(substr($sidebar,$start,$end-$start));
+    $userId=10; $isRecommender=true; $isApprover=$isPrivateApprover=false; $canCreateGasSlip=true;
+    include __DIR__.'/../includes/sidebar_counts.php';
     verifyAccess((int)$counts['pending']===$page['total'],'Actual sidebar count used by dashboard Pending card matches default visible list');
     $normal=creatorPendingPage(20);
     $normalExpected=array_map('intval',array_column($conn->query("SELECT id FROM gas_slips WHERE user_id=20 AND status IN ('pending','recommended','rejected')")->fetch_all(MYSQLI_ASSOC),'id'));

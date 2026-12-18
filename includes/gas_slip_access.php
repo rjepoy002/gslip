@@ -90,3 +90,70 @@ function recommenderApprovedSlipSql($userId)
     return "(gs.status IN ('approved','printed') AND $view
         AND (gs.recommended_by = $id OR gs.user_id = $id))";
 }
+
+// Only fetch the fields needed to refresh dashboard assignments and verify direct actions.
+function currentGasSlipActor(mysqli $conn): ?array
+{
+    if (empty($_SESSION['user_id']) || empty($_SESSION['session_token'])) return null;
+    return $conn->execute_query("SELECT id, role, department_id, area_id FROM users
+        WHERE id=? AND BINARY session_token=? AND status='active'",
+        [(int)$_SESSION['user_id'], $_SESSION['session_token']])->fetch_assoc();
+}
+
+// Manila calendar date. Advance validity_until is a declared claim date.
+function gasSlipDateEligibleSql(): string
+{
+    return "(gs.transaction_type = 'advance' OR (gs.transaction_type = 'normal'
+        AND gs.validity_until >= DATE(UTC_TIMESTAMP() + INTERVAL 8 HOUR)))";
+}
+
+// Base list scopes operate on gs alone. Keep the existing list branch order.
+function pendingListSql(int $id, bool $recommender, bool $approver, bool $private): string
+{
+    if ($recommender) return recommenderPendingSlipSql($id);
+    if (!$approver) return "gs.user_id = $id AND gs.status IN ('pending','recommended','rejected')";
+    $approve = gasSlipPermissionSql('approve', $id);
+    if ($private) return "$approve AND EXISTS (SELECT 1 FROM vehicles pv
+        WHERE pv.id=gs.vehicle_id AND pv.ownership='private')";
+    $recommend = gasSlipPermissionSql('recommend', $id);
+    return "EXISTS (SELECT 1 FROM vehicles pv WHERE pv.id=gs.vehicle_id AND
+        ((pv.ownership='private' AND $recommend) OR (pv.ownership='coop-owned' AND $approve)))";
+}
+
+// Includes saved filters on an ordinary sidebar visit. URL group filters belong to the list only.
+function approvedListSql(int $id, bool $recommender, bool $approver, array $session): array
+{
+    $scope = gasSlipPermissionSql('view', $id) . " AND gs.status IN ('approved','printed')";
+    if ($recommender) {
+        $scope = recommenderApprovedSlipSql($id);
+    } elseif ($approver) {
+        $scope .= " AND EXISTS (SELECT 1 FROM vehicles av
+            WHERE av.id=gs.vehicle_id AND (
+              (av.ownership='private' AND (gs.recommended_by=$id OR gs.approved_by=$id OR EXISTS
+                (SELECT 1 FROM approval_global_settings ag WHERE ag.private_vehicle_approver_user_id=$id)))
+              OR (av.ownership='coop-owned' AND EXISTS (
+                SELECT 1 FROM users creator JOIN department_areas da ON da.area_id=creator.area_id
+                JOIN users actor ON actor.department_id=da.department_id
+                WHERE creator.id=gs.user_id AND actor.id=$id))))";
+    } else {
+        $scope .= " AND gs.user_id=$id";
+    }
+    $print = $session['show_printed'] ?? 1;
+    if ($print === 2) $scope .= ' AND gs.printed_at IS NOT NULL';
+    elseif (!$print) $scope .= ' AND gs.printed_at IS NULL';
+    $args = [];
+    foreach (['date_from'=>'>=', 'date_to'=>'<='] as $key=>$op) {
+        if (!empty($session[$key])) {
+            $scope .= " AND DATE(gs.approved_at) $op ?";
+            $args[] = $session[$key];
+        }
+    }
+    $term = trim($session['approved_slips_search'] ?? '');
+    if ($term !== '') {
+        $scope .= " AND (gs.gas_slip_id LIKE ? OR gs.requested_by LIKE ? OR gs.purpose LIKE ?
+            OR EXISTS (SELECT 1 FROM gas_slip_routes sr JOIN routes r ON r.id=sr.route_id
+                WHERE sr.gas_slip_id=gs.id AND (r.origin LIKE ? OR r.destination LIKE ?)))";
+        array_push($args, ...array_fill(0, 5, "%$term%"));
+    }
+    return [$scope, $args];
+}

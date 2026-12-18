@@ -3,7 +3,8 @@ session_start();
 require_once 'includes/config.php';
 
 $conn = getDBConnection();
-$error = '';
+$error = !empty($_SESSION['dashboard_expired']) && $_SERVER['REQUEST_METHOD']==='GET' ? 'Session expired. Please sign in again.' : '';
+unset($_SESSION['dashboard_expired']);
 require_once __DIR__.'/includes/auth_security.php';
 require_once __DIR__.'/includes/login_session.php';
 require_once __DIR__.'/includes/remember_login.php';

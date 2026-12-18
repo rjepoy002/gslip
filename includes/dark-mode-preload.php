@@ -7,7 +7,9 @@
 ?>
 
 <script>
-    if (localStorage.getItem("egslip-dark-mode") === "true") {
-        document.documentElement.classList.add("dark-mode-preload");
-    }
+    try {
+        if (localStorage.getItem("egslip-dark-mode") === "true") {
+            document.documentElement.classList.add("dark-mode-preload");
+        }
+    } catch { /* Use the default theme if storage is blocked. */ }
 </script>

@@ -57,7 +57,8 @@
 
     function initDarkMode() {
         // Get saved preference
-        const savedMode = localStorage.getItem(STORAGE_KEY);
+        let savedMode;
+        try { savedMode = localStorage.getItem(STORAGE_KEY); } catch {}
 
         const isDarkMode = savedMode === "true";
 
@@ -83,11 +84,7 @@
             const nextMode =
                 !document.body.classList.contains("dark-mode");
 
-            // Save preference
-            localStorage.setItem(
-                STORAGE_KEY,
-                String(nextMode)
-            );
+            try { localStorage.setItem(STORAGE_KEY, String(nextMode)); } catch {}
 
             // Apply new mode
             applyDarkMode(nextMode);

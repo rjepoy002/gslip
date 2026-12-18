@@ -6,9 +6,8 @@ foreach (['save_gas_slip.php', 'includes/auth_security.php', 'includes/duplicate
 }
 
 foreach ([
-    "ALTER TABLE users ADD session_token VARCHAR(50) NOT NULL DEFAULT 'fixture'",
     "ALTER TABLE gas_slips MODIFY id INT NOT NULL AUTO_INCREMENT",
-    "ALTER TABLE gas_slip_routes MODIFY id INT NOT NULL AUTO_INCREMENT, ADD sequence_no INT",
+    "ALTER TABLE gas_slip_routes MODIFY id INT NOT NULL AUTO_INCREMENT",
     "ALTER TABLE fuel_requests MODIFY id INT NOT NULL AUTO_INCREMENT, MODIFY quantity VARCHAR(10)",
     "ALTER TABLE vehicles ADD category VARCHAR(20) DEFAULT '4-wheels', ADD status VARCHAR(20) DEFAULT 'active',
         ADD km_per_liter DECIMAL(5,2) DEFAULT 10, ADD idling_rate DECIMAL(5,2) DEFAULT 0",

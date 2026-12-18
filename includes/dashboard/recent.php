@@ -1,116 +1,15 @@
 <?php
-require_once __DIR__ . "/../gas_slip_access.php";
-
-$conn = getDBConnection();
-// 🔐 AUTH GUARD
-if (
-    !isset($_SESSION['user_id']) ||
-    !isset($_SESSION['session_token']) ||
-    !isset($_SESSION['role']) ||
-    !isset($_SESSION['department_id']) ||
-    !isset($_SESSION['area'])
-) {
-    header('Location: index.php');
-    exit;
-}
-
-$userId = $_SESSION['user_id'];
-$role = $_SESSION['role'] ?? '';
-$department = $_SESSION['department_id'] ?? 0;
-$area = $_SESSION['area'];
-
-$dashboardViewScope = gasSlipPermissionSql("view", $userId);
-$isAdmin        = ($role === 'admin');
-$isRecommender  = !empty($_SESSION['is_recommender']);
-$isApprover     = !empty($_SESSION['is_approver']);
-$isPrivateApprover     = !empty($_SESSION['is_private_approver']);
-
-
-/* =========================================
-   RECENT GAS SLIPS
-========================================= */
-
-$recentQuery = "
-    SELECT 
-        gs.id, 
-        gs.gas_slip_id, 
-        gs.date_issued, 
-        gs.requested_by,
-        gs.purpose, gs.transaction_type,
-        gs.status, 
-        gs.approved_by,
-        gs.approved_at,
-        gs.printed_at,
-        u.id AS user_id,
-        v.plate_no,
-        r.origin, 
-        r.destination,
-
-        CONCAT(
-        MIN(r.origin),
-        ' → ',
-        GROUP_CONCAT(
-            r.destination
-            ORDER BY gsr.id
-            SEPARATOR ' → '
-        )
-        ) AS route_path
-
-    FROM gas_slips gs
-    LEFT JOIN gas_slip_routes gsr ON gsr.gas_slip_id = gs.id
-    LEFT JOIN routes r ON r.id = gsr.route_id
-    LEFT JOIN users u ON u.id = gs.user_id
-    LEFT JOIN vehicles v ON v.id = gs.vehicle_id
-
-";
-
-$where = [];
-
-/* =========================================
-   ROLE FILTERS
-========================================= */
-
-$where[] = $dashboardViewScope;
-
-/* =========================================
-   COMMON FILTERS
-========================================= */
-
-$where[] = "gs.status IN ('approved', 'printed')";
-
-/* =========================================
-   BUILD WHERE CLAUSE
-========================================= */
-
-if (!empty($where)) {
-    $recentQuery .= " WHERE " . implode(" AND ", $where);
-}
-
-$recentQuery .= "
-    GROUP BY gs.id
-    ORDER BY gs.date_issued DESC
-    LIMIT 10
-";
-
-$recentResult = $conn->query($recentQuery);
-// if(!$isRecommender && !$isApprover && !$isAdmin){
-//     $recentQuery .= " WHERE user_id = " . intval($userId);
-
-// }elseif($isRecommender || $isApprover || $isAdmin){
-
-//     if(!$isPrivateApprover && !$isAdmin){
-//         $recentQuery .= " WHERE u.department_id = " . intval($department);
-//     }
-    
-//     // if ($isApprover || $isAdmin) {
-//     //  $recentQuery .= " AND gs.area_id = '" . $conn->real_escape_string($area) . "'";
-//     // }
-// }
-
-// $recentQuery .= " AND gs.status != 'cancelled' GROUP BY gs.id ORDER BY gs.date_issued DESC LIMIT 10";
-// // $recentQuery .= " AND gs.status = 'approved' GROUP BY gs.id ORDER BY gs.date_issued DESC LIMIT 10";
-
-// $recentResult = $conn->query($recentQuery);
-
-
-?>
+$recentResult = $conn->execute_query("
+    SELECT recent.*, v.plate_no,
+        CONCAT((SELECT first_route.origin FROM gas_slip_routes first_link
+                JOIN routes first_route ON first_route.id=first_link.route_id
+                WHERE first_link.gas_slip_id=recent.id ORDER BY first_link.sequence_no, first_link.id LIMIT 1),
+               ' → ', (SELECT GROUP_CONCAT(r.destination ORDER BY link.sequence_no, link.id SEPARATOR ' → ')
+                FROM gas_slip_routes link JOIN routes r ON r.id=link.route_id
+                WHERE link.gas_slip_id=recent.id)) AS route_path
+    FROM (SELECT gs.id, gs.gas_slip_id, gs.date_issued, gs.requested_by, gs.purpose,
+                 gs.transaction_type, gs.status, gs.vehicle_id
+          FROM gas_slips gs WHERE $completedScope
+          ORDER BY gs.date_issued DESC, gs.id DESC LIMIT 10) recent
+    LEFT JOIN vehicles v ON v.id=recent.vehicle_id
+    ORDER BY recent.date_issued DESC, recent.id DESC");
