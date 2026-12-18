@@ -32,7 +32,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (window.requestDetails?.blockPending()) return;
     if (Array.from(document.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) {
-      Swal.fire({ icon: 'warning', text: 'Advance Withdrawal rows cannot be saved as a template.' });
+      Swal.fire({
+        customClass: {popup: 'template-dialog'},
+        icon: 'warning',
+        text: 'Advance Withdrawal rows cannot be saved as a template.'
+      });
       return;
     }
 
@@ -40,6 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!templateName) {
       Swal.fire({
+        customClass: {popup: 'template-dialog'},
         icon: 'warning',
         title: 'Template name required'
       });
@@ -104,6 +109,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (res.success) {
 
         Swal.fire({
+          customClass: {popup: 'template-dialog'},
           icon: 'success',
           title: 'Template Saved',
           timer: 1500,
@@ -122,6 +128,7 @@ document.addEventListener('DOMContentLoaded', function () {
       } else {
 
         Swal.fire({
+          customClass: {popup: 'template-dialog'},
           icon: 'error',
           title: 'Save Failed',
           text: res.message || 'Unable to save template'
@@ -135,6 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
       btn.disabled = false;
 
       Swal.fire({
+        customClass: {popup: 'template-dialog'},
         icon: 'error',
         title: 'Server Error',
         text: err.message

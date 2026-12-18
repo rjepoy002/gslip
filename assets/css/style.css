@@ -3040,8 +3040,12 @@ body .slip-empty > p {
   color: var(--empty-muted);
 }
 
-/* Shared Create and draft editor palette, including the mobile card layout. */
+/* Shared Create, draft and Templates palette. */
+body.templates-page,
 body.gas-slip-create {
+  --entry-heading: #eaf2ef;
+  --row-even: #f0f5f3;
+  --row-hover: #e8f1ed;
   --slip-page: #f4f7f6;
   --slip-card-bg: #fff;
   --slip-text: #172c28;
@@ -3058,7 +3062,11 @@ body.gas-slip-create {
   background: var(--slip-page);
 }
 
+body.templates-page.dark-mode,
 body.gas-slip-create.dark-mode {
+  --entry-heading: #2b4038;
+  --row-even: #22342e;
+  --row-hover: #2c453b;
   --slip-page: #131f1c;
   --slip-card-bg: #1d2c28;
   --slip-text: #e4f0eb;
@@ -3070,6 +3078,7 @@ body.gas-slip-create.dark-mode {
   --slip-error: #ff8a9a;
 }
 
+.gas-slip-create #saveTemplateBtn,
 .gas-slip-create #gasSlipGrid #btnSave,
 .gas-slip-create #requestPurposeModal [data-editor-apply] {
   --bs-btn-bg: var(--slip-primary);
@@ -3082,20 +3091,20 @@ body.gas-slip-create.dark-mode {
   --bs-btn-disabled-border-color: var(--slip-primary);
 }
 
-/* The same Purpose editor serves the table and the mobile cards. */
-#requestPurposeModal .modal-content {
+/* Shared form dialogs */
+:is(#requestPurposeModal, #templateModal) .modal-content {
   background: var(--slip-card-bg);
   color: var(--slip-text);
   border: 1px solid var(--slip-border);
   border-radius: .875rem;
   box-shadow: 0 .5rem 1.75rem rgb(0 0 0 / 12%);
 }
-#requestPurposeModal .modal-header {
+:is(#requestPurposeModal, #templateModal) .modal-header {
   gap: .625rem;
   padding: 1rem 1rem .25rem;
   border: 0;
 }
-#requestPurposeModal .modal-header > i {
+:is(#requestPurposeModal, #templateModal) .modal-header > i {
   flex: none;
   width: 2.375rem;
   line-height: 2.375rem;
@@ -3104,7 +3113,7 @@ body.gas-slip-create.dark-mode {
   background: var(--slip-accent-soft);
   border-radius: var(--slip-radius);
 }
-#requestPurposeModal .modal-title {
+:is(#requestPurposeModal, #templateModal) .modal-title {
   color: var(--slip-text);
   font-size: 1.125rem;
   font-weight: 600;
@@ -3113,7 +3122,8 @@ body.gas-slip-create.dark-mode {
   color: var(--slip-muted);
   font-size: .8125rem;
 }
-#requestPurposeModal .modal-body { padding: .875rem 1rem .625rem; }
+:is(#requestPurposeModal, #templateModal) .modal-body { padding: .875rem 1rem .625rem; }
+#templateModal #template_name,
 #requestPurposeModal textarea {
   font-size: .9375rem;
   color: var(--slip-text);
@@ -3123,7 +3133,9 @@ body.gas-slip-create.dark-mode {
   padding: .625rem .75rem;
 }
 #requestPurposeModal textarea::placeholder { color: var(--slip-muted); }
+#templateModal #template_name:focus,
 #requestPurposeModal textarea:focus { border-color: var(--slip-accent); }
+#templateModal :is(input:focus, button:focus-visible),
 #requestPurposeModal :is(textarea:focus, button:focus-visible) {
   outline: 2px solid var(--slip-accent);
   outline-offset: 2px;
@@ -3136,22 +3148,82 @@ body.gas-slip-create.dark-mode {
 #modalPurposeCount { margin-top: .375rem; font-variant-numeric: tabular-nums; }
 #modalPurposeCount.text-danger { color: var(--slip-error) !important; }
 #requestPurposeModal #modalPurposeMessage { color: var(--slip-error); }
-#requestPurposeModal .modal-footer {
+:is(#requestPurposeModal, #templateModal) .modal-footer {
   border-color: var(--slip-border);
   padding-inline: .75rem;
 }
-#requestPurposeModal .modal-footer .btn {
+:is(#requestPurposeModal, #templateModal) .modal-footer .btn {
   padding-block: .4375rem;
   border-radius: var(--slip-radius);
   font-size: .875rem;
   font-weight: 600;
 }
-#requestPurposeModal [data-editor-cancel] {
+:is(#requestPurposeModal, #templateModal) .btn-outline-secondary {
   color: var(--slip-text);
   border-color: var(--slip-border);
   background: var(--slip-card-bg);
 }
-#requestPurposeModal [data-editor-cancel]:hover { background: var(--slip-page); }
+:is(#requestPurposeModal, #templateModal) .btn-outline-secondary:hover { background: var(--slip-page); }
+
+#templateModal .form-label { color: var(--slip-text); font-size: .8125rem; font-weight: 600; }
+
+/* Only alerts opened by template actions receive this class. */
+div.swal2-popup.template-dialog {
+  width: min(26rem, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--slip-border);
+  border-radius: .875rem;
+  background: var(--slip-card-bg);
+  color: var(--slip-text);
+}
+.template-dialog .swal2-title { font-size: 1.125rem; padding: .375rem 1rem; }
+.template-dialog .swal2-html-container { margin: .25rem 0; overflow-wrap: anywhere; color: var(--slip-muted); font-size: .875rem; }
+.template-dialog .swal2-input {
+  margin: .75rem 0 0;
+  min-width: 0;
+  height: 2.625rem;
+  font-size: .875rem;
+  border: 1px solid var(--slip-border);
+  border-radius: var(--slip-input-radius);
+  color: var(--slip-text);
+  background: var(--slip-card-bg);
+}
+.template-dialog .swal2-actions { gap: .5rem; margin-top: 1rem; width: 100%; }
+.template-dialog .swal2-actions button {
+  margin: 0;
+  padding: .5rem .875rem;
+  border: 1px solid transparent;
+  border-radius: var(--slip-radius);
+  font-size: .8125rem;
+  font-weight: 600;
+  color: white;
+  background: var(--slip-primary);
+}
+.template-dialog .swal2-actions button:hover { background: var(--slip-primary-hover); }
+.template-dialog .swal2-actions .swal2-cancel {
+  border-color: var(--slip-border);
+  background: var(--slip-card-bg);
+  color: var(--slip-text);
+}
+.template-dialog .swal2-actions .swal2-cancel:hover { background: var(--slip-page); }
+.template-dialog .swal2-actions :is(.swal2-deny, .template-delete) {
+  background: var(--slip-card-bg);
+  border-color: currentColor;
+  color: var(--slip-error);
+}
+.template-dialog .swal2-actions :is(.swal2-deny, .template-delete):hover { background: var(--slip-page); }
+.template-dialog :is(input:focus, button:focus-visible) {
+  outline: 2px solid var(--slip-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+@media (max-width: 991.98px) {
+  #templateModal #template_name, .template-dialog .swal2-input { font-size: 16px; }
+  #templateModal button, .template-dialog .swal2-actions button { min-height: 44px; }
+  .template-dialog .swal2-actions button { padding-inline: .625rem; }
+}
 
 /* Create and draft editor. The existing card layout takes over below 992px. */
 @media (min-width: 992px) {
@@ -3159,18 +3231,12 @@ body.gas-slip-create.dark-mode {
   body.gas-slip-create .create-slip-panel {
     background: var(--slip-card-bg);
     color: var(--slip-text);
-    --entry-heading: #eaf2ef;
-    --row-even: #f0f5f3;
-    --row-hover: #e8f1ed;
     --row-error: #fff1f3;
     padding: 18px clamp(16px, 1.6vw, 24px);
     border: 1px solid var(--slip-border);
     box-shadow: 0 2px 6px #0f172a08;
   }
   body.gas-slip-create.dark-mode .create-slip-panel {
-    --entry-heading: #2b4038;
-    --row-even: #22342e;
-    --row-hover: #2c453b;
     --row-error: #482832;
     color-scheme: dark;
   }

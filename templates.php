@@ -17,45 +17,26 @@ if (
 }
 
 $userId = $_SESSION['user_id'];
-$role = $_SESSION['role'];
-$department = $_SESSION['department_id'];
-$area = $_SESSION['area'];
-$hasDates = !empty($_SESSION['date_from']) || !empty($_SESSION['date_to']);
-
-/* 🔎 DEBUG — TEMPORARY */
-// var_dump($dateFrom, $dateTo);
-// exit;
-// var_dump($_SESSION['role'], $_SESSION['user_id'], $_SESSION['area'], $_SESSION['department_id']);
-// exit;
-
-
-/* =========================================================
- QUERY ACCOUNTS FOR APPROVAL
-========================================================= */
+$search = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
 $conn->begin_transaction();
 
-// Count total records for pagination
-$countStmt = $conn->prepare("
-    SELECT COUNT(*) AS total
+// Literal substring search, including names containing % or underscores.
+$match = "LOCATE(?, t.template_name) > 0";
+$totals = $conn->execute_query("
+    SELECT COUNT(*) AS owner_total, COUNT(CASE WHEN $match THEN 1 END) AS matches_count
     FROM templates t
-    WHERE t.created_by = ?
-    AND t.status = 'active'
-");
+    WHERE t.created_by = ? AND t.status = 'active'
+", [$search, $userId])->fetch_assoc();
+$totalRecords = (int) $totals['matches_count'];
+$totalPages = max(1, (int) ceil($totalRecords / $recordsPerPage));
+$page = min($page, $totalPages);
+$offset = ($page - 1) * $recordsPerPage;
+$pageLink = static fn(int $target) => '?' . htmlspecialchars(http_build_query(
+    ['page' => $target] + ($search === '' ? [] : ['q' => $search])
+), ENT_QUOTES);
 
-$countStmt->bind_param("i", $userId);
-$countStmt->execute();
-
-$totalRecords = $countStmt
-    ->get_result()
-    ->fetch_assoc()['total'];
-
-$totalPages = max(1, ceil($totalRecords / $recordsPerPage));
-
-// =========================================================
-// FETCH TEMPLATES
-// =========================================================
 $sql = "
-    SELECT 
+    SELECT
         t.id,
         t.template_name,
         t.created_at,
@@ -76,7 +57,7 @@ $sql = "
 
     WHERE t.created_by = ?
       AND t.status = 'active'
-
+      AND $match
     GROUP BY t.id
 
     ORDER BY t.created_at DESC
@@ -85,8 +66,9 @@ $sql = "
 
 $stmt = $conn->prepare($sql);
 $stmt->bind_param(
-    "iii",
+    "isii",
     $userId,
+    $search,
     $offset,
     $recordsPerPage
 );
@@ -102,95 +84,90 @@ $templates = $result->fetch_all(MYSQLI_ASSOC);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>Templates | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/templates.css?v=<?= filemtime(__DIR__ . '/assets/css/templates.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
-    <script src="assets/js/sweetalert2.all.min.js"></script>
+    <?php include 'includes/dark-mode-preload.php'; ?>
 </head>
 
-<body>
+<body class="templates-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
 <div class="app-content">
 
-    <!-- Main Page Content -->
-    <main class="main-content">
-        <!-- Temporary Empty State -->
-        <div class="panel-container">
-            <!-- Page Header -->
-            <div class="page-header mb-4">
-              <h1 class="mb-1">Templates</h1>
-              <p class="page-subtitle mb-1">
-                  Create, organize, and manage reusable gas slip configurations for faster and more consistent issuance.
-              </p>
-            </div>
+  <main class="template-panel">
+    <header class="template-heading">
+      <i class="fa-regular fa-copy" aria-hidden="true"></i>
+      <div>
+        <h1>Templates</h1>
+        <p>Manage reusable gas slip configurations.</p>
+      </div>
+    </header>
+    <div class="template-tools">
+      <strong><?= number_format($totals['owner_total']) ?> <?= $totals['owner_total'] == 1 ? 'template' : 'templates' ?></strong>
+      <form role="search" action="templates.php" method="get">
+        <button type="submit" aria-label="Search templates" title="Search templates"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+        <input type="search" name="q" aria-label="Template name" placeholder="Search templates..."
+               value="<?= htmlspecialchars($search, ENT_QUOTES) ?>">
+        <?php if ($search !== ''): ?>
+          <a href="templates.php" aria-label="Clear search" title="Clear search"><i class="fa-solid fa-xmark" aria-hidden="true"></i></a>
+        <?php endif; ?>
+      </form>
+    </div>
 
-            <!-- Recent Activity -->
-            <table class="styled-table excel-table">
-                <thead>
-                    <tr class="group-header">
-                      <th>No.</th>
-                      <th>Name</th>
-                      <th>Date Created</th>
-                      <th>Total Rows</th>
-                      <th>Total Fuel Items</th>
-                      <th>Total Routes</th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php if (!empty($templates)): ?>
-                  <?php $no = 1; ?>
-                  <?php foreach ($templates as $row): ?>
-
-                      <tr class="template-row" data-id="<?= $row['id']; ?>">
-
-                      <td><?= $no++; ?> </td>
-
-                      <td>
-                        <strong>
-                          <?= strtoupper(htmlspecialchars(
-                              $row['template_name']
-                          )); ?>
-                          </strong>
-                      </td>
-
-                      <td class="text-truncate" style="max-width: 240px;">
-                        <?= date('M d, Y · h:i A', strtotime($row['created_at'])); ?>
-                      </td>
-
-                      <td>
-                        <?= htmlspecialchars($row['total_rows']); ?>
-                      </td>
-                      <td>
-                        <?= htmlspecialchars($row['total_fuel_items']); ?>
-                      </td>
-                      <td>
-                        <?= htmlspecialchars($row['total_routes']); ?>
-                      </td>
-                    </tr>
-                  <?php endforeach; ?>
-                <?php else: ?>
-                  <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
-                      No pending gas slips found
-                    </td>
-                  </tr>
-                <?php endif; ?>
-                </tbody>
-
-            </table>
-            <?php include 'includes/pagination.php'; ?>
-
-        </div>
-
-    </main>
-
+    <?php if ($templates): ?>
+      <table class="template-list" aria-label="Saved templates">
+        <thead>
+          <tr>
+            <th>No.</th><th>Template Name</th><th>Date Created</th>
+            <th>Rows</th><th>Fuel Items</th><th>Routes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($templates as $index => $row): ?>
+            <tr class="template-row" data-id="<?= (int) $row['id'] ?>">
+              <td><?= $offset + $index + 1 ?></td>
+              <td>
+                <button type="button" aria-haspopup="dialog" class="template-open">
+                  <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                  <span><?= htmlspecialchars($row['template_name'], ENT_QUOTES) ?></span>
+                  <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                </button>
+              </td>
+              <td><?= date('M d, Y · h:i A', strtotime($row['created_at'])) ?></td>
+              <?php foreach (['total_rows'=>'Rows', 'total_fuel_items'=>'Fuel Items', 'total_routes'=>'Routes'] as $key => $label): ?>
+                <td class="template-metric"><?= (int) $row[$key] ?><span><?= $label ?></span></td>
+              <?php endforeach; ?>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+      <footer class="template-pages">
+        <span>Showing <?= $offset + 1 ?>&ndash;<?= $offset + count($templates) ?> of <?= number_format($totalRecords) ?> <?= $totalRecords === 1 ? 'template' : 'templates' ?></span>
+        <?php if ($totalPages > 1): ?>
+          <nav aria-label="Template pages">
+            <?php if ($page > 1): ?><a href="<?= $pageLink($page - 1) ?>">Previous</a>
+            <?php else: ?><span aria-disabled="true">Previous</span><?php endif; ?>
+            <strong aria-current="page">Page <?= $page ?> of <?= $totalPages ?></strong>
+            <?php if ($page < $totalPages): ?><a href="<?= $pageLink($page + 1) ?>">Next</a>
+            <?php else: ?><span aria-disabled="true">Next</span><?php endif; ?>
+          </nav>
+        <?php endif; ?>
+      </footer>
+    <?php else: ?>
+      <div class="template-empty">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <h2><?= $search === '' ? 'No templates yet' : 'No matching templates' ?></h2>
+        <p><?= $search === '' ? 'Saved gas slip templates will appear here.' : 'Try a different template name.' ?></p>
+      </div>
+    <?php endif; ?>
+  </main>
 </div>
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
@@ -204,169 +181,14 @@ $templates = $result->fetch_all(MYSQLI_ASSOC);
 Swal.fire({
   icon: 'success',
   title: 'Success',
-  text: '<?= $_SESSION['swal_success']; ?>',
+  text: <?= json_encode($_SESSION['swal_success'], JSON_HEX_TAG) ?>,
+  customClass: {popup: 'template-dialog'},
   timer: 2000,
   showConfirmButton: false
 });
 </script>
 <?php unset($_SESSION['swal_success']); endif; ?>
 
-<script>
-
-document.addEventListener('DOMContentLoaded', function () {
-
-  document.querySelectorAll('.template-row').forEach(row => {
-
-    row.addEventListener('click', function () {
-
-      const templateId = this.dataset.id;
-
-      Swal.fire({
-        title: 'Template Actions',
-        text: 'Select an action for this template.',
-        icon: 'question',
-
-        showDenyButton: true,
-        showCancelButton: true,
-
-        confirmButtonText: 'Load',
-        denyButtonText: 'Delete',
-        cancelButtonText: 'Edit Name'
-
-      }).then((result) => {
-
-        // =========================
-        // LOAD TEMPLATE
-        // =========================
-        if (result.isConfirmed) {
-
-          window.location.href =
-            'create_gas_slip.php?template_id=' +
-            encodeURIComponent(templateId);
-
-        }
-
-        // =========================
-        // DELETE TEMPLATE
-        // =========================
-        else if (result.isDenied) {
-
-          Swal.fire({
-            title: 'Delete Template?',
-            text: 'This action cannot be undone.',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Delete',
-            confirmButtonColor: '#d33'
-          }).then((deleteResult) => {
-
-            if (!deleteResult.isConfirmed) return;
-
-            fetch('delete_template.php', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/x-www-form-urlencoded'
-              },
-              body: 'id=' + encodeURIComponent(templateId)
-            })
-            .then(res => res.json())
-            .then(data => {
-
-              if (data.success) {
-
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Template Deleted',
-                  timer: 1200,
-                  showConfirmButton: false
-                }).then(() => location.reload());
-
-              } else {
-
-                Swal.fire({
-                  icon: 'error',
-                  title: 'Delete Failed',
-                  text: data.message || 'Unable to delete template'
-                });
-
-              }
-
-            });
-
-          });
-
-        }
-
-        // =========================
-        // EDIT TEMPLATE NAME
-        // =========================
-        else if (result.dismiss === Swal.DismissReason.cancel) {
-
-          Swal.fire({
-            title: 'Edit Template Name',
-            input: 'text',
-            inputPlaceholder: 'Enter new template name',
-            showCancelButton: true,
-            confirmButtonText: 'Save',
-
-            inputValidator: (value) => {
-              if (!value) {
-                return 'Template name is required';
-              }
-            }
-
-          }).then((editResult) => {
-
-            if (!editResult.isConfirmed) return;
-
-            fetch('update_template.php', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/x-www-form-urlencoded'
-              },
-              body:
-                'id=' + encodeURIComponent(templateId) +
-                '&template_name=' + encodeURIComponent(editResult.value)
-
-            })
-            .then(res => res.json())
-            .then(data => {
-
-              if (data.success) {
-
-                Swal.fire({
-                  icon: 'success',
-                  title: 'Template Updated',
-                  timer: 1200,
-                  showConfirmButton: false
-                }).then(() => location.reload());
-
-              } else {
-
-                Swal.fire({
-                  icon: 'error',
-                  title: 'Update Failed',
-                  text: data.message || 'Unable to update template'
-                });
-
-              }
-
-            });
-
-          });
-
-        }
-
-      });
-
-    });
-
-  });
-
-});
-
-
-</script>
-
+<script src="assets/js/template-list.js?v=<?= filemtime(__DIR__ . '/assets/js/template-list.js') ?>"></script>
 </body>
 </html>

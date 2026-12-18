@@ -12,7 +12,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (Array.from(document.querySelectorAll('.transaction-type')).some(input => input.value === 'advance')) {
       this.value = window.TEMPLATE_ID || '';
-      Swal.fire({ icon: 'warning', text: 'Templates would replace the current form. Submit or clear the Advance Withdrawal rows first.' });
+      Swal.fire({
+        customClass: {popup: 'template-dialog'},
+        icon: 'warning',
+        text: 'Templates would replace the current form. Submit or clear the Advance Withdrawal rows first.'
+      });
       return;
     }
     const templateId = this.value;
@@ -37,6 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (templateId === currentTemplateId) {
 
         Swal.fire({
+          customClass: {popup: 'template-dialog'},
         title: 'Clear Current Template?',
         text: 'This will reset the gas slip form.',
         icon: 'question',
@@ -83,6 +88,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!res.success) {
 
         Swal.fire({
+          customClass: {popup: 'template-dialog'},
           icon: 'error',
           title: 'Template Load Failed',
           text: res.message || 'Unable to load template'
@@ -120,6 +126,7 @@ document.addEventListener('DOMContentLoaded', function () {
       window.gasSlipCards?.loaded(prepared);
 
       Swal.fire({
+        customClass: {popup: 'template-dialog'},
         icon: 'success',
         title: 'Template Loaded',
         timer: 1200,
@@ -132,6 +139,7 @@ document.addEventListener('DOMContentLoaded', function () {
       console.error(err);
 
       Swal.fire({
+        customClass: {popup: 'template-dialog'},
         icon: 'error',
         title: 'Template Load Failed',
         text: err.message
