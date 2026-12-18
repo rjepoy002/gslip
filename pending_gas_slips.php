@@ -50,7 +50,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>Pending Gas Slips | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -60,11 +60,12 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
     
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
 
-<body>
+<body class="pending-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
@@ -147,6 +148,9 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                           }
                         ?>
                         <?= advanceWithdrawalTag($row['transaction_type']) ?>
+                        <?php if ($rowClass === 'expired-row'): ?>
+                          <span class="badge pending-expiry">Expired</span>
+                        <?php endif; ?>
                         <?= gasSlipListSummary($row) ?>
                       </td>
 
@@ -158,7 +162,7 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                         <?= htmlspecialchars(formatRequestedBy($row['requested_by'])); ?>
                       </td>
 
-                      <td class="text-truncate" style="max-width: 240px;">
+                      <td>
                         <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')); ?>
                       </td>
 
@@ -170,13 +174,13 @@ $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
                         <?php
                           switch ($row['status']) {
                             case 'pending':
-                              echo '<span>For Recommendation</span>';
+                              echo '<span class="pending-status bg-info-subtle text-info-emphasis">For Recommendation</span>';
                               break;
                             case 'recommended':
-                              echo '<span>For Approval</span>';
+                              echo '<span class="pending-status bg-warning-subtle text-warning-emphasis">For Approval</span>';
                               break;
                             case 'rejected':
-                              echo '<span class="text-danger fw-semibold">Rejected</span>';
+                              echo '<span class="pending-status bg-danger-subtle text-danger-emphasis">Rejected</span>';
                               break;
                             case 'cancelled':
                               echo '<span>Cancelled</span>';

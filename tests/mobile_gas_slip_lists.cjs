@@ -14,7 +14,7 @@ function render(view,regular,empty,group){
   const source=fs.readFileSync(path.join(root,views[view]),'utf8');
   const start=source.indexOf('<div class="bulk-table-scroll"');
   const table=source.slice(start,source.indexOf('?>',source.indexOf("include 'includes/pagination.php'",start))+2);
-  const rows=empty?[]:records.map(row=>({...row,status:view}));
+  const rows=empty?[]:records.map(row=>({...row,status:view==='pending'?['pending','recommended','rejected'][row.id-1]:view}));
   return execFileSync('php',['-r',`
     require 'includes/display_format.php';
     $_SESSION=['user_id'=>10,'is_recommender'=>${!regular}];
@@ -26,6 +26,7 @@ function render(view,regular,empty,group){
     ?><!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <?php foreach(['bootstrap.min','style','bulk-processing','mobile'] as $file) echo '<link rel="stylesheet" href="assets/css/'.$file.'.css">'; ?>
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
+    ${view==='pending'?'<link rel="stylesheet" href="assets/css/pending.css"><body class="pending-page">':''}
     <div class="app-content"><main class="main-content"><div class="panel-container">
     <?php include 'includes/bulk_processing_ui.php'; ?>${table}
     </div></main></div>
@@ -65,7 +66,7 @@ function render(view,regular,empty,group){
     const bulk=target.includes('pending')&&!target.includes('regular');
     if(bulk) await page.waitForSelector('.bulk-check');
     await page.evaluate(()=>document.fonts.ready);
-    for(const width of [320,360,390,430,1280]){
+    for(const width of [320,360,375,390,430,992,1280]){
       await page.setViewportSize({width,height:820});
       await page.evaluate(dark=>document.body.classList.toggle('dark-mode',dark),width===430);
       await page.waitForTimeout(280);
@@ -83,6 +84,13 @@ function render(view,regular,empty,group){
           assert.ok(boxes.slice(3).every(b=>b.width===40 && b.height===40));
           assert.equal(await page.locator('thead').evaluate(el=>el.offsetHeight),0);
         }
+      }
+      if(target.includes('pending')){
+        const tags=await page.locator('.slip-list-number').evaluateAll(cells=>cells.map(c=>Array.from(c.querySelectorAll('.badge'),b=>b.innerText)));
+        assert.deepEqual(tags,[['P'],['R','A'],['X','Expired']]);
+        assert.equal(await page.locator('.expired-row').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 241, 242)');
+        assert.equal(await page.locator('.bulk-table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+        if(width>=992)assert.deepEqual(await page.locator('.pending-status').allTextContents(),['For Recommendation','For Approval','Rejected']);
       }
       if(width>=992)continue;
       const metrics=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.panel-container,.bulk-table-scroll,.slip-list-line')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
@@ -110,9 +118,11 @@ function render(view,regular,empty,group){
       if(verb==='Approve')assert.equal(await page.locator('#bulk-reject').getAttribute('aria-label'),'Reject Selected (2)');
       await Promise.all([page.waitForEvent('load'),page.evaluate(()=>{void refreshDashboard()})]);
       await page.waitForSelector('.bulk-check:checked');
+      assert.equal(await page.locator('.expired-row .pending-expiry').innerText(),'Expired');
       assert.equal(await page.locator('.bulk-check:checked').count(),2);
       await Promise.all([page.waitForEvent('load'),page.locator('.page-link').last().tap()]);
       await page.waitForSelector('.bulk-check:checked');
+      assert(await page.locator('.advance-withdrawal-tag').isVisible());
       assert.equal(new URL(page.url()).searchParams.get('bulk_group'),verb==='Approve'?'1':'0');
       assert.equal(await page.locator('#bulk-selected-count').innerText(),'2 selected');
     }else assert.equal(await page.locator('#bulk-action,.bulk-check').count(),0);

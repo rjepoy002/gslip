@@ -45,7 +45,7 @@ for (const [page, [sourceFile, status, workflow]] of Object.entries(pages)) {
 }
 
 const links = Object.keys(pages).map(page => `<a href="${page}">${page}</a>`).join(' ');
-const assetFiles = ['assets/css/bootstrap.min.css', 'assets/css/style.css', 'assets/js/app-ui.js'];
+const assetFiles = ['assets/css/bootstrap.min.css', 'assets/css/style.css', 'assets/css/pending.css', 'assets/js/app-ui.js'];
 const server = http.createServer((request, response) => {
     const file = new URL(request.url, 'http://localhost').pathname.slice(1);
     if (assetFiles.includes(file)) {
@@ -60,7 +60,8 @@ const server = http.createServer((request, response) => {
     }
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
     response.end(`<!doctype html><link rel="stylesheet" href="assets/css/bootstrap.min.css">
-        ${page.assets}<nav>${links}</nav><table id="listing" class="styled-table excel-table">
+        ${page.assets}${file === 'pending_gas_slips.php' ? '<link rel="stylesheet" href="assets/css/pending.css"><body class="pending-page">' : ''}
+        <nav>${links}</nav><div class="bulk-table-scroll"><table id="listing" class="styled-table excel-table">
         <thead><tr><th>Number</th><th>Purpose</th></tr></thead><tbody>${page.body}</tbody></table>`);
 });
 
@@ -98,8 +99,9 @@ async function check(page, name) {
         await check(page, pending);
 
         const tag = page.locator('#advance .advance-withdrawal-tag');
-        const background = type => page.locator(`#${type} td`).first().evaluate(el => getComputedStyle(el).backgroundColor);
-        assert.equal(await background('normal'), 'rgb(216, 159, 159)');
+        const background = type => page.locator(`#${type}`).evaluate(el => getComputedStyle(el).backgroundColor);
+        assert.equal(await background('normal'), 'rgb(255, 241, 242)');
+        assert.equal(await page.locator('#normal .pending-expiry').innerText(), 'Expired');
         assert.equal(await background('advance'), 'rgb(255, 255, 255)');
         await page.evaluate(() => document.dispatchEvent(new Event('DOMContentLoaded')));
         await tag.focus();
