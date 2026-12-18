@@ -100,7 +100,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>Draft Gas Slips | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -111,98 +111,81 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
+    <link rel="stylesheet" href="assets/css/drafts.css?v=<?= filemtime(__DIR__ . '/assets/css/drafts.css') ?>">
 </head>
 
-<body>
+<body class="drafts-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
 <div class="app-content">
 
-    <!-- Main Page Content -->
-    <main class="main-content">
-        <!-- Temporary Empty State -->
-        <div class="panel-container">
-            <!-- Page Header -->
-            <div class="page-header mb-2">
-              <h1 class="mb-1">Draft Gas Slips</h1>
-              <p class="page-subtitle mb-1">
-                  Withdrawn pending gas slips that can be edited and resubmitted.
-              </p>
+    <main class="draft-panel">
+        <header class="draft-heading">
+            <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+            <div>
+                <h1>Draft Gas Slips <span><?= number_format($totalRecords) ?> <?= $totalRecords == 1 ? 'draft' : 'drafts' ?></span></h1>
+                <p>Withdrawn gas slips available for editing and resubmission.</p>
             </div>
+        </header>
 
-            <!-- Recent Activity -->
-            <?php if ($result->num_rows > 0): ?>
-            <table class="styled-table excel-table">
+        <?php if ($result->num_rows > 0): ?>
+            <table class="draft-list">
                 <thead>
-                    <tr class="group-header">
-                      <th>No.</th>
-                      <th>Gas Slip No.</th>
-                      <th>Date Requested</th>
-                      <th>Requested By</th>
-                      <th>Purpose</th>
-                      <th>Route</th>
+                    <tr>
+                        <th>No.</th>
+                        <th>Gas Slip No.</th>
+                        <th>Date Requested</th>
+                        <th>Requested By</th>
+                        <th>Purpose</th>
+                        <th>Route</th>
                     </tr>
                 </thead>
                 <tbody>
-                  <?php $no = 1; ?>
-                  <?php while ($row = $result->fetch_assoc()): ?>
-
-                      <tr class="gas-slip-row<?= advanceWithdrawalRowClass($row['transaction_type']) ?>"
-                          data-id="<?= htmlspecialchars($row['gs_id']); ?>"
-                          tabindex="0">
-
-                      <td><?= $no++; ?></td>
-
-                      <td>
-                        <strong><?= htmlspecialchars($row['gas_slip_id']); ?></strong>
-                        <?php
-                          switch ($row['status']) {
-                            case 'pending':
-                              echo '<span class="badge bg-info ms-1" title="Pending">P</span>';
-                              break;
-                            case 'recommended':
-                              echo '<span class="badge bg-warning ms-1" title="Recommended">R</span>';
-                              break;
-                            case 'draft':
-                              echo '<span class="badge bg-secondary ms-1" title="Draft">D</span>';
-                              break;
-                            default:
-                              echo '<span class="badge bg-light text-dark ms-1" title="Unknown">?</span>';
-                          }
-                        ?>
-                        <?= advanceWithdrawalTag($row['transaction_type']) ?>
-                      </td>
-
-
-                      <td>
-                        <?= date('Y-m-d', strtotime($row['date_issued'])); ?>
-                      </td>
-
-                      <td>
-                        <?= htmlspecialchars(formatRequestedBy($row['requested_by'])); ?>
-                      </td>
-
-                      <td class="text-truncate" style="max-width: 240px;">
-                        <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')); ?>
-                      </td>
-
-                      <td>
-                        <?= htmlspecialchars(formatRoute($row['route_path'])) ?>
-                      </td>
-                      
+                <?php $no = 1; ?>
+                <?php while ($row = $result->fetch_assoc()): ?>
+                    <?php $issued = strtotime($row['date_issued']); ?>
+                    <tr class="gas-slip-row<?= advanceWithdrawalRowClass($row['transaction_type']) ?>"
+                        data-id="<?= htmlspecialchars($row['gs_id']) ?>" tabindex="0">
+                        <td>
+                            <span class="d-none d-lg-inline"><?= $no ?></span>
+                            <button type="button" class="draft-toggle d-lg-none" aria-expanded="false"
+                                    aria-controls="route-<?= $no ?>" aria-label="Details for gas slip <?= htmlspecialchars($row['gas_slip_id']) ?>">
+                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                        <td>
+                            <strong><?= htmlspecialchars($row['gas_slip_id']) ?></strong>
+                            <button type="button" class="draft-tag badge bg-secondary no-modal ms-1" aria-label="Draft">D</button>
+                            <?= advanceWithdrawalTag($row['transaction_type']) ?>
+                        </td>
+                        <td>
+                            <span class="d-none d-lg-inline"><?= date('Y-m-d', $issued) ?></span>
+                            <span class="d-lg-none"><i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                                <span class="visually-hidden">Date Requested</span> <?= date('m/d/y', $issued) ?></span>
+                        </td>
+                        <td><span class="draft-label">Requested By</span><?= htmlspecialchars(formatRequestedBy($row['requested_by'])) ?></td>
+                        <td><span class="draft-label">Purpose</span><?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')) ?></td>
+                        <td id="route-<?= $no++ ?>">
+                            <span class="draft-label">Route</span><?= htmlspecialchars(formatRoute($row['route_path'])) ?>
+                            <button type="button" class="draft-open d-lg-none"><i class="fa-solid fa-file-pen" aria-hidden="true"></i> View draft</button>
+                        </td>
                     </tr>
-                  <?php endwhile; ?>
+                <?php endwhile; ?>
                 </tbody>
-
             </table>
-            <?php else: ?>
-                <?= gasSlipEmptyState($totalRecords ? 'page' : 'draft') ?>
-            <?php endif; ?>
-            <?php if ($totalRecords > 0) include 'includes/pagination.php'; ?>
-
-        </div>
-
+        <?php else: ?>
+            <?= gasSlipEmptyState($totalRecords ? 'page' : 'draft') ?>
+        <?php endif; ?>
+        <?php if ($totalRecords > 0): ?>
+            <footer>
+                <?php if ($totalRecords == 1): ?>
+                    <small class="text-muted">Showing page <?= $page ?> of <?= $totalPages ?> (1 record)</small>
+                <?php else: ?>
+                    <?php include 'includes/pagination.php'; ?>
+                <?php endif; ?>
+            </footer>
+        <?php endif; ?>
     </main>
 
 </div>
@@ -253,10 +236,26 @@ Swal.fire({
 </script>
 <?php unset($_SESSION['swal_success']); endif; ?>
 
-</body>
-</html>
-
 <script>
+// Keep desktop row activation. On cards only the explicit action opens the shared modal.
+const draftCards = window.matchMedia('(max-width: 991.98px)');
+const draftRows = document.querySelectorAll('.draft-list tbody tr');
+function syncDraftLayout() {
+  draftRows.forEach(row => {
+    row.classList.toggle('no-modal', draftCards.matches);
+    row.tabIndex = draftCards.matches ? -1 : 0;
+  });
+}
+syncDraftLayout();
+draftCards.addEventListener('change', syncDraftLayout);
+draftRows.forEach(row => {
+  const toggle = row.querySelector('.draft-toggle');
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(row.classList.toggle('expanded')));
+  });
+  row.querySelector('.draft-open').addEventListener('click', () => openGasSlipDetails(row.dataset.id));
+});
+
 // document.addEventListener('click', function (e) {
 //   const btn = e.target.closest('.btn-cancel-draft');
 //   if (!btn) return;
@@ -347,3 +346,5 @@ Swal.fire({
 // });
 
 </script>
+</body>
+</html>

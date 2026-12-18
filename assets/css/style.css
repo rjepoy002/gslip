@@ -3041,6 +3041,7 @@ body .slip-empty > p {
 }
 
 /* Shared Create, draft and Templates palette. */
+body.drafts-page,
 body.templates-page,
 body.gas-slip-create {
   --entry-heading: #eaf2ef;
@@ -3062,6 +3063,7 @@ body.gas-slip-create {
   background: var(--slip-page);
 }
 
+body.drafts-page.dark-mode,
 body.templates-page.dark-mode,
 body.gas-slip-create.dark-mode {
   --entry-heading: #2b4038;

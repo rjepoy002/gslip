@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
 }, {once: true});
 
 function initAdvanceWithdrawalTooltip() {
-  const selector = '.advance-withdrawal-tag, .validity-date-help';
+  const selector = '.advance-withdrawal-tag, .validity-date-help, .drafts-page .draft-tag';
   let trigger;
   let tooltip;
 

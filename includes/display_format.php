@@ -64,7 +64,7 @@ function gasSlipEmptyState(string $context): string
         'filtered' => ['No matching gas slips', 'Try a different search or adjust the date and print filters.'],
         'group' => ['No gas slips in this group', 'Switch groups or choose All Gas Slips to see other requests.'],
         'filtered-group' => ['No matches in this group', 'Adjust your filters or choose All Gas Slips.'],
-        'draft' => ['No draft gas slips', 'Gas slips you save as drafts will appear here.'],
+        'draft' => ['No draft gas slips', 'Withdrawn gas slips will appear here when available for editing and resubmission.'],
         'recent' => ['No recent gas slips', 'Your latest gas slip activity will appear here.'],
         'report' => ['No gas slips in this period', 'Choose a different date range to review other records.'],
         'monitoring' => ['No approved or printed gas slips', 'Try a different search or change the reporting period or filters.'],
