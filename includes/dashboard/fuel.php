@@ -63,7 +63,7 @@ if($isPrivateApprover || $isAdmin){
         WHERE 
             fi.name IN ('Diesel', 'Unleaded')
             AND gs.status IN ('approved', 'printed') AND $dashboardViewScope
-            AND YEAR(gs.date_issued) = YEAR(CURDATE())
+            AND YEAR(gs.date_issued) = ?
 
         GROUP BY MONTH(gs.date_issued)
         ORDER BY month_num;
@@ -103,7 +103,7 @@ if($isPrivateApprover || $isAdmin){
         WHERE 
             fi.name IN ('Diesel', 'Unleaded')
             AND gs.status IN ('approved', 'printed') AND $dashboardViewScope
-            AND YEAR(gs.date_issued) = YEAR(CURDATE())
+            AND YEAR(gs.date_issued) = ?
 
         GROUP BY MONTH(gs.date_issued)
         ORDER BY month_num;
@@ -113,8 +113,9 @@ if($isPrivateApprover || $isAdmin){
 $dieselMonthly   = array_fill(0, 12, 0);
 $unleadedMonthly = array_fill(0, 12, 0);
 
-$fuelResult = $conn->query($sqlFuel);
+$fuelResult = $conn->execute_query($sqlFuel, [$dashboardYear ?? (int)date('Y')]);
 
+$hasFuelMonths = $fuelResult && $fuelResult->num_rows > 0;
 if ($fuelResult) {
 
     while ($row = $fuelResult->fetch_assoc()) {

@@ -107,6 +107,54 @@ try {
         verifyAccess(true, 'Dashboard query executes with shared permissions: ' . $module);
     }
     verifyAccess(array_sum($dieselData)===2.0 && array_sum($topVehicleData)===2.0, 'Dashboard fuel/vehicle totals exclude inaccessible foreign records');
+    require_once __DIR__ . '/../includes/dashboard/years.php';
+    (static function ($conn) {
+        $session = $_SESSION;
+        $conn->begin_transaction();
+        $conn->query("UPDATE gas_slips SET vehicle_id=2, transaction_type='advance', date_issued='2020-02-29' WHERE id=108");
+        $conn->query("UPDATE fuel_requests SET quantity=12.75 WHERE gas_slip_id=108");
+        foreach ([21,10,30,91,90] as $actor) {
+            $_SESSION = ['user_id'=>$actor, 'session_token'=>'test', 'role'=>$actor===90?'admin':'user',
+                'department_id'=>1, 'area'=>$actor===21?2:1, 'is_recommender'=>$actor===10,
+                'is_approver'=>in_array($actor,[30,91]), 'is_private_approver'=>$actor===91];
+            $dashboardYear = 2020;
+            foreach (['counts','recent','approved','fuel','vehicles','routes','drivers','fuel_items'] as $module) {
+                include __DIR__ . '/../includes/dashboard/' . $module . '.php';
+            }
+            $expected = array_intersect(permissionIds($conn,$actor), [108,109,110]);
+            $actual = array_map('intval',array_column($recentResult->fetch_all(MYSQLI_ASSOC),'id'));
+            sort($actual);
+            verifyAccess($actual===array_values($expected), "Dashboard private and cooperative recent visibility for $actor");
+            $visible = in_array(108,$expected,true);
+            verifyAccess($monthlyData[1]===($visible?1:0) && array_sum($monthlyData)===$monthlyData[1]
+                && $dieselData[1]===($visible?12.75:0) && array_sum($dieselData)==$dieselData[1],
+                "Historical dashboard month and fuel precision for $actor");
+            verifyAccess($topDriverResult->num_rows===(int)$visible && $topFuelItemResult->num_rows===(int)$visible
+                && array_sum($topVehicleData)==count($expected)+($visible?11.75:0),
+                "Annual driver and fuel rankings and all-time vehicle scope for $actor");
+        }
+        $conn->query("UPDATE gas_slips SET date_issued='2022-05-02' WHERE id<>108");
+        $conn->query("UPDATE gas_slips SET date_issued='2024-04-01' WHERE id=110");
+        foreach ([21,10,30,91,90] as $actor) {
+            $ids = permissionIds($conn,$actor);
+            $expectedYears = [];
+            if (in_array(110,$ids,true)) $expectedYears[] = 2024;
+            if (array_diff($ids,[108,110])) $expectedYears[] = 2022;
+            if (in_array(108,$ids,true)) $expectedYears[] = 2020;
+            verifyAccess(dashboardAvailableYears($conn,$actor)===$expectedYears, "Distinct authorized years for $actor");
+        }
+        $years = dashboardAvailableYears($conn,21);
+        verifyAccess($years===[2022,2020] && dashboardSelectedYear($years,'2020')===2020, 'Select historical authorized year');
+        foreach ([null,'2024','2021','bad',['2020']] as $input) {
+            verifyAccess(dashboardSelectedYear($years,$input)===2022, 'Missing, unauthorized or invalid year falls back to newest');
+        }
+        verifyAccess(dashboardAvailableYears($conn,20)===[2022], 'Single visible year');
+        verifyAccess(dashboardAvailableYears($conn,999)===[] && dashboardSelectedYear([],'2020')===null, 'No visible years');
+        $conn->query("UPDATE gas_slips SET date_issued='2025-01-01' WHERE id=102");
+        verifyAccess(dashboardAvailableYears($conn,21)===[2025,2022,2020], 'New visible issuance year appears on next lookup');
+        $conn->rollback();
+        $_SESSION = $session;
+    })($conn);
     $conn->query("INSERT INTO notifications (id,user_id,gas_slip_id,type,title,message) VALUES (1,10,102,'new_pending','Test','Test'),(2,31,104,'new_pending','Other','Other')");
 
     // Exercise the real detail endpoint in an isolated HTTP sandbox, including

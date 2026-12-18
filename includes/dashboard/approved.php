@@ -32,7 +32,7 @@ $graphStatusScope = ($isAdmin || $isApprover)
 
 
 
-// ===== Monthly Approved Gas Slips (Current Year) =====
+// ===== Monthly Approved Gas Slips (Selected Year) =====
 $monthly = array_fill(1, 12, 0);
     if(!$isRecommender && !$isApprover && !$isAdmin){
         $sql = "
@@ -43,7 +43,7 @@ $monthly = array_fill(1, 12, 0);
             WHERE 
                 user_id = $userId
                 AND status IN ('approved', 'printed')
-                AND YEAR(date_issued) = YEAR(CURDATE())
+                AND YEAR(date_issued) = ?
             GROUP BY MONTH(date_issued)
             ORDER BY month_num;
         ";
@@ -58,7 +58,7 @@ $monthly = array_fill(1, 12, 0);
             LEFT JOIN users u ON u.id = gs.user_id
             WHERE  
                 $graphStatusScope AND $dashboardViewScope
-                AND YEAR(gs.date_issued) = YEAR(CURDATE())
+                AND YEAR(gs.date_issued) = ?
             GROUP BY MONTH(gs.date_issued)
             ORDER BY month_num;
             ";
@@ -72,7 +72,7 @@ $monthly = array_fill(1, 12, 0);
                 WHERE 
                     $dashboardViewScope
                     AND $graphStatusScope
-                    AND YEAR(gs.date_issued) = YEAR(CURDATE())
+                    AND YEAR(gs.date_issued) = ?
                 GROUP BY MONTH(gs.date_issued)
                 ORDER BY month_num;
             ";
@@ -91,7 +91,7 @@ $monthly = array_fill(1, 12, 0);
                 LEFT JOIN users u ON u.id = gs.user_id
                 WHERE  
                     $graphStatusScope AND $dashboardViewScope
-                    AND YEAR(gs.date_issued) = YEAR(CURDATE())
+                    AND YEAR(gs.date_issued) = ?
                 GROUP BY MONTH(gs.date_issued)
                 ORDER BY month_num;
             ";
@@ -105,7 +105,7 @@ $monthly = array_fill(1, 12, 0);
                 WHERE 
                     u.department_id = $department
                     AND $graphStatusScope AND $dashboardViewScope
-                    AND YEAR(gs.date_issued) = YEAR(CURDATE())
+                    AND YEAR(gs.date_issued) = ?
                 GROUP BY MONTH(gs.date_issued)
                 ORDER BY month_num;
             ";
@@ -113,8 +113,9 @@ $monthly = array_fill(1, 12, 0);
 
     } 
 
-$result = $conn->query($sql);
+$result = $conn->execute_query($sql, [$dashboardYear ?? (int)date('Y')]);
 
+$hasApprovedMonths = $result && $result->num_rows > 0;
 if ($result) {
     while ($row = $result->fetch_assoc()) {
         $monthly[(int)$row['month_num']] = (int)$row['total'];

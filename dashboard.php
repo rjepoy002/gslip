@@ -1,16 +1,6 @@
 <?php
 session_start();
 require_once 'includes/config.php';
-require_once 'includes/dashboard/counts.php';
-require_once 'includes/dashboard/recent.php';
-require_once 'includes/dashboard/approved.php';
-require_once 'includes/dashboard/fuel.php';
-require_once 'includes/dashboard/vehicles.php';
-require_once 'includes/dashboard/routes.php';
-require_once 'includes/dashboard/user.php';
-require_once 'includes/dashboard/fuel_items.php';
-require_once 'includes/dashboard/drivers.php';
-
 $conn = getDBConnection();
 // 🔐 AUTH GUARD
 if (
@@ -34,6 +24,41 @@ $isRecommender  = !empty($_SESSION['is_recommender']);
 $isApprover     = !empty($_SESSION['is_approver']);
 $isPrivateApprover     = !empty($_SESSION['is_private_approver']);
 
+
+require_once __DIR__ . '/includes/dashboard/years.php';
+$dashboardErrors = [];
+try {
+    $dashboardYears = dashboardAvailableYears($conn, (int)$userId);
+} catch (mysqli_sql_exception $exception) {
+    $dashboardYears = [];
+    $dashboardErrors = array_fill_keys(['approved', 'fuel', 'fuel_items', 'drivers'], true);
+    error_log("Dashboard year lookup failed (" . $exception->getCode() . ")");
+}
+$dashboardYear = dashboardSelectedYear($dashboardYears, $_GET['year'] ?? null);
+$modules = ['counts', 'recent', 'user'];
+if ($dashboardYear !== null) {
+    $modules[] = 'approved';
+    if ($isApprover || $isAdmin) $modules[] = 'fuel';
+}
+if ($isAdmin || $isApprover || $isRecommender) {
+    array_push($modules, 'vehicles', 'routes');
+    if ($dashboardYear !== null) array_push($modules, 'fuel_items', 'drivers');
+}
+foreach ($modules as $module) {
+    try {
+        require __DIR__ . "/includes/dashboard/$module.php";
+        // Support installations where mysqli returns false instead of throwing.
+        $loaded = match ($module) {
+            'approved' => $result, 'fuel' => $fuelResult, 'vehicles' => $topVehicleResult,
+            'drivers' => $topDriverResult, 'routes' => $topRouteResult, 'fuel_items' => $topFuelItemResult,
+            'recent' => $recentResult, default => true,
+        };
+        if ($loaded === false) $dashboardErrors[$module] = true;
+    } catch (mysqli_sql_exception $exception) {
+        $dashboardErrors[$module] = true;
+        error_log("Dashboard $module query failed (" . $exception->getCode() . ")");
+    }
+}
 
 /* =========================================================
    SECONDARY RECOMMENDER DELEGATION NOTICE
@@ -200,8 +225,10 @@ if ($isRecommender) {
 
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/assets/css/dashboard.css') ?>">
   <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dashboard</title>
 
@@ -221,17 +248,29 @@ if ($isRecommender) {
 
 <?php include 'includes/sidebar.php'; ?>
 
-<div class="app-content">
+<div class="app-content dashboard-content">
 
-    <main class="main-content">
-        <div class="panel-container">
-            <!-- Page Header -->
-            <div class="page-header mb-4">
-            <h1 class="mb-1">Dashboard</h1>
-            <p class="page-subtitle mb-1">
-                Summary of gas slip activities, request statuses, and recent transactions.
-            </p>
-            </div>
+    <main class="main-content dash" id="dashboard">
+            <header class="dash-header">
+                <div><h1>Dashboard</h1><p>Gas slip activity and fuel usage</p></div>
+                <?php if (count($dashboardYears) > 1): ?>
+                <form method="get">
+                    <label for="dash-year" class="visually-hidden">Analytics year</label>
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <select id="dash-year" name="year">
+                        <?php foreach ($dashboardYears as $y): ?>
+                            <option <?= $y === $dashboardYear ? 'selected' : '' ?>><?= $y ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <noscript><button type="submit">Apply</button></noscript>
+                </form>
+                <?php elseif ($dashboardYear !== null): ?>
+                <div class="dash-year-label">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i>
+                    <span class="visually-hidden">Analytics year</span> <?= $dashboardYear ?>
+                </div>
+                <?php endif; ?>
+            </header>
 
             <?php if ($secondaryDelegation): ?>
 
@@ -363,7 +402,6 @@ if ($isRecommender) {
             <?php include 'includes/dashboard/charts.php'; ?>
 
 
-        </div>
     </main>
 
 </div>
@@ -394,23 +432,16 @@ Swal.fire({
 <?php unset($_SESSION['swal_success']); endif; ?>
 
 <script>
-window.dashboardData = {
-    monthlyData: <?= json_encode($monthlyData ?? []) ?>,
-
-    dieselData: <?= json_encode($dieselData ?? []) ?>,
-    unleadedData: <?= json_encode($unleadedData ?? []) ?>,
-
-    topVehicleLabels: <?= json_encode($topVehicleLabels ?? []) ?>,
-    topVehicleData: <?= json_encode($topVehicleData ?? []) ?>,
-
-    deptLabels: <?= json_encode($deptLabels ?? []) ?>,
-    deptTotals: <?= json_encode($deptTotals ?? []) ?>,
-
-    canViewDepartmentChart: <?= ($isPrivateApprover || $isAdmin) ? 'true' : 'false' ?>
-};
+window.dashboardData = <?= json_encode([
+    'monthlyData' => $monthlyData ?? [],
+    'dieselData' => $dieselData ?? [],
+    'unleadedData' => $unleadedData ?? [],
+    'deptLabels' => $showDepartments ? ($deptLabels ?? []) : [],
+    'deptTotals' => $showDepartments ? ($deptTotals ?? []) : [],
+], JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 </script>
 
-<script src="assets/js/dashboard.js"></script>
+<script src="assets/js/dashboard.js?v=<?= filemtime(__DIR__ . '/assets/js/dashboard.js') ?>"></script>
 <script src="assets/js/notifications.js"></script>
 
 <?php

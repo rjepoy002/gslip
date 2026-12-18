@@ -45,7 +45,7 @@ if ($isPrivateApprover || $isAdmin) {
 
         WHERE
             gs.status IN ('approved','printed') AND $dashboardViewScope
-            AND YEAR(gs.date_issued) = YEAR(CURDATE())
+            AND YEAR(gs.date_issued) = ?
 
         GROUP BY gs.requested_by
 
@@ -73,7 +73,7 @@ if ($isPrivateApprover || $isAdmin) {
         WHERE
             -- u.department_id = $department
             gs.status IN ('approved','printed') AND $dashboardViewScope
-            AND YEAR(gs.date_issued) = YEAR(CURDATE())
+            AND YEAR(gs.date_issued) = ?
 
         GROUP BY gs.requested_by
 
@@ -83,4 +83,4 @@ if ($isPrivateApprover || $isAdmin) {
     ";
 }
 
-$topDriverResult = $conn->query($sqlTopDrivers);
+$topDriverResult = $conn->execute_query($sqlTopDrivers, [$dashboardYear ?? (int)date('Y')]);

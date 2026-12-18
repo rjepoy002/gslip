@@ -48,7 +48,7 @@ if ($isPrivateApprover || $isAdmin) {
 
         WHERE
             gs.status IN ('approved','printed') AND $dashboardViewScope
-            AND YEAR(gs.date_issued) = YEAR(CURDATE())
+            AND YEAR(gs.date_issued) = ?
 
         GROUP BY fi.id, fi.name
 
@@ -80,7 +80,7 @@ if ($isPrivateApprover || $isAdmin) {
         WHERE
             -- u.department_id = $department
             gs.status IN ('approved','printed') AND $dashboardViewScope
-            AND YEAR(gs.date_issued) = YEAR(CURDATE())
+            AND YEAR(gs.date_issued) = ?
 
         GROUP BY fi.id, fi.name
 
@@ -90,4 +90,4 @@ if ($isPrivateApprover || $isAdmin) {
     ";
 }
 
-$topFuelItemResult = $conn->query($sqlTopFuelItems);
+$topFuelItemResult = $conn->execute_query($sqlTopFuelItems, [$dashboardYear ?? (int)date('Y')]);
