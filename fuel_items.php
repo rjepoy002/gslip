@@ -160,7 +160,7 @@ $result = $stmt->get_result();
     <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Dashboard | e-GSlip</title>
+    <title>Fuel Items Management | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -168,7 +168,11 @@ $result = $stmt->get_result();
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
+    <link rel="stylesheet" href="assets/css/account-approvals.css?v=<?= filemtime(__DIR__ . '/assets/css/account-approvals.css') ?>">
+    <link rel="stylesheet" href="assets/css/fuel-items.css?v=<?= filemtime(__DIR__ . '/assets/css/fuel-items.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
 
@@ -176,7 +180,7 @@ $result = $stmt->get_result();
 
 </head>
 
-<body>
+<body class="account-approvals fuel-items-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
@@ -186,36 +190,26 @@ $result = $stmt->get_result();
 <div class="app-content">
 
     <!-- Main Page Content -->
-    <main class="main-content">
+    <main class="main-content" id="account-list">
 
         <div class="panel-container">
 
-            <!-- Page Header -->
-            <div class="page-header mb-4">
-
-                <h1 class="mb-1">
-                    Fuel Items Management
-                </h1>
-
-                <p class="page-subtitle mb-1">
-                    Manage fuel items with defined types, units, and status to ensure accurate and consistent fuel requests.
-                </p>
-
+            <div class="page-header bulk-page-header">
+                <i class="fas fa-gas-pump" aria-hidden="true"></i>
+                <div class="bulk-page-heading">
+                    <h1 class="mb-1">Fuel Items Management</h1>
+                    <p class="page-subtitle mb-0">Manage fuel items, units and availability for fuel requests.</p>
+                </div>
             </div>
 
-
-            <!-- Add Fuel Item Button -->
-            <button
-                class="btn btn-primary btn-sm"
-                data-bs-toggle="modal"
-                data-bs-target="#addFuelItemsModal"
-                onclick="resetFuelItemsForm()"
-            >
-                + Add Fuel Items
+            <div class="bulk-table-scroll">
+            <button type="button" id="fuel-add" class="btn btn-primary btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#addFuelItemsModal"
+                    onclick="resetFuelItemsForm()">
+                <i class="fas fa-plus me-1" aria-hidden="true"></i> Add Fuel Item
             </button>
+            <select id="fuel-sort" class="form-select form-select-sm d-lg-none" aria-label="Sort fuel items"></select>
 
-
-            <!-- Fuel Items Table -->
             <table
                 class="styled-table excel-table"
                 id="FuelItemsTable"
@@ -249,12 +243,12 @@ $result = $stmt->get_result();
                     <?php while ($row = $result->fetch_assoc()): ?>
 
                         <tr
-                            class="FuelItems-row"
+                            class="FuelItems-row approval-row"
                             data-id="<?= $row['id'] ?>"
                             data-name="<?= htmlspecialchars($row['name']) ?>"
                             data-unit="<?= htmlspecialchars($row['unit']) ?>"
                             data-status="<?= htmlspecialchars($row['status']) ?>"
-                            data-remarks="<?= htmlspecialchars($row['remarks']) ?>"
+                            data-remarks="<?= htmlspecialchars($row['remarks'] ?? '') ?>"
                         >
 
                             <td>
@@ -262,18 +256,18 @@ $result = $stmt->get_result();
                             </td>
 
                             <td>
-                                <?= htmlspecialchars($row['name']) ?>
+                                <button type="button" class="account-name"><?= htmlspecialchars($row['name']) ?></button>
                             </td>
 
-                            <td>
+                            <td data-label="Unit">
                                 <?= htmlspecialchars($row['unit']) ?>
                             </td>
 
-                            <td>
-                                <?= htmlspecialchars($row['status']) ?>
+                            <td class="fuel-status">
+                                <span class="badge rounded-pill <?= $row['status'] === 'active' ? 'fuel-active' : '' ?>"><?= htmlspecialchars($row['status']) ?></span>
                             </td>
 
-                            <td>
+                            <td data-label="Remarks">
                                 <?= $row['remarks'] !== null
                                     ? htmlspecialchars($row['remarks'])
                                     : '' ?>
@@ -283,24 +277,12 @@ $result = $stmt->get_result();
 
                     <?php endwhile; ?>
 
-                <?php else: ?>
-
-                    <tr>
-
-                        <td
-                            colspan="5"
-                            class="text-center text-muted py-4"
-                        >
-                            No fuel items found
-                        </td>
-
-                    </tr>
-
                 <?php endif; ?>
 
                 </tbody>
 
             </table>
+            </div>
 
         </div>
 
@@ -367,6 +349,7 @@ $(function () {
 
     const table = $('#FuelItemsTable').DataTable({
 
+        autoWidth: false,
         paging: true,
 
         searching: true,
@@ -390,7 +373,8 @@ $(function () {
 
             search: '',
 
-            searchPlaceholder: 'Search...',
+            searchPlaceholder: 'Search',
+            emptyTable: 'No fuel items found',
 
             infoCallback: function (
                 settings,
@@ -424,12 +408,34 @@ $(function () {
         },
 
         dom:
-            '<"d-flex justify-content-between align-items-center mb-2"fl>' +
+            '<"fuel-tools"fl>' +
             'rt' +
-            '<"d-flex justify-content-between align-items-center mt-3"ip>'
+            '<"fuel-footer"ip>'
 
     });
 
+
+    // Keep DataTables as the sole source of search, ordering and paging state.
+    const toolbar = $(table.table().container()).find('.fuel-tools');
+    toolbar.find('input[type="search"]').attr('aria-label', 'Search fuel items')
+        .before('<i class="fas fa-search" aria-hidden="true"></i>');
+    toolbar.find('.dataTables_filter').after($('#fuel-add'));
+    const sort = $('#fuel-sort').appendTo(toolbar);
+    table.columns().every(function () {
+        const label = this.header().textContent.trim();
+        for (const direction of ['asc', 'desc']) {
+            sort.append(new Option(label + (direction === 'asc' ? ' \u2191' : ' \u2193'), this.index() + ':' + direction));
+        }
+    });
+    function syncSort() {
+        sort.val(table.order()[0].slice(0, 2).join(':'));
+    }
+    syncSort();
+    table.on('order.dt', syncSort);
+    sort.on('change', function () {
+        const [column, direction] = this.value.split(':');
+        table.order([Number(column), direction]).draw();
+    });
 
     /* =========================================
        ROW CLICK → EDIT MODE
@@ -468,7 +474,7 @@ $(function () {
 
 
         $('#formTitle').text(
-            'Edit Fuel Items'
+            'Edit Fuel Item'
         );
 
 
@@ -608,7 +614,7 @@ function resetFuelItemsForm() {
 
 
     $('#formTitle').text(
-        'Add New Fuel Items'
+        'Add Fuel Item'
     );
 
 
