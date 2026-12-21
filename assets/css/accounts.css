@@ -1,0 +1,40 @@
+/* The shared account list supplies the panel, table and mobile card styles. */
+.accounts-page #account-list .account-row:not(.clickable-row) { cursor: default; }
+.accounts-page #account-list .role-admin {
+  animation: none;
+  color: var(--slip-accent);
+  text-underline-offset: .16em;
+}
+.accounts-page #account-list .role-approver { color: var(--slip-dark-green); }
+.accounts-page.dark-mode #account-list .role-approver { color: var(--bs-teal); }
+.accounts-page.dark-mode #account-list :is(.role-private-approver,.role-recommender,.fa-user-shield) {
+  color: color-mix(in srgb, var(--bs-primary), white 52%) !important;
+}
+.accounts-page.dark-mode #account-list .account-status .bg-danger-subtle {
+  color: var(--slip-error) !important;
+  background: color-mix(in srgb, var(--slip-error) 12%, var(--slip-card-bg)) !important;
+}
+.accounts-page #account-list .account-status { text-align: center; }
+.accounts-page #account-list .account-status .badge { font-size: .6875rem; padding: .4em .65em; }
+.accounts-page #account-list .account-status .bg-success-subtle {
+  background: var(--slip-accent-soft) !important;
+  color: var(--slip-accent) !important;
+}
+
+@media (min-width: 992px) {
+  .accounts-page #account-list th:first-child { width: 3.25rem; }
+  .accounts-page #account-list th:nth-child(2) { width: 21%; }
+  .accounts-page #account-list th:nth-child(6) { width: 6rem; text-align: center; }
+  .accounts-page #account-list th:last-child { width: 18%; }
+  .accounts-page #account-list .account-row td { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 991.98px) {
+  .accounts-page #account-list .account-row { grid-template-columns: auto minmax(0,1fr) auto; }
+  .accounts-page #account-list .account-status { grid-area: 1 / 3; }
+  .accounts-page #account-list td[data-label] { grid-template-columns: 35% minmax(0,1fr); }
+  .accounts-page #account-list td[data-label="Username"] {
+    border-top: 1px solid var(--slip-border);
+    padding-top: .5rem;
+  }
+  .accounts-page #account-list td[colspan] { display: block; }
+}

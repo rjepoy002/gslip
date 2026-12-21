@@ -119,7 +119,7 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>Accounts | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -127,32 +127,35 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
+    <link rel="stylesheet" href="assets/css/account-approvals.css?v=<?= filemtime(__DIR__ . '/assets/css/account-approvals.css') ?>">
+    <link rel="stylesheet" href="assets/css/accounts.css?v=<?= filemtime(__DIR__ . '/assets/css/accounts.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
 
-<body>
+<body class="account-approvals accounts-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
 <div class="app-content">
 
     <!-- Main Page Content -->
-    <main class="main-content">
-        <!-- Temporary Empty State -->
+    <main class="main-content" id="account-list">
         <div class="panel-container">
-            <!-- Page Header -->
-            <div class="page-header mb-4">
-              <h1 class="mb-1">Accounts</h1>
-              <p class="page-subtitle mb-1">
-                  View registered user accounts, designation details, account status, and recent login activity within the e-GSlip system.
-              </p>
+            <div class="page-header bulk-page-header">
+                <i class="fas fa-users" aria-hidden="true"></i>
+                <div class="bulk-page-heading">
+                    <h1 class="mb-1">Accounts</h1>
+                    <p class="page-subtitle mb-0">View registered users, designations, account status and last login.</p>
+                </div>
             </div>
 
-           <!-- Accounts Table -->
-          <table class="styled-table excel-table">
+            <div class="bulk-table-scroll">
+            <table class="styled-table excel-table">
                 <thead>
                     <tr class="group-header">
                         <th>No.</th>
@@ -195,13 +198,14 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                     }
 
                     ?>
-                    <tr class="account-row <?= ($role === 'admin') ? 'clickable-row' : '' ?>" data-id="<?= $row['id']; ?>">
+                    <tr class="account-row approval-row <?= ($role === 'admin') ? 'clickable-row' : '' ?>" data-id="<?= $row['id']; ?>">
 
                         <td>
                             <?= $no++; ?>
                         </td>
 
                         <td>
+                            <?php if ($role === 'admin'): ?><button type="button" class="account-name"><?php endif; ?>
                             <strong class="<?= $nameClass ?>">
 
                                 <?= strtoupper(htmlspecialchars($row['fullname'])); ?>
@@ -217,17 +221,18 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                                 <?php endif; ?>
 
                             </strong>
+                            <?php if ($role === 'admin'): ?></button><?php endif; ?>
                         </td>
 
-                        <td>
+                        <td data-label="Username">
                             <?= htmlspecialchars($row['username']); ?>
                         </td>
 
-                        <td>
+                        <td data-label="Designation">
                             <?= htmlspecialchars($row['designation'] ?? '-'); ?>
                         </td>
 
-                        <td>
+                        <td data-label="Area">
                             <?= htmlspecialchars($row['area'] ?? '-'); ?>
                         </td>
 <!-- 
@@ -239,15 +244,15 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                             <?= strtoupper(htmlspecialchars($row['approval_scope'] ?? '-')); ?>
                         </td> -->
 
-                        <td>
+                        <td class="account-status">
                             <?php if ($row['status'] === 'active'): ?>
-                                <span class="badge bg-success">ACTIVE</span>
+                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">ACTIVE</span>
                             <?php else: ?>
-                                <span class="badge bg-danger">INACTIVE</span>
+                                <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis">INACTIVE</span>
                             <?php endif; ?>
                         </td>
 
-                        <td class="text-truncate" style="max-width: 180px;">
+                        <td data-label="Last Login">
                             <?= !empty($row['last_login'])
                                 ? date('M d, Y · h:i A', strtotime($row['last_login']))
                                 : '-'; ?>
@@ -260,7 +265,7 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                 <?php else: ?>
 
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">
+                        <td colspan="7" class="text-center text-muted py-4">
                             No user accounts found
                         </td>
                     </tr>
@@ -268,6 +273,7 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                 <?php endif; ?>
                 </tbody>
             </table>
+            </div>
 
         </div>
 
