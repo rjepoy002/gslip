@@ -130,133 +130,72 @@ try {
                 <div><h1>Dashboard</h1><p>Gas slip activity and fuel allocation</p></div>
             </header>
 
-            <?php if (isset($dashboardErrors['notices'])): ?>
-                <p role="alert">Some assignment notices could not be loaded.</p>
-            <?php endif; ?>
-            <?php if ($secondaryDelegation): ?>
-
-            <div class="secondary-recommender-notice mb-4">
-
-                <div class="secondary-notice-icon">
-                    <i class="fa-solid fa-user-check"></i>
+            <?php
+            $assignmentCount = count(array_filter([$secondaryDelegation, $secondaryApprover, $recommenderOnlyApproval]));
+            $assignmentError = isset($dashboardErrors['notices']);
+            ?>
+            <?php if ($assignmentCount || $assignmentError): ?>
+            <div class="dash-assignments">
+                <?php if ($assignmentError): ?>
+                <div class="assignment-row assignment-warning" role="alert">
+                    <i class="assignment-icon fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    <div>
+                        <h2>Assignment information incomplete</h2>
+                        <p>Some assignments could not be loaded. Refresh the dashboard to try again.</p>
+                    </div>
                 </div>
+                <?php endif; ?>
 
-                <div class="secondary-notice-content">
+                <?php if ($assignmentCount): ?>
+                <section class="assignment-panel" aria-label="Approval &amp; Assignments">
+                    <?php if ($assignmentCount > 1): ?>
+                    <h2><i class="fa-solid fa-circle-info" aria-hidden="true"></i> Approval &amp; Assignments</h2>
+                    <?php endif; ?>
 
-                    <div class="secondary-notice-title">
-                        Secondary Recommender Assignment
-                    </div>
-
-                    <div class="secondary-notice-text">
-                        You have been designated as a Secondary Recommender by
-                        <strong>
-                            <?= htmlspecialchars(strtoupper($secondaryDelegation['primary_name'])) ?>
-                        </strong>.
-                    </div>
-
-                    <div class="secondary-notice-period">
-                        <span>
-                            <i class="fa-regular fa-calendar"></i>
-                            Delegation Period:
-                        </span>
-
-                        <strong>
-                            <?= date('F j, Y', strtotime($secondaryDelegation['start_date'])) ?>
-                            –
-                            <?= date('F j, Y', strtotime($secondaryDelegation['end_date'])) ?>
-                        </strong>
-                    </div>
-
-                    <div class="secondary-notice-note">
-                        You may recommend gas slips within your assigned department and area
-                        during this period.
-                    </div>
-
-                </div>
-
-            </div>
-
-            <?php endif; ?>
-
-            <?php if ($secondaryApprover): ?>
-
-            <div class="secondary-recommender-notice mb-4">
-
-                <div class="secondary-notice-icon">
-                    <i class="fa-solid fa-user-shield"></i>
-                </div>
-
-                <div class="secondary-notice-content">
-
-                    <div class="secondary-notice-title">
-                        
-                        <span class="secondary-notice-status">Secondary Approver Assignment</span>
-                    </div>
-
-                    <div class="secondary-notice-text">
-                        You have been designated as a Secondary Approver for
-                        <strong>
-                            <?= htmlspecialchars($secondaryApprover['department_name']) ?>
-                        </strong>.
-                    </div>
-
-                    <div class="secondary-notice-period">
-                        <span>
-                            <i class="fa-solid fa-user-check"></i>
-                            Primary Approver:
-                        </span>
-
-                        <strong>
-                            <?= htmlspecialchars(strtoupper($secondaryApprover['primary_name'])) ?>
-                        </strong>
-                    </div>
-
-                    <?php if (!empty($secondaryApprover['primary_designation'])): ?>
-                    <div class="secondary-notice-note">
-                        <?= htmlspecialchars($secondaryApprover['primary_designation']) ?>
+                    <?php if ($secondaryDelegation): ?>
+                    <div class="assignment-row">
+                        <i class="assignment-icon fa-solid fa-user-check" aria-hidden="true"></i>
+                        <div>
+                            <strong class="assignment-title">Secondary Recommender</strong>
+                            <div class="assignment-meta">
+                                <span>Delegated by: <b><?= htmlspecialchars(strtoupper($secondaryDelegation['primary_name'])) ?></b></span>
+                                <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> Delegation period:
+                                    <b><?= date('F j, Y', strtotime($secondaryDelegation['start_date'])) ?> –
+                                    <?= date('F j, Y', strtotime($secondaryDelegation['end_date'])) ?></b></span>
+                            </div>
+                            <p>Recommend eligible gas slips within your assigned department and area during this period.</p>
+                        </div>
                     </div>
                     <?php endif; ?>
 
-                    <div class="secondary-notice-note">
-                        You may approve gas slips as an alternate approver when
-                        the primary approver is unavailable.
+                    <?php if ($secondaryApprover): ?>
+                    <div class="assignment-row">
+                        <i class="assignment-icon fa-solid fa-user-shield" aria-hidden="true"></i>
+                        <div>
+                            <strong class="assignment-title">Secondary Approver</strong>
+                            <div class="assignment-meta">
+                                <span>Alternate approver for <b><?= htmlspecialchars($secondaryApprover['department_name']) ?></b>.</span>
+                                <span>Primary approver: <b><?= htmlspecialchars(strtoupper($secondaryApprover['primary_name'])) ?></b><?php if (!empty($secondaryApprover['primary_designation'])): ?>
+                                    · <?= htmlspecialchars($secondaryApprover['primary_designation']) ?><?php endif; ?></span>
+                            </div>
+                            <p>Approve eligible gas slips when the primary approver is unavailable.</p>
+                        </div>
                     </div>
+                    <?php endif; ?>
 
-                </div>
-
+                    <?php if ($recommenderOnlyApproval): ?>
+                    <div class="assignment-row">
+                        <i class="assignment-icon bi bi-shield-check" aria-hidden="true"></i>
+                        <div>
+                            <strong class="assignment-title">Final Approval by Recommender</strong>
+                            <p><b>Your recommendation is final</b> for eligible non-private gas slips in areas where this setting is enabled.</p>
+                            <p class="assignment-meta">Review carefully before submitting. Private vehicle slips still require separate approval.</p>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </section>
+                <?php endif; ?>
             </div>
-
-            <?php endif; ?>
-
-            <?php if ($recommenderOnlyApproval): ?>
-
-            <div class="secondary-recommender-notice mb-4">
-
-                <div class="secondary-notice-icon">
-                    <i class="fa-solid fa-user-check"></i>
-                </div>
-
-                <div class="secondary-notice-content">
-
-                    <div class="secondary-notice-title">
-                        Recommender Only Approval
-                    </div>
-
-                    <div class="secondary-notice-text">
-                        You are authorized to provide
-                        <strong>FINAL APPROVAL</strong>
-                        for gas slips in your assigned area.
-                    </div>
-
-                    <div class="secondary-notice-note">
-                        The Approver step will be skipped. Please review the gas slip
-                        carefully before providing your final approval.
-                    </div>
-
-                </div>
-
-            </div>
-
             <?php endif; ?>
 
             <?php include 'includes/dashboard/cards.php'; ?>
