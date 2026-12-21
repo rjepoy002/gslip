@@ -233,7 +233,7 @@ $result = $stmt->get_result();
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>Vehicles Management | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -241,14 +241,19 @@ $result = $stmt->get_result();
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
+    <link rel="stylesheet" href="assets/css/account-approvals.css?v=<?= filemtime(__DIR__ . '/assets/css/account-approvals.css') ?>">
+    <link rel="stylesheet" href="assets/css/fuel-items.css?v=<?= filemtime(__DIR__ . '/assets/css/fuel-items.css') ?>">
+    <link rel="stylesheet" href="assets/css/vehicles.css?v=<?= filemtime(__DIR__ . '/assets/css/vehicles.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
     
 </head>
 
-<body>
+<body class="account-approvals management-page vehicles-page">
 
 <?php include 'includes/sidebar.php'; ?>
 <?php include 'includes/km_modal.php'; ?>
@@ -257,25 +262,23 @@ $result = $stmt->get_result();
 <div class="app-content">
 
     <!-- Main Page Content -->
-    <main class="main-content">
-        <!-- Temporary Empty State -->
+    <main class="main-content" id="account-list">
         <div class="panel-container">
-            <!-- Page Header -->
-            <div class="page-header mb-4">
-              <h1 class="mb-1">Vehicles Management</h1>
-              <p class="page-subtitle mb-1">
-                  View and maintain all active and inactive vehicles available for gas slip transactions.
-              </p>
+            <div class="page-header bulk-page-header">
+              <i class="fas fa-car" aria-hidden="true"></i>
+              <div class="bulk-page-heading">
+                <h1 class="mb-1">Vehicles Management</h1>
+                <p class="page-subtitle mb-0">View and maintain all active and inactive vehicles available for gas slip transactions.</p>
+              </div>
             </div>
 
-            <button class="btn btn-primary btn-sm" 
-              data-bs-toggle="modal" 
-              data-bs-target="#addVehicleModal"
-              onclick="resetVehicleForm()">
-                + Add Vehicle
+            <div class="bulk-table-scroll">
+            <button type="button" class="btn btn-primary btn-sm" id="vehicle-add"
+              data-bs-toggle="modal" data-bs-target="#addVehicleModal" onclick="resetVehicleForm()">
+                <i class="fas fa-plus me-1" aria-hidden="true"></i> Add Vehicle
             </button>
+            <select id="vehicle-sort" class="form-select form-select-sm d-lg-none" aria-label="Sort vehicles"></select>
 
-            <!-- Recent Activity -->
             <table class="styled-table excel-table" id="vehicleTable">
                 <thead>
                     <tr class="group-header">
@@ -284,7 +287,7 @@ $result = $stmt->get_result();
                       <th>Brand</th>
                       <th>Model</th>
                       <th>KM/L</th>
-                      <th>Idl_rt</th>
+                      <th>IDL_RT</th>
                       <th>Category</th>
                       <th>Ownership</th>
                       <th>Status</th>
@@ -296,41 +299,34 @@ $result = $stmt->get_result();
                   <?php $no = 1; ?>
                   <?php while ($row = $result->fetch_assoc()): ?>
 
-                    <tr class="vehicle-row"
+                    <tr class="vehicle-row approval-row"
                         data-id="<?= $row['id'] ?>"
                         data-plate="<?= htmlspecialchars($row['plate_no']) ?>"
-                        data-brand="<?= htmlspecialchars($row['brand']) ?>"
-                        data-model="<?= htmlspecialchars($row['model']) ?>"
-                        data-kmpl="<?= htmlspecialchars($row['km_per_liter']) ?>"
-                        data-idling="<?= htmlspecialchars($row['idling_rate']) ?>"
+                        data-brand="<?= htmlspecialchars($row['brand'] ?? '') ?>"
+                        data-model="<?= htmlspecialchars($row['model'] ?? '') ?>"
+                        data-kmpl="<?= htmlspecialchars($row['km_per_liter'] ?? '') ?>"
+                        data-idling="<?= htmlspecialchars($row['idling_rate'] ?? '') ?>"
                         data-category="<?= htmlspecialchars($row['category']) ?>"
                         data-ownership="<?= htmlspecialchars($row['ownership']) ?>"
                         data-status="<?= htmlspecialchars($row['status']) ?>"
-                        data-remarks="<?= htmlspecialchars($row['remarks']) ?>">
+                        data-remarks="<?= htmlspecialchars($row['remarks'] ?? '') ?>">
                       <td><?= $no++; ?> </td>
-                      <td><?= htmlspecialchars($row['plate_no']) ?></td>
-                      <td><?= htmlspecialchars($row['brand']) ?></td>
-                      <td><?= htmlspecialchars($row['model']) ?></td>
-                      <td><?= htmlspecialchars($row['km_per_liter']) ?></td>
-                      <td>
-                        <?= $row['idling_rate'] !== null ? htmlspecialchars($row['idling_rate']) : '' ?>
-                      </td>
-                      <td><?= htmlspecialchars($row['category']) ?></td>
-                      <td><?= htmlspecialchars($row['ownership']) ?></td>
-                      <td><?= htmlspecialchars($row['status']) ?></td>
-                      <td><?= htmlspecialchars($row['remarks']) ?></td>
+                      <td><button type="button" class="account-name"><?= htmlspecialchars($row['plate_no']) ?></button></td>
+                      <td data-label="Brand"><?= htmlspecialchars($row['brand'] ?? '') ?></td>
+                      <td data-label="Model"><?= htmlspecialchars($row['model'] ?? '') ?></td>
+                      <td data-label="KM/L"><?= htmlspecialchars($row['km_per_liter'] ?? '') ?></td>
+                      <td data-label="IDL_RT"><?= htmlspecialchars($row['idling_rate'] ?? '') ?></td>
+                      <td data-label="Category"><?= htmlspecialchars($row['category']) ?></td>
+                      <td data-label="Ownership" class="<?= $row['ownership'] === 'coop-owned' ? 'coop' : 'private-owner' ?>"><?= htmlspecialchars($row['ownership']) ?></td>
+                      <td class="management-status"><span class="badge rounded-pill <?= $row['status'] === 'active' ? 'management-active' : '' ?>"><?= htmlspecialchars($row['status']) ?></span></td>
+                      <td data-label="Remarks"><?= htmlspecialchars($row['remarks'] ?? '') ?></td>
                     </tr>
                   <?php endwhile; ?>
-                <?php else: ?>
-                  <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
-                      No pending gas slips found
-                    </td>
-                  </tr>
                 <?php endif; ?>
                 </tbody>
 
             </table>
+            </div>
 
         </div>
     </main>
@@ -339,6 +335,7 @@ $result = $stmt->get_result();
 
 <script src="assets/js/jquery.min.js"></script>
 <script src="assets/js/jquery.dataTables.min.js"></script>
+<script src="assets/js/management-table.js?v=<?= filemtime(__DIR__ . '/assets/js/management-table.js') ?>"></script>
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -385,6 +382,7 @@ if ($.fn.DataTable.isDataTable('#vehicleTable')) {
 }
 
 const table = $('#vehicleTable').DataTable({
+  autoWidth: false,
   paging: true,
   searching: true,
   ordering: true,
@@ -395,7 +393,8 @@ const table = $('#vehicleTable').DataTable({
   language: {
     lengthMenu: 'Rows per page: _MENU_',
     search: '',
-    searchPlaceholder: 'Search...',
+    searchPlaceholder: 'Search',
+    emptyTable: 'No vehicles found',
     infoCallback: function (settings, start, end, max, total) {
       return 'Entries: ' + start + '–' + end + '  |  Total: ' + total;
     },
@@ -406,8 +405,10 @@ const table = $('#vehicleTable').DataTable({
       last: 'Last'
     }
   },
-  dom: '<"d-flex justify-content-between align-items-center mb-2"fl>rt<"d-flex justify-content-between align-items-center mt-3"ip>'
+  dom: '<"management-tools"fl>rt<"management-footer"ip>'
 });
+
+setupManagementTable(table, '#vehicle-add', '#vehicle-sort', 'Search vehicles');
 
 /* =========================================
    KM MODAL → SELECT VALUE
@@ -462,16 +463,19 @@ const categorySelect = document.getElementById('category');
 const idlingRateRow = document.getElementById('idlingRateRow');
 const idlingRateInput = document.getElementById('idling_rate');
 
+function syncIdlingRateVisibility() {
+  if (!categorySelect || !idlingRateRow) return;
+  idlingRateRow.style.display = categorySelect.value === 'trucks' ? '' : 'none';
+}
+
 function toggleIdlingRate() {
   if (!categorySelect || !idlingRateRow) return;
-
-  if (categorySelect.value === 'trucks') {
-    idlingRateRow.style.display = '';
-  } else {
-    idlingRateRow.style.display = 'none';
-    if (idlingRateInput) idlingRateInput.value = '';
-  }
+  syncIdlingRateVisibility();
+  if (categorySelect.value !== 'trucks' && idlingRateInput) idlingRateInput.value = '';
 }
+
+// Edit and reset set the category programmatically. Only synchronize the layout here.
+document.getElementById('addVehicleModal').addEventListener('show.bs.modal', syncIdlingRateVisibility);
 
 if (categorySelect) {
   categorySelect.addEventListener('change', toggleIdlingRate);

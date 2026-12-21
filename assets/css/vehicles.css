@@ -1,0 +1,85 @@
+/* Vehicle-specific layout on the shared management table. */
+#vehicleTable .account-name { font-weight: 500; }
+#vehicleTable .vehicle-row td.coop { color: var(--slip-accent); }
+#vehicleTable .vehicle-row td.private-owner { color: var(--slip-muted); }
+#vehicleTable td:is(:nth-child(5),:nth-child(6)) { font-variant-numeric: tabular-nums; }
+#addVehicleModal .vehicle-remarks { grid-column: 1 / -1; }
+#addVehicleModal [data-bs-target="#kmModal"] { color: var(--slip-accent); min-height: 38px; }
+#addVehicleModal .form-select:disabled { background-color: var(--slip-page); color: var(--slip-muted); }
+#addVehicleModal .form-text { font-size: .75rem; color: var(--slip-muted); }
+@media (min-width: 992px) {
+  #addVehicleModal .modal-dialog { --bs-modal-width: 38rem; }
+  #addVehicleModal .vehicle-field:has(#ownership) { grid-column: 1; }
+  #account-list #vehicleTable th { white-space: normal; width: auto; }
+  #account-list #vehicleTable th:first-child { width: 6%; }
+  #account-list #vehicleTable th:nth-child(2) { width: 12%; }
+  #account-list #vehicleTable th:nth-child(4) { width: 14%; }
+  #account-list #vehicleTable th:nth-child(8) { width: 12%; }
+  #account-list #vehicleTable th:nth-child(9) { width: 6rem; }
+  #account-list #vehicleTable :is(th,td):is(:nth-child(5),:nth-child(6)) { text-align: right; }
+  #account-list #vehicleTable :is(th,td):last-child { text-align: left; width: 14%; }
+  #account-list #vehicleTable :is(th,td):nth-child(9) { text-align: center; }
+  #account-list #vehicleTable :is(th,td) { padding-inline: clamp(5px, 1vw - 5px, 12px); }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  #account-list #vehicleTable th { overflow-wrap: anywhere; }
+  #account-list #vehicleTable th.sorting::after { float: none; display: block; margin: 0 auto; }
+  #account-list #vehicleTable th.sorting_asc::after { border-top: 0; }
+  #account-list #vehicleTable th:not(.sorting_asc)::after { border-bottom: 0; }
+  #account-list #vehicleTable th:nth-child(9) { width: 5rem; }
+  #account-list #vehicleTable :is(th,td):last-child { width: 11%; }
+  #account-list #vehicleTable th:nth-child(8) { width: 13%; }
+}
+@media (max-width: 991.98px) {
+  /* Override the separate Create Gas Slip picker which uses the same table ID. */
+  #account-list #vehicleTable tbody { display: grid; }
+  #account-list #vehicleTable .vehicle-row {
+    grid-template-columns: auto minmax(0,1fr) minmax(0,1fr) auto;
+    align-items: start;
+    row-gap: 8px;
+  }
+  #account-list #vehicleTable .vehicle-row td { min-width: 0; margin: 0; }
+  #account-list #vehicleTable .vehicle-row td:first-child { padding: 3px 7px; align-self: center; }
+  #account-list #vehicleTable .vehicle-row td:nth-child(2) { display: block; grid-area: 1 / 2 / 2 / 4; align-self: center; }
+  #account-list #vehicleTable .management-status { display: block; grid-area: 1 / 4; align-self: center; }
+  #account-list #vehicleTable td[data-label] { grid-column: span 2; display: block; text-align: left; }
+  #account-list #vehicleTable td[data-label]::before { display: block; }
+  #account-list #vehicleTable td:nth-child(5), #account-list #vehicleTable td:nth-child(6) { order: 1; }
+  #account-list #vehicleTable td[data-label="Remarks"] { order: 2; grid-column: 1 / -1; }
+  #account-list #vehicleTable td[data-label="Remarks"]:empty { display: none; }
+}
+
+/* The reference list is also included by Routes. Keep its overrides here. */
+.vehicles-page #kmModal h6 { margin: 0; color: var(--slip-text); }
+.vehicles-page #kmModal h6::before {
+  content: "\f1b9";
+  font: var(--fa-font-solid);
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-right: .625rem;
+  background: var(--slip-accent-soft);
+  color: var(--slip-accent);
+  border-radius: var(--slip-radius);
+}
+.vehicles-page #kmModal .modal-body { max-height: 70dvh; overflow-y: auto; }
+.vehicles-page #kmModal table { width: 100%; min-width: 0; table-layout: fixed; margin: 0; }
+.vehicles-page #kmModal :is(td,th) {
+  border: 0;
+  border-bottom: 1px solid var(--slip-border);
+  padding: .5rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: .8125rem;
+  color: var(--slip-text);
+  background: transparent;
+}
+.vehicles-page #kmModal th { background: var(--entry-heading); }
+.vehicles-page #kmModal tr:nth-child(even) { background: var(--row-even); }
+.vehicles-page #kmModal .select-km:hover { cursor: pointer; background: var(--row-hover); }
+@media (max-width: 575.98px) {
+  .vehicles-page #kmModal :is(td,th) { padding: .5rem .2rem; font-size: .75rem; }
+  .vehicles-page #kmModal th:first-child { width: 10%; }
+  .vehicles-page #kmModal th:last-child { width: 17%; }
+}

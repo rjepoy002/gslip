@@ -180,7 +180,7 @@ $result = $stmt->get_result();
 
 </head>
 
-<body class="account-approvals fuel-items-page">
+<body class="account-approvals fuel-items-page management-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
@@ -263,8 +263,8 @@ $result = $stmt->get_result();
                                 <?= htmlspecialchars($row['unit']) ?>
                             </td>
 
-                            <td class="fuel-status">
-                                <span class="badge rounded-pill <?= $row['status'] === 'active' ? 'fuel-active' : '' ?>"><?= htmlspecialchars($row['status']) ?></span>
+                            <td class="management-status">
+                                <span class="badge rounded-pill <?= $row['status'] === 'active' ? 'management-active' : '' ?>"><?= htmlspecialchars($row['status']) ?></span>
                             </td>
 
                             <td data-label="Remarks">
@@ -295,6 +295,7 @@ $result = $stmt->get_result();
 <script src="assets/js/jquery.min.js"></script>
 
 <script src="assets/js/jquery.dataTables.min.js"></script>
+<script src="assets/js/management-table.js?v=<?= filemtime(__DIR__ . '/assets/js/management-table.js') ?>"></script>
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 
@@ -408,34 +409,14 @@ $(function () {
         },
 
         dom:
-            '<"fuel-tools"fl>' +
+            '<"management-tools"fl>' +
             'rt' +
-            '<"fuel-footer"ip>'
+            '<"management-footer"ip>'
 
     });
 
 
-    // Keep DataTables as the sole source of search, ordering and paging state.
-    const toolbar = $(table.table().container()).find('.fuel-tools');
-    toolbar.find('input[type="search"]').attr('aria-label', 'Search fuel items')
-        .before('<i class="fas fa-search" aria-hidden="true"></i>');
-    toolbar.find('.dataTables_filter').after($('#fuel-add'));
-    const sort = $('#fuel-sort').appendTo(toolbar);
-    table.columns().every(function () {
-        const label = this.header().textContent.trim();
-        for (const direction of ['asc', 'desc']) {
-            sort.append(new Option(label + (direction === 'asc' ? ' \u2191' : ' \u2193'), this.index() + ':' + direction));
-        }
-    });
-    function syncSort() {
-        sort.val(table.order()[0].slice(0, 2).join(':'));
-    }
-    syncSort();
-    table.on('order.dt', syncSort);
-    sort.on('change', function () {
-        const [column, direction] = this.value.split(':');
-        table.order([Number(column), direction]).draw();
-    });
+    setupManagementTable(table, '#fuel-add', '#fuel-sort', 'Search fuel items');
 
     /* =========================================
        ROW CLICK → EDIT MODE
