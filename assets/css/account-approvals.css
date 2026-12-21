@@ -1,0 +1,68 @@
+#account-list .bulk-page-heading .badge {
+  background:var(--slip-accent-soft);
+  color:var(--slip-accent);
+  font-size:.75rem;
+  padding:.35rem .625rem;
+}
+#account-list .approval-row { cursor:pointer; overflow-wrap:anywhere; }
+#account-list .account-name {
+  border:0;
+  background:transparent;
+  padding:0;
+  font:inherit;
+  font-weight:600;
+  color:inherit;
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+#account-list .account-name:focus-visible {
+  outline:2px solid var(--slip-accent);
+  outline-offset:2px;
+}
+@media (min-width:992px) {
+  #account-list table { table-layout:fixed; }
+  #account-list th:first-child { width:4rem; }
+  #account-list th:nth-child(2) { width:30%; }
+  #account-list th:last-child { width:12rem; }
+}
+@media (max-width:991.98px) {
+  body.account-approvals .app-content { transition:none; }
+  #account-list tbody { display:grid; gap:10px; }
+  #account-list .approval-row {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-items:center;
+    gap:6px 8px;
+    padding:12px;
+    border:1px solid var(--slip-border);
+    border-radius:var(--slip-radius);
+  }
+  #account-list td {
+    border:0;
+    padding:0;
+    background:transparent !important;
+    color:var(--slip-text);
+    text-align:left;
+    white-space:normal;
+  }
+  #account-list td:first-child {
+    color:var(--slip-accent);
+    background:var(--slip-accent-soft) !important;
+    padding:3px 7px;
+    border-radius:6px;
+    font-weight:600;
+  }
+  #account-list td[data-label] {
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:40% 1fr;
+    gap:6px;
+    text-align:right;
+  }
+  #account-list td[data-label]::before {
+    content:attr(data-label);
+    text-align:left;
+    color:var(--slip-muted);
+    font-size:12px;
+  }
+}

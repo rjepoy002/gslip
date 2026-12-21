@@ -300,6 +300,7 @@ Swal.fire({
   text: 'This draft gas slip will be permanently deleted.',
   icon: 'warning',
   showCancelButton: true,
+  customClass: { confirmButton: 'dialog-danger' },
   confirmButtonText: 'Yes, Cancel Draft',
   cancelButtonText: 'Keep Draft',
   confirmButtonColor: '#dc3545'

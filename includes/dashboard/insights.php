@@ -19,7 +19,10 @@ $rankNames = ['vehicles'=>'Vehicles', 'fuel_items'=>'Fuel', 'routes'=>'Routes', 
 <section class="dash-box dash-insights" aria-labelledby="insights-title">
     <div class="dash-section-head">
     <div class="dash-controls">
-        <h2 id="insights-title">Usage Insights</h2>
+        <div class="dash-heading">
+            <i class="dash-title-icon bi bi-pie-chart" aria-hidden="true"></i>
+            <h2 id="insights-title">Usage Insights</h2>
+        </div>
         <select id="rank-period" aria-label="Usage period">
             <option value="period">Selected period</option>
             <option value="all" <?= !empty($allTime) ? 'selected' : '' ?>>All Time</option>

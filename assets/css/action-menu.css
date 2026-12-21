@@ -1,0 +1,34 @@
+/* Shared Template Actions rules handle sizing, typography, layout and focus. */
+.templates-page :is(.account-actions,.print-actions) .template-heading-copy > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-actions .action-detail {
+  display: block;
+  margin-top: .125rem;
+  color: var(--slip-muted);
+  font-size: .75rem;
+}
+.templates-page .print-actions .swal2-title { padding-right: 0; }
+
+/* Deny means retry here. The divider belongs above the explicit cancellation. */
+.templates-page .print-actions .swal2-actions .swal2-deny {
+  margin-top: 0;
+  color: var(--slip-text);
+  border-color: var(--slip-border);
+}
+.print-actions .swal2-deny::before { content: none; }
+.templates-page .print-actions .swal2-actions .swal2-deny:is(:hover,:active) {
+  background: var(--row-hover);
+}
+.templates-page .print-actions .swal2-actions .swal2-cancel {
+  position: relative;
+  margin-top: 1rem;
+}
+.print-actions .swal2-cancel::before {
+  content: "";
+  position: absolute;
+  inset: calc(-.75rem - 1px) 0 auto;
+  border-top: 1px solid var(--slip-border);
+  pointer-events: none;
+}

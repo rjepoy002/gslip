@@ -163,8 +163,11 @@
    const acknowledgedAction=action==='reject'?'rejected using the same reason':action==='approve'?'approved':'recommended';
    let interval, checking=false, valid=true;
    const confirmation=await Swal.fire({
-    customClass:{popup:`bulk-confirmation-dialog${needsAcknowledgment?' bulk-acknowledgment-dialog':''}${verification?' bulk-verification-dialog':''}`},
+    customClass:{confirmButton:action==='reject'?'dialog-danger':'',popup:`bulk-confirmation-dialog${needsAcknowledgment?' bulk-acknowledgment-dialog':''}${verification?' bulk-verification-dialog':''}`},
     title:`${verb} ${allLabel} Gas Slips?`,icon:'warning',showCancelButton:true,
+    iconHtml:action==='reject'
+     ? '<i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i>'
+     : '<i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>',
     confirmButtonText:verification?`${verb} All (${count})`:s.all?`Confirm ${verb} All (${count})`:`Confirm ${verb} (${count})`,confirmButtonColor:action==='reject'?'#dc3545':undefined,
     reverseButtons:verification,
     html:`<div class="bulk-confirmation-warning"><strong class="bulk-warning-heading d-block mb-2">${escape(warning.heading)}</strong>${warning.paragraphs.map(p=>`<p>${escape(p)}</p>`).join('')}</div>

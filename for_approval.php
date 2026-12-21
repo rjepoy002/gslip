@@ -141,7 +141,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>New Accounts for Approval | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -149,43 +149,49 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime('assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime('assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime('assets/css/pending.css') ?>">
+    <link rel="stylesheet" href="assets/css/account-approvals.css?v=<?= filemtime('assets/css/account-approvals.css') ?>">
+    <link rel="stylesheet" href="assets/css/templates.css?v=<?= filemtime('assets/css/templates.css') ?>">
+    <link rel="stylesheet" href="assets/css/action-menu.css?v=<?= filemtime('assets/css/action-menu.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
 
-<body>
+<body class="account-approvals">
 
 <?php include 'includes/sidebar.php'; ?>
 
 <div class="app-content">
 
-    <!-- Main Page Content -->
-    <main class="main-content">
-        <!-- Temporary Empty State -->
+    <main class="main-content" id="account-list">
         <div class="panel-container">
-            <!-- Page Header -->
-            <div class="page-header mb-4">
-              <h1 class="mb-1">New Accounts For Approval</h1>
-              <p class="page-subtitle mb-1">
-                  Review and manage newly registered user accounts pending verification
-              </p>
+            <div class="page-header bulk-page-header">
+                <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                <div class="bulk-page-heading">
+                    <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                        <h1 id="account-heading" class="mb-0">New Accounts for Approval</h1>
+                        <span class="badge rounded-pill"><?= number_format($totalRecords) ?> pending</span>
+                    </div>
+                    <p class="page-subtitle mb-0">Review and manage newly registered user accounts pending verification.</p>
+                </div>
             </div>
 
-            <!-- Recent Activity -->
-            <table class="styled-table excel-table">
+            <div class="bulk-table-scroll" role="region" aria-labelledby="account-heading">
+            <?php if ($result->num_rows > 0): ?>
+            <table class="styled-table excel-table" aria-labelledby="account-heading">
                 <thead>
                     <tr class="group-header">
-                      <th>No.</th>
-                      <th>Name</th>
-                      <th>Designation</th>
-                      <th>Area</th>
-                      <th>Date Registered</th>
+                      <th scope="col">No.</th>
+                      <th scope="col">Name</th>
+                      <th scope="col">Designation</th>
+                      <th scope="col">Area</th>
+                      <th scope="col">Date Registered</th>
                     </tr>
                 </thead>
                 <tbody>
-                <?php if ($result->num_rows > 0): ?>
                   <?php $no = 1; ?>
                   <?php while ($row = $result->fetch_assoc()): ?>
 
@@ -194,42 +200,45 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                       <td><?= $no++; ?> </td>
 
                       <td>
-                        <strong>
+                        <button type="button" class="account-name" aria-haspopup="dialog">
                           <?= strtoupper(htmlspecialchars(
                               $row['last_name'] . ", " . 
                               $row['first_name'] . " " . 
                               substr($row['middle_name'], 0, 1) . "."
                           )); ?>
-                          </strong>
+                          </button>
                       </td>
 
-                      <td>
+                      <td data-label="Designation">
                         <?= htmlspecialchars($row['designation']); ?>
                       </td>
 
-                      <td>
+                      <td data-label="Area">
                         <?= htmlspecialchars($row['area_name']); ?>
                       </td>
 
-                      <td class="text-truncate" style="max-width: 240px;">
+                      <td data-label="Date Registered">
                         <?= date('M d, Y · h:i A', strtotime($row['created_at'])); ?>
                       </td>
                     </tr>
                   <?php endwhile; ?>
-                <?php else: ?>
-                  <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
-                      No pending gas slips found
-                    </td>
-                  </tr>
-                <?php endif; ?>
                 </tbody>
-
             </table>
-            <?php include 'includes/pagination.php'; ?>
-
+            <?php else: ?>
+                <div class="slip-empty" role="status">
+                    <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                    <?php if ($totalRecords > 0): ?>
+                        <h3>No accounts on this page</h3>
+                        <p>Use the page numbers below to return to available records.</p>
+                    <?php else: ?>
+                        <h3>No accounts pending approval</h3>
+                        <p>Newly registered accounts awaiting verification will appear here.</p>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+            </div>
+            <?php if ($totalRecords > 0) include 'includes/pagination.php'; ?>
         </div>
-
     </main>
 
 </div>
@@ -238,6 +247,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 <script src="assets/js/sweetalert2.all.min.js"></script>
 
 <script src="assets/js/app-ui.js"></script>
+<script src="assets/js/action-menu.js?v=<?= filemtime('assets/js/action-menu.js') ?>"></script>
 <script src="assets/js/notifications.js"></script>
 
 <?php if (!empty($_SESSION['swal_success'])): ?>
@@ -261,16 +271,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const userId = this.dataset.id;
 
-            Swal.fire({
-                title: 'Account Action',
-                text: 'Do you want to accept or decline this account?',
-                icon: 'question',
-                showDenyButton: true,
-                showCancelButton: true,
-                confirmButtonText: 'Accept',
-                denyButtonText: 'Decline',
-                cancelButtonText: 'Cancel'
-            }).then((result) => {
+            Swal.fire(GslipActions.account(this)).then((result) => {
 
                 if (result.isConfirmed) {
 
@@ -300,6 +301,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                   Swal.fire({
                       title: 'Decline Account',
+                      icon: 'warning',
+                      iconHtml: '<i class="fa-solid fa-user-xmark" aria-hidden="true"></i>',
+                      customClass: { confirmButton: 'dialog-danger' },
                       input: 'textarea',
                       inputLabel: 'Reason for rejection',
                       inputPlaceholder: 'Enter reason here...',

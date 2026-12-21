@@ -372,8 +372,8 @@ ${approved?printHandlers:''}</script>`;}
   await page.screenshot({path:path.join(screenshots,'320-dark.png'),fullPage:true});
   await page.locator('#bulk-manage').click();await page.locator('.bulk-groups-dialog').waitFor();
   await page.locator('.bulk-groups-dialog').evaluate(async el=>{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));await Promise.all(el.getAnimations().map(animation=>animation.finished));});
-  assert.equal(await page.locator('.bulk-groups-dialog').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(31, 41, 55)');
-  assert.equal(await page.locator('.bulk-group-pill[aria-pressed="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(36, 59, 96)');
+  assert.equal(await page.locator('.bulk-groups-dialog').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(29, 44, 40)');
+  assert.equal(await page.locator('.bulk-group-pill[aria-pressed="true"]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 67, 56)');
   await page.screenshot({path:path.join(screenshots,'groups-320-dark.png'),fullPage:true});
   await page.evaluate(()=>Swal.close());await page.locator('.bulk-groups-dialog').waitFor({state:'hidden'});
   await page.setViewportSize({width:1280,height:900});
@@ -471,7 +471,7 @@ ${approved?printHandlers:''}</script>`;}
     await page.locator('.swal2-confirm').click();
     const title=outcome==='success'?`Gas Slips ${past[0].toUpperCase()+past.slice(1)} Successfully!`:outcome==='partial'?'Some Gas Slips Could Not Be Processed':`Unable to ${action[0].toUpperCase()+action.slice(1)} Gas Slips`;
     await page.getByRole('heading',{name:title,exact:true}).waitFor();
-    assert.equal(await page.locator('.swal2-popup').evaluate(el=>getComputedStyle(el).backgroundColor),outcome==='partial'?'rgb(31, 41, 55)':'rgb(255, 255, 255)');
+    assert.equal(await page.locator('.swal2-popup').evaluate(el=>getComputedStyle(el).backgroundColor),outcome==='partial'?'rgb(29, 44, 40)':'rgb(255, 255, 255)');
     const text=await page.locator('.swal2-html-container').textContent();
     assert.match(text,outcome==='success'?new RegExp(`2 gas slips have been successfully ${past}`):outcome==='partial'?new RegExp(`1 of 2 gas slips was successfully ${past}`):new RegExp(`No gas slips were ${past}`));
     assert.equal(await page.locator(`.swal2-icon.swal2-${outcome==='success'?'success':outcome==='partial'?'warning':'error'}`).count(),1);

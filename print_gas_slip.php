@@ -312,6 +312,8 @@ foreach ($idsArray as $id) {
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
     <link rel="stylesheet" href="assets/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" media="screen" href="assets/css/templates.css?v=<?= filemtime(__DIR__ . '/assets/css/templates.css') ?>">
+    <link rel="stylesheet" media="screen" href="assets/css/action-menu.css?v=<?= filemtime(__DIR__ . '/assets/css/action-menu.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -375,6 +377,7 @@ foreach ($idsArray as $id) {
 </html>
 
 <script src="assets/js/app-ui.js"></script>
+<script src="assets/js/action-menu.js?v=<?= filemtime(__DIR__ . '/assets/js/action-menu.js') ?>"></script>
 <script>
     
 function generateCopies() {
@@ -485,14 +488,7 @@ function showPrintConfirmation() {
     confirmationOpen = true;
 
     Swal.fire({
-        icon: 'question',
-        title: 'Printing Successful?',
-        text: 'Please confirm that the selected gas slips were printed successfully.',
-        showDenyButton: true,
-        showCancelButton: true,
-        confirmButtonText: 'Yes, Mark as Printed',
-        denyButtonText: 'No, Try Again',
-        cancelButtonText: 'Cancel Printing',
+        ...GslipActions.print(printSlipIds.length, Number(document.getElementById('copyCount').value)),
         allowOutsideClick: false,
         allowEscapeKey: false,
         showLoaderOnConfirm: true,

@@ -106,7 +106,7 @@ $templates = $stmtTemplates
               <span class="gas-slip-mobile-only gas-slip-menu-slot"></span>
               <h1 class="mb-1"><i class="gas-slip-desktop-only fa-solid fa-file-circle-plus me-2" aria-hidden="true"></i>Create Gas Slip</h1>
             </div>
-            <p class="page-subtitle mb-1 gas-slip-desktop-only">
+            <p class="page-subtitle mb-1">
                 Create and submit fuel requisition slips.
             </p>
 
@@ -1076,6 +1076,7 @@ if (!empty($_SESSION['area'])) {
       saveBtn.disabled = true;
       Swal.fire({
         title: 'Save Gas Slip?',
+        iconHtml: '<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>',
         text: 'Please confirm that all details are correct.',
         icon: 'question',
         showCancelButton: true,

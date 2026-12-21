@@ -8,12 +8,20 @@ $dashboardPlot = static function ($id, $title, $hasData, $error, $empty, $subtit
     <article class="dash-box dash-plot" data-plot="<?= $id ?>">
         <?php if ($departmentPlot): ?>
             <div class="dash-section-head">
-                <div><h2><?= htmlspecialchars($title) ?></h2><small><?= htmlspecialchars($subtitle) ?></small></div>
+                <div class="dash-heading">
+                    <i class="dash-title-icon bi bi-diagram-3" aria-hidden="true"></i>
+                    <div><h2><?= htmlspecialchars($title) ?></h2><small><?= htmlspecialchars($subtitle) ?></small></div>
+                </div>
             </div>
             <div class="dash-body" id="departments-body">
         <?php else: ?>
-            <h3><?= htmlspecialchars($title) ?></h3>
-            <small><?= htmlspecialchars($subtitle) ?></small>
+            <div class="dash-heading dash-chart-heading">
+                <i class="dash-title-icon bi <?= $id === 'fuelBarChart' ? 'bi-fuel-pump' : 'bi-bar-chart-line' ?>" aria-hidden="true"></i>
+                <div>
+                    <h3><?= htmlspecialchars($title) ?></h3>
+                    <small><?= htmlspecialchars($subtitle) ?></small>
+                </div>
+            </div>
         <?php endif; ?>
         <?php if ($error || !$hasData): ?>
             <p class="dash-empty"><i class="bi bi-<?= $error ? 'exclamation-circle' : 'bar-chart' ?>"></i>
@@ -29,7 +37,10 @@ $dashboardPlot = static function ($id, $title, $hasData, $error, $empty, $subtit
 <section class="dash-analytics" aria-labelledby="analytics-title">
     <div class="dash-section-head">
         <div class="dash-controls">
-        <h2 id="analytics-title">Monthly Analytics</h2>
+            <div class="dash-heading">
+                <i class="dash-title-icon bi bi-graph-up-arrow" aria-hidden="true"></i>
+                <h2 id="analytics-title">Monthly Analytics</h2>
+            </div>
             <?php if (count($dashboardYears) > 1): ?>
                 <form method="get" action="dashboard.php#analytics-title">
                     <label for="dash-year" class="visually-hidden">Analytics year</label>
@@ -83,7 +94,10 @@ $dashboardPlot = static function ($id, $title, $hasData, $error, $empty, $subtit
 </section>
 <section class="dash-box dash-mix" aria-labelledby="mix-title">
     <div class="dash-section-head">
-        <h2 id="mix-title">Withdrawal Types</h2>
+        <div class="dash-heading">
+            <i class="dash-title-icon bi bi-layers" aria-hidden="true"></i>
+            <h2 id="mix-title">Withdrawal Types</h2>
+        </div>
     </div>
     <div class="dash-body" id="mix-body">
     <?php if (isset($dashboardErrors['approved'])): ?>
@@ -112,7 +126,10 @@ $dashboardPlot = static function ($id, $title, $hasData, $error, $empty, $subtit
 
 <section class="dash-box dash-recent" aria-labelledby="recent-title">
     <div class="dash-section-head">
-        <h2 id="recent-title">Recent Gas Slips <small>Approved &amp; Printed</small></h2>
+        <div class="dash-heading">
+            <i class="dash-title-icon bi bi-clock-history" aria-hidden="true"></i>
+            <h2 id="recent-title">Recent Gas Slips <small>Approved &amp; Printed</small></h2>
+        </div>
     </div>
     <div class="dash-body" id="recent-body">
     <?php if (!empty($recentResult) && $recentResult->num_rows): ?>

@@ -10,11 +10,12 @@
 #filterModal { --edge:#dce3ea; --soft:#f2f5f8; --ink:#203049; --surface:white; --hint:#637488; }
 #filterModal .modal-dialog { max-width:460px; }
 #filterModal .modal-content {
-    margin:0; color:var(--ink); background:var(--surface); border:0; border-radius:16px;
-    box-shadow:0 12px 40px #081b3226; overflow:hidden;
+    --edge:var(--slip-border); --soft:var(--slip-page); --ink:var(--slip-text);
+    --surface:var(--slip-card-bg); --hint:var(--slip-muted);
+    margin:0; overflow:hidden;
 }
 #filterModal .modal-header, #filterModal .modal-footer {
-    border-color:var(--edge); padding:12px 18px; flex-wrap:nowrap; flex-shrink:0;
+    border-color:var(--edge); padding:12px 18px; flex-shrink:0;
 }
 #filterModal small { display:block; color:var(--hint); font-size:12px; }
 #filterModal .modal-body { padding:16px 18px; overscroll-behavior:contain; }
@@ -49,9 +50,8 @@
 #filterModal input[type=date]::-webkit-calendar-picker-indicator { opacity:1; }
 #filterModal .filter-dates label { min-width:0; margin:0; font-size:13px; }
 #filterModal .filter-dates input { margin-top:5px; padding-inline:7px; }
-#filterModal .modal-footer { justify-content:space-between; }
-#filterModal .modal-footer .btn { margin:0; flex:none; min-height:40px; border-radius:9px; padding-inline:16px; }
-#filterModal #resetApprovedFilters { padding-inline:0; color:var(--hint); text-decoration:none; }
+#filterModal .modal-footer { justify-content:space-between; flex-wrap:wrap; }
+#filterModal .modal-footer .btn { padding-inline:.75rem; }
 body.dark-mode #filterModal { --edge:#425168; --soft:#263447; --ink:#edf3fb; --surface:#192332; --hint:#bac8da; color-scheme:dark; }
 body.dark-mode .approved-chips button { background:#193654; color:#d5ebff; border-color:#335477; }
 body.dark-mode .approved-filter-toggle .badge { color:#125bd0 !important; }

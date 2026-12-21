@@ -147,7 +147,9 @@ if (
 
 <body>
 
+<link rel="stylesheet" href="assets/css/mobile.css?v=<?= filemtime(__DIR__ . '/assets/css/mobile.css') ?>">
 <?php include 'includes/admin_sidebar.php'; ?>
+<script defer src="assets/js/mobile-layout.js?v=<?= filemtime(__DIR__ . '/assets/js/mobile-layout.js') ?>"></script>
 
 <div class="app-content">
 

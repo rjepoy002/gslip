@@ -139,7 +139,7 @@ body.dark-mode .bulk-acknowledgment-dialog { --bulk-verification-border: var(--b
 /* The individual SweetAlert textarea is 1.125em of its 16px popup. Here its
    parent is already the 18px HTML body, so inherit to avoid scaling twice. */
 .bulk-confirmation-dialog .bulk-rejection-reason { display: block; width: 100%; min-height: 6.75em; margin: 0; font-size: inherit; line-height: 1.5; }
-.bulk-groups-dialog { --bulk-border: #dbe3ee; --bulk-muted: #64748b; --bulk-ink: #0f172a; --bulk-soft: #f8fafc; --bulk-accent: #1e3a8a; --bulk-active: #e0e7ff; display: flex !important; flex-direction: column; max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); padding: 0 0 20px; border-radius: 12px; }
+.bulk-groups-dialog { --bulk-border:var(--slip-border); --bulk-muted:var(--slip-muted); --bulk-ink:var(--slip-text); --bulk-soft:var(--slip-page); --bulk-accent:var(--slip-accent); --bulk-active:var(--slip-accent-soft); display: flex !important; flex-direction: column; max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); padding: 0 0 20px; border-radius: 12px; }
 .bulk-groups-dialog .swal2-close { position: absolute; top: 6px; right: 6px; }
 .bulk-groups-dialog .swal2-title { padding: 22px 48px 0; font-size: 1.35rem; }
 .bulk-groups-dialog .swal2-html-container { flex: 1 1 auto; margin: 12px 24px 0; padding: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; font-size: .875rem; text-align: left; }
@@ -180,7 +180,6 @@ body.dark-mode .bulk-acknowledgment-dialog { --bulk-verification-border: var(--b
 .bulk-editor-message { margin-top: 12px; font-size: .8125rem; color: var(--bulk-accent); }
 .bulk-editor-message:empty { display: none; }
 .bulk-groups-dialog button:focus-visible { outline: 2px solid var(--bulk-accent); outline-offset: 2px; }
-body.dark-mode .bulk-groups-dialog { --bulk-border: #374151; --bulk-muted: #cbd5e1; --bulk-ink: #e5e7eb; --bulk-soft: #253044; --bulk-accent: #bfdbfe; --bulk-active: #243b60; }
 body.dark-mode .bulk-group-card { border-color: #374151; }
 body.dark-mode .bulk-groups-subtitle,
 body.dark-mode .bulk-group-caption span { color: #cbd5e1; }

@@ -66,6 +66,7 @@ if (!$primary) {
 
         <link rel="stylesheet" href="assets/css/bootstrap.min.css">
         <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
+        <link rel="stylesheet" href="assets/css/style.css">
     </head>
 
     <body>
@@ -832,6 +833,7 @@ function confirmCancelDelegation(event) {
         title: 'Cancel Delegation?',
         text: 'This will immediately remove the Secondary Recommender\'s delegated authority.',
         showCancelButton: true,
+        customClass: { confirmButton: 'dialog-danger' },
         confirmButtonText: 'Yes, Cancel Delegation',
         cancelButtonText: 'Keep Delegation',
         confirmButtonColor: '#dc3545',

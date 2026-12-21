@@ -362,7 +362,7 @@ async function checkDatePicker(browser) {
       const titleBox = await title.boundingBox();
       assert.ok(menuBox.x + menuBox.width < titleBox.x);
       assert.ok(menuBox.y < titleBox.y + titleBox.height && titleBox.y < menuBox.y + menuBox.height);
-      assert.ok(!await page.locator('.page-subtitle').isVisible());
+      assert.ok(await page.locator('.page-subtitle').isVisible());
       assert.equal((await page.locator('#btnTemplate').innerText()).trim(), 'Save');
       assert.ok(await page.locator('.gas-slip-issued').isVisible());
       if (width === 320) {

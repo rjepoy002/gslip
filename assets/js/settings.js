@@ -514,6 +514,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     title: 'Clear Secondary Approver?',
                     text: 'The secondary approver will be removed.',
                     showCancelButton: true,
+                    customClass: { confirmButton: 'dialog-danger' },
                     confirmButtonText: 'Yes, Clear',
                     cancelButtonText: 'Cancel'
                 })

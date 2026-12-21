@@ -2725,6 +2725,7 @@ if (addRoutesModal) {
 
                 title:
                     'Discard Route?',
+                customClass: { confirmButton: 'dialog-danger' },
 
                 text:
                     'The current starting point, destinations, and route will be cleared.',

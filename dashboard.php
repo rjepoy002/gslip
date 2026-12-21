@@ -127,6 +127,7 @@ try {
 
     <main class="main-content dash" id="dashboard" data-preference-scope="<?= hash('sha256', 'gslip.dashboard.' . (int)$userId) ?>">
             <header class="dash-header">
+                <i class="dash-title-icon bi bi-speedometer2 d-none d-lg-grid" aria-hidden="true"></i>
                 <div><h1>Dashboard</h1><p>Gas slip activity and fuel allocation</p></div>
             </header>
 

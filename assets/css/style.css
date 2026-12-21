@@ -1913,20 +1913,6 @@ html.dark-mode-preload body {
    SWEETALERT2 - DARK MODE
    ========================================================= */
 
-body.dark-mode .swal2-popup {
-  background: #1f2937 !important;
-  color: #e5e7eb !important;
-}
-
-body.dark-mode .swal2-title {
-  color: #f3f4f6 !important;
-}
-
-body.dark-mode .swal2-html-container,
-body.dark-mode .swal2-content {
-  color: #d1d5db !important;
-}
-
 .notification-prompt-help {
   color: #6c757d;
   font-size: 0.875rem;
@@ -1934,11 +1920,6 @@ body.dark-mode .swal2-content {
 
 body.dark-mode .notification-prompt-help {
   color: #9ca3af;
-}
-
-body.dark-mode .swal2-icon.swal2-question {
-  border-color: #7dd3fc !important;
-  color: #7dd3fc !important;
 }
 
 body.dark-mode .swal2-close {
@@ -2799,7 +2780,22 @@ body .slip-empty > p {
   color: var(--empty-muted);
 }
 
+/* Shared title icon surface for dashboard and queue pages. */
+body:is(.account-approvals,.approved-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
+.dashboard-content,
+:is(.modal-content,.swal2-popup,dialog) {
+  --slip-radius: .625rem;
+  --slip-accent-soft: #e7f3ed;
+}
+body.dark-mode:is(.account-approvals,.approved-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
+.dark-mode .dashboard-content,
+.dark-mode :is(.modal-content,.swal2-popup,dialog) {
+  --slip-accent-soft: #254338;
+}
+
 /* Shared Create, draft and Templates palette. */
+:is(.modal-content,.swal2-popup,dialog),
+body.account-approvals,
 body.approved-page,
 body.pending-page,
 body.drafts-page,
@@ -2815,15 +2811,15 @@ body.gas-slip-create {
   --slip-border: #dce5e0;
   --slip-primary: #087b55;
   --slip-primary-hover: #066344;
-  --slip-radius: .625rem;
   --slip-input-radius: .5625rem;
   --slip-accent: var(--slip-primary);
-  --slip-accent-soft: #e7f3ed;
   --slip-dark-green: var(--slip-primary-hover);
   --slip-error: #bb273c;
   background: var(--slip-page);
 }
 
+.dark-mode :is(.modal-content,.swal2-popup,dialog),
+body.account-approvals.dark-mode,
 body.approved-page.dark-mode,
 body.pending-page.dark-mode,
 body.drafts-page.dark-mode,
@@ -2838,7 +2834,6 @@ body.gas-slip-create.dark-mode {
   --slip-muted: #b1c2bb;
   --slip-border: #40544c;
   --slip-accent: #79d7ab;
-  --slip-accent-soft: #254338;
   --slip-dark-green: var(--slip-primary);
   --slip-error: #ff8a9a;
 }
@@ -3208,4 +3203,265 @@ div.swal2-popup.template-dialog {
   }
   #gasSlipGrid #btnAddRow { border: 1px dashed var(--slip-accent); padding-inline: 10px; font-size: 14px; }
   #gasSlipGrid #btnSave { font-weight: 600; padding-inline: 18px; }
+}
+
+/* Shared Bootstrap, SweetAlert2 and native dialog surfaces. Keep library
+   display, dismissal, loading and focus-trap behavior intact. */
+body :is(.modal-content, .swal2-popup, dialog) {
+  --dialog-danger: #bb273c;
+  --dialog-action-height: 40px;
+  --dialog-inset: 1rem;
+  font-family: inherit;
+  font-size: .875rem;
+  line-height: 1.5;
+  border: 1px solid var(--slip-border);
+  border-radius: .875rem;
+  background: var(--slip-card-bg);
+  color: var(--slip-text);
+  box-shadow: 0 12px 36px rgb(10 38 30 / 16%);
+  overflow-wrap: anywhere;
+}
+body .modal-content :is(.modal-header, .modal-footer) {
+  padding: .875rem var(--dialog-inset);
+  border-color: var(--slip-border);
+  gap: .5rem;
+}
+body .modal-content .modal-footer > .btn { margin: 0; }
+body .modal-content .modal-body { min-width: 0; }
+body .modal-content > form:has(> .modal-body) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+body .modal-content > form > .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+body .modal-content .modal-header > div { min-width: 0; }
+body .modal-content .modal-header .btn-close { flex-shrink: 0; }
+body .modal-content .modal-header > i.text-primary { color: var(--slip-accent) !important; }
+
+body .modal-content .modal-title, body .monitoring-content dialog h2 {
+  min-width: 0;
+  color: var(--slip-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.modal-header > i:first-child, .modal-title > i:first-child {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: var(--slip-accent-soft);
+  color: var(--slip-accent);
+  border-radius: var(--slip-radius);
+  font-size: 1rem;
+}
+body .monitoring-content dialog {
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  padding: var(--dialog-inset);
+  background: var(--slip-card-bg);
+  color: var(--slip-text);
+}
+body .monitoring-content dialog .dialog-header {
+  top: calc(-1 * var(--dialog-inset));
+  background: var(--slip-card-bg);
+}
+body .monitoring-content dialog .filter-actions { flex-wrap: wrap; }
+
+body .swal2-container .swal2-popup {
+  max-width: 100%;
+  min-width: 0;
+  padding: 1.25rem;
+  background: var(--slip-card-bg) !important;
+  color: var(--slip-text) !important;
+}
+body .swal2-popup:not(.swal2-toast) {
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+}
+body .swal2-popup:not(.bulk-groups-dialog,.bulk-confirmation-dialog,.template-management,.swal2-toast) {
+  width: min(26rem, 100%);
+}
+body .swal2-popup .swal2-title {
+  padding: .25rem 1rem;
+  color: var(--slip-text) !important;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+body .swal2-popup .swal2-html-container {
+  margin: .375rem 0 0;
+  padding: 0;
+  min-width: 0;
+  font-size: .875rem;
+  line-height: 1.5;
+  color: var(--slip-text) !important;
+  overflow-wrap: anywhere;
+}
+body .swal2-popup .swal2-close { color: var(--slip-muted); }
+body .swal2-popup .swal2-icon {
+  box-sizing: border-box;
+  margin: 0 auto .5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: .875rem;
+  background: var(--slip-accent-soft);
+  color: var(--slip-accent);
+  font-size: 1rem;
+}
+body .swal2-popup .swal2-icon.swal2-warning {
+  color: var(--bs-warning-text-emphasis, #855000);
+  background: var(--bs-warning-bg-subtle, #fff3cd);
+}
+body.dark-mode .swal2-popup .swal2-icon.swal2-warning {
+  color: #ffda6a;
+  background: #493a19;
+}
+body .swal2-popup .swal2-icon.swal2-error {
+  background: color-mix(in srgb, var(--slip-error) 12%, var(--slip-card-bg));
+  color: var(--slip-error);
+}
+body .swal2-popup .swal2-icon .swal2-icon-content {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  animation: none;
+}
+body .swal2-popup .swal2-icon-content svg { width: 1.375rem; height: 1.375rem; }
+/* Replace the large animated line drawings without changing alert type. */
+body .swal2-popup .swal2-icon:is(.swal2-success,.swal2-error) > :not(.swal2-icon-content) { display: none; }
+body .swal2-popup .swal2-icon:is(.swal2-success,.swal2-error):not(:has(.swal2-icon-content))::before {
+  content: "\2713";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 1.375rem/1 system-ui;
+}
+body .swal2-popup .swal2-icon.swal2-error:not(:has(.swal2-icon-content))::before { content: "\00d7"; }
+body .swal2-popup .swal2-actions {
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: 1rem auto 0;
+  max-width: 100%;
+  padding: 0;
+}
+body .swal2-popup :is(.swal2-input-label, label[for="bulk-reason"]) {
+  margin: .75rem 0 .375rem;
+  color: var(--slip-text);
+  font-size: .875rem;
+  line-height: 1.5;
+  font-weight: 600;
+}
+body .swal2-popup :is(.swal2-input, .swal2-textarea, .swal2-select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: .5rem 0 0;
+  border: 1px solid var(--slip-border);
+  padding: .625rem .75rem;
+  border-radius: var(--slip-input-radius);
+  background: var(--slip-page);
+  color: var(--slip-text);
+  font: inherit;
+  box-shadow: none;
+}
+body .swal2-popup :is(.swal2-input,.swal2-textarea)::placeholder { color: var(--slip-muted); }
+body .swal2-popup .swal2-textarea { min-height: 6rem; font-size: 1rem; resize: vertical; }
+body .swal2-popup .swal2-validation-message {
+  background: transparent;
+  color: var(--slip-error);
+  margin: .5rem 0 0;
+  padding: .375rem;
+  font-size: .8125rem;
+}
+body :is(.swal2-popup,.modal-content,dialog) :is(.swal2-input,.swal2-textarea,.swal2-select,.form-control,.form-select):focus {
+  border-color: var(--slip-accent);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--slip-accent) 18%, transparent);
+}
+body :is(.modal-content,.swal2-popup,dialog) :is(button,a,.btn):focus-visible {
+  outline: 2px solid var(--slip-accent);
+  outline-offset: 2px;
+}
+
+/* Action roles are explicit. SweetAlert may set inline legacy colors. */
+body :is(.modal-content,.swal2-popup,dialog) {
+  --action-fill: var(--slip-primary);
+  --action-text: white;
+  --action-hover: var(--slip-primary-hover);
+}
+body :is(.modal-content,.swal2-popup,dialog) :is(.btn-danger,.swal2-deny,.dialog-danger,.template-delete) {
+  --action-fill: var(--dialog-danger);
+  --action-hover: color-mix(in srgb, var(--dialog-danger) 85%, black);
+}
+body :is(.modal-content,.swal2-popup,dialog) :is(.btn-secondary,.btn-outline-secondary,.swal2-cancel,#cancel-filters) {
+  --action-fill: transparent;
+  --action-border: color-mix(in srgb, var(--slip-muted) 40%, var(--slip-border));
+  --action-text: var(--slip-text);
+  --action-hover: var(--slip-page);
+}
+body :is(.modal-content,.swal2-popup,dialog) :is(.btn-outline-primary,.btn-outline-success,.dialog-secondary,#resetApprovedFilters) {
+  --action-fill: transparent;
+  --action-border: var(--slip-accent);
+  --action-text: var(--slip-accent);
+  --action-hover: var(--slip-accent-soft);
+}
+body .swal2-popup:not(.template-menu) .swal2-actions :is(.swal2-confirm,.swal2-deny,.swal2-cancel),
+body :is(.modal-content,.swal2-popup) .btn:is(.btn-primary,.btn-secondary,.btn-success,.btn-danger,.btn-outline-primary,.btn-outline-secondary,.btn-outline-success,#resetApprovedFilters),
+body .monitoring-content dialog .filter-actions button {
+  background: var(--action-fill) !important;
+  border: 1px solid var(--action-border, var(--action-fill)) !important;
+  color: var(--action-text) !important;
+  border-radius: var(--slip-input-radius);
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+body .swal2-popup:not(.template-menu) .swal2-actions :is(.swal2-confirm,.swal2-deny,.swal2-cancel),
+body .modal-footer .btn, body .monitoring-content dialog .filter-actions button {
+  min-height: var(--dialog-action-height);
+  padding: .5rem .875rem;
+  margin: 0;
+}
+body :is(.swal2-popup:not(.template-menu) .swal2-actions,.modal-footer,.filter-actions) button:enabled:hover {
+  background: var(--action-hover) !important;
+}
+body .swal2-popup .swal2-actions button:disabled { opacity: .55; cursor: not-allowed; }
+body .swal2-container .swal2-toast {
+  padding: .75rem;
+  /* SweetAlert spans the icon and close control across 98 implicit rows. */
+  gap: 0 .5rem;
+  border-radius: .75rem;
+}
+body .swal2-popup.swal2-toast .swal2-icon {
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  border-radius: .625rem;
+}
+body .swal2-popup.swal2-toast :is(.swal2-title,.swal2-html-container,.swal2-actions) {
+  margin: 0;
+  padding: 0;
+  font-size: .875rem;
+}
+body .swal2-popup.swal2-toast .swal2-actions { width: auto; margin-top: .5rem; }
+body .swal2-popup.swal2-toast .swal2-html-container { margin-top: .25rem; }
+body .swal2-popup.swal2-toast .swal2-close { align-self: start; }
+@media (max-width: 991.98px) {
+  body :is(.modal-content,.swal2-popup,dialog) {
+    --dialog-action-height: 44px;
+    --dialog-inset: .875rem;
+  }
+  body .modal-content:has(> form > .modal-body) { max-height: calc(100dvh - 1rem); }
+  body .swal2-container .swal2-popup:not(.swal2-toast) { padding: 1rem; }
+  body .swal2-popup :is(.swal2-input,.swal2-select) { font-size: 1rem; }
+  body .swal2-popup .swal2-actions { width: 100%; }
+  body .swal2-popup:not(.template-menu,.swal2-toast) .swal2-actions button { flex: 1 1 auto; }
 }

@@ -148,9 +148,11 @@ function initWithdrawHandler() {
 
     Swal.fire({
       title: 'Withdraw Gas Slip?',
+      iconHtml: '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>',
       text: 'Are you sure you want to withdraw this gas slip?',
       icon: 'warning',
       showCancelButton: true,
+      customClass: { confirmButton: 'dialog-danger' },
       confirmButtonText: 'Yes, Withdraw',
       cancelButtonText: 'Cancel'
     }).then((result) => {
@@ -306,6 +308,9 @@ function handleGasSlipAction(btnId, url, title, text, confirm = null) {
       Swal.fire({
         icon: 'question',
         title: confirm.title,
+        iconHtml: btnId === '#approveBtn'
+          ? '<i class="fa-solid fa-circle-check" aria-hidden="true"></i>'
+          : '<i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>',
         text: confirm.text,
         showCancelButton: true,
         confirmButtonText: 'Yes',

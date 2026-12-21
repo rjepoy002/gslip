@@ -299,6 +299,8 @@ const result = await Swal.fire({
     title: 'Reject Gas Slip?',
     input: 'textarea',
     inputLabel: 'Reason for Rejection',
+    iconHtml: '<i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i>',
+    customClass: { confirmButton: 'dialog-danger' },
     inputPlaceholder: 'Enter the reason for rejecting this gas slip...',
     inputAttributes: {
         'aria-label': 'Reason for rejection'
