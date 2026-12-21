@@ -139,58 +139,136 @@ body.dark-mode .bulk-acknowledgment-dialog { --bulk-verification-border: var(--b
 /* The individual SweetAlert textarea is 1.125em of its 16px popup. Here its
    parent is already the 18px HTML body, so inherit to avoid scaling twice. */
 .bulk-confirmation-dialog .bulk-rejection-reason { display: block; width: 100%; min-height: 6.75em; margin: 0; font-size: inherit; line-height: 1.5; }
-.bulk-groups-dialog { --bulk-border:var(--slip-border); --bulk-muted:var(--slip-muted); --bulk-ink:var(--slip-text); --bulk-soft:var(--slip-page); --bulk-accent:var(--slip-accent); --bulk-active:var(--slip-accent-soft); display: flex !important; flex-direction: column; max-width: calc(100vw - 24px); max-height: calc(100dvh - 32px); padding: 0 0 20px; border-radius: 12px; }
-.bulk-groups-dialog .swal2-close { position: absolute; top: 6px; right: 6px; }
-.bulk-groups-dialog .swal2-title { padding: 22px 48px 0; font-size: 1.35rem; }
-.bulk-groups-dialog .swal2-html-container { flex: 1 1 auto; margin: 12px 24px 0; padding: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; font-size: .875rem; text-align: left; }
-.bulk-groups-subtitle { margin: 0 0 18px; color: #64748b; }
-.bulk-group-card { padding: 14px; margin-bottom: 12px; border: 1px solid #dbe3ee; border-radius: 8px; }
-.bulk-group-caption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
-.bulk-group-caption strong { overflow-wrap: anywhere; }
-.bulk-group-caption span { color: #64748b; font-size: .75rem; }
-.bulk-editor-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.bulk-create-row { margin-bottom: 18px; }
-.bulk-editor-row .form-control { flex: 1 1 0; width: 0; min-width: 0; min-height: 36px; }
-.bulk-editor-actions { display: flex; flex: 0 0 auto; gap: 6px; }
-.bulk-groups-dialog .bulk-editor-row .btn { flex: 0 0 auto; min-width: 66px; min-height: 36px; white-space: nowrap; padding: 6px 12px; font-size: .8125rem; }
-.bulk-groups-dialog .chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.bulk-groups-dialog .chips .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; margin: 0 !important; font-size: .8125rem; }
-.bulk-groups-dialog .suggestions { max-height: 180px; overflow-y: auto; }
-.bulk-editor-section { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--bulk-border); }
-.bulk-editor-section h3 { margin: 0 0 10px; font-size: .9375rem; font-weight: 700; color: inherit; }
-.bulk-details-section { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-.bulk-group-picker { display: flex; flex-wrap: wrap; gap: 7px; }
-.bulk-group-pill { max-width: 100%; border: 1px solid var(--bulk-border); border-radius: 20px; padding: 7px 12px; color: inherit; background: transparent; font: inherit; overflow-wrap: anywhere; text-align: left; }
-.bulk-group-pill[aria-pressed="true"] { border-color: var(--bulk-accent); background: var(--bulk-active); color: var(--bulk-accent); font-weight: 600; }
-.bulk-groups-dialog .bulk-group-card { padding: 0; margin: 0; border: 0; }
-.bulk-group-details-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-.bulk-group-title { flex: 1 1 180px; min-width: 0; }
-.bulk-group-title h4 { margin: 0 0 3px; font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
-.bulk-group-title > span,.bulk-name-help { color: var(--bulk-muted); font-size: .8125rem; }
-.bulk-groups-dialog .bulk-editor-actions .btn { min-height: 36px; white-space: nowrap; }
-.bulk-delete-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; padding: 7px; }
-.bulk-delete-icon svg { width: 18px; height: 18px; }
-.bulk-rename-form { margin-bottom: 14px; }
-.bulk-delete-confirm { padding: 12px; margin-bottom: 14px; border: 1px solid var(--bulk-border); border-radius: 8px; background: var(--bulk-soft); }
+/* Manage Groups uses the shared SweetAlert surface, controls and focus ring. */
+body .swal2-container .bulk-groups-dialog {
+  --group-gap: clamp(12px, 3vw, 18px);
+  display: flex !important;
+  flex-direction: column;
+  padding: var(--group-gap);
+  border-radius: 14px;
+}
+.bulk-groups-dialog .swal2-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  font-size: 1.5rem;
+}
+body .bulk-groups-dialog .swal2-title {
+  padding: 0 2rem 0 0;
+  font-size: 1.0625rem;
+  text-align: left;
+}
+.bulk-groups-dialog .swal2-title i {
+  flex: none;
+  width: 36px;
+  line-height: 36px;
+  text-align: center;
+  background: var(--slip-accent-soft);
+  color: var(--slip-accent);
+  border-radius: var(--slip-radius);
+  font-size: 1rem;
+}
+.bulk-groups-dialog .swal2-title small {
+  display: block;
+  margin-top: 2px;
+  color: var(--slip-muted);
+  font-size: .8125rem;
+  font-weight: 400;
+}
+body .bulk-groups-dialog .swal2-html-container {
+  margin: var(--group-gap) -4px 0;
+  padding: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  font-size: .8125rem;
+  text-align: left;
+}
+.bulk-editor-section + .bulk-editor-section { margin-top: var(--group-gap); }
+.bulk-editor-section h3, .bulk-group-title h4 { margin: 0 0 8px; font-size: .875rem; font-weight: 600; }
+.bulk-editor-section h3 i, .bulk-group-title h4 { color: var(--slip-accent); }
+.bulk-editor-row, .bulk-editor-actions, .bulk-group-details-header,
+.bulk-group-picker, .bulk-groups-dialog .chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bulk-editor-row .form-control, .bulk-search, .bulk-group-title { flex: 1; min-width: 0; }
+.bulk-groups-dialog .form-control {
+  min-height: 40px;
+  padding: .45rem .625rem;
+  background: var(--slip-card-bg);
+  border-color: var(--slip-border);
+  border-radius: var(--slip-input-radius);
+  color: var(--slip-text);
+  font-size: .875rem;
+}
+.bulk-groups-dialog .btn { min-height: 40px; white-space: nowrap; }
+.bulk-groups-dialog .bulk-editor-row .btn { padding-inline: .75rem; font-size: .8125rem; }
+.bulk-group-picker, .bulk-groups-dialog .chips, .bulk-editor-actions { flex-wrap: wrap; gap: 6px; }
+.bulk-group-pill, .bulk-name-chip {
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--slip-border);
+  border-radius: 2rem;
+  color: var(--slip-text);
+  background: var(--slip-card-bg);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.bulk-group-pill:hover, .bulk-name-chip:hover { border-color: var(--slip-accent); }
+.bulk-group-pill[aria-pressed="true"] {
+  background: var(--slip-accent-soft);
+  border-color: var(--slip-accent);
+  color: var(--slip-accent);
+  font-weight: 600;
+}
+.bulk-group-card {
+  padding: clamp(10px, 2vw, 14px);
+  background: var(--slip-accent-soft);
+  border: 1px solid var(--slip-border);
+  border-radius: var(--slip-radius);
+}
+.bulk-group-title h4 { margin-bottom: 2px; }
+.bulk-group-title span, .bulk-name-help { font-size: .75rem; color: var(--slip-muted); }
+.bulk-group-details-header, .bulk-name-help, .bulk-rename-form, .bulk-delete-confirm { margin: 0 0 12px; }
+.bulk-group-details-header .btn { width: 40px; padding: 0; }
+.bulk-groups-dialog .chips { margin-bottom: 6px; }
+.bulk-name-chip { border-radius: var(--slip-input-radius); padding: 5px 9px; }
+.bulk-delete-confirm, .bulk-empty, .bulk-editor-message:not(:empty) {
+  padding: 10px;
+  background: var(--slip-page);
+  border-radius: var(--slip-input-radius);
+}
+.bulk-empty { color: var(--slip-muted); }
 .bulk-delete-confirm p { margin: 6px 0 10px; }
-.bulk-name-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 5px 9px; border: 1px solid var(--bulk-border); border-radius: 6px; background: var(--bulk-soft); color: inherit; font: inherit; font-size: .8125rem; text-align: left; overflow-wrap: anywhere; }
-.bulk-name-chip:hover { border-color: var(--bulk-accent); }
-.bulk-groups-dialog .chips { margin-bottom: 8px; }
-.bulk-name-help { margin: 0 0 14px; }
-.bulk-editor-message { margin-top: 12px; font-size: .8125rem; color: var(--bulk-accent); }
-.bulk-editor-message:empty { display: none; }
-.bulk-groups-dialog button:focus-visible { outline: 2px solid var(--bulk-accent); outline-offset: 2px; }
-body.dark-mode .bulk-group-card { border-color: #374151; }
-body.dark-mode .bulk-groups-subtitle,
-body.dark-mode .bulk-group-caption span { color: #cbd5e1; }
+.bulk-editor-message:not(:empty) { margin-top: 10px; color: var(--slip-accent); }
+.bulk-groups-dialog .form-label { font-weight: 600; margin-bottom: 5px; }
+.bulk-search { position: relative; }
+.bulk-search i { position: absolute; top: 50%; transform: translateY(-50%); left: .6rem; color: var(--slip-muted); pointer-events: none; }
+.bulk-search .form-control { padding-left: 1.85rem; }
+.bulk-groups-dialog .suggestions {
+  max-height: 180px;
+  overflow-y: auto;
+  --bs-list-group-bg: var(--slip-card-bg);
+  --bs-list-group-color: var(--slip-text);
+  --bs-list-group-action-color: var(--slip-text);
+  --bs-list-group-border-color: var(--slip-border);
+  --bs-list-group-action-hover-bg: var(--row-hover);
+  --bs-list-group-action-hover-color: var(--slip-text);
+  --bs-list-group-active-bg: var(--slip-primary);
+  --bs-list-group-active-border-color: var(--slip-primary);
+}
+.bulk-groups-dialog .suggestions:not(:empty) { margin-top: 5px; }
+.bulk-groups-dialog button:focus-visible { outline: 2px solid var(--slip-accent); outline-offset: 2px; }
+.bulk-groups-dialog button:disabled { opacity: .6; }
 @media (max-width: 480px) {
-  .bulk-groups-dialog .swal2-html-container { margin-right: 16px; margin-left: 16px; }
-  .bulk-group-card { padding: 10px; }
-  .bulk-editor-row { flex-wrap: wrap; align-items: stretch; }
-  .bulk-editor-row .form-control { flex: 1 1 100%; width: 100%; }
-  .bulk-editor-actions { width: 100%; }
-  .bulk-group-picker { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 3px; }
-  .bulk-group-pill { flex: 0 0 auto; max-width: calc(100% - 6px); }
+  .bulk-rename-form { flex-direction: column; align-items: stretch; }
+  .bulk-groups-dialog .form-control { font-size: 1rem; }
+  .bulk-group-pill, .bulk-name-chip { min-height: 40px; }
 }
 
 /* The original rows, number badges and selection controls serve both layouts. */

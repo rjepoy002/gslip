@@ -236,7 +236,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard | e-GSlip</title>
+  <title>Recommended Gas Slips | e-GSlip</title>
 
     <!-- CSS -->
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -246,11 +246,12 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
     
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
 
-<body>
+<body class="recommended-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
@@ -321,7 +322,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                         <?= htmlspecialchars(formatRequestedBy($row['requested_by'])); ?>
                       </td>
 
-                      <td class="text-truncate" style="max-width: 240px;">
+                      <td>
                         <?= htmlspecialchars(formatPurpose($row['purpose'] ?? '')); ?>
                       </td>
 
@@ -333,16 +334,16 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                         <?php
                           switch ($row['status']) {
                             case 'pending':
-                              echo '<span>For Recommendation</span>';
+                              echo '<span class="pending-status bg-info-subtle text-info-emphasis">For Recommendation</span>';
                               break;
                             case 'recommended':
-                              echo '<span>For Approval</span>';
+                              echo '<span class="pending-status bg-warning-subtle text-warning-emphasis">For Approval</span>';
                               break;
                             case 'cancelled':
-                              echo '<span>Cancelled</span>';
+                              echo '<span class="pending-status bg-danger-subtle text-danger-emphasis">Cancelled</span>';
                               break;
                             default:
-                              echo '<span>Unknown</span>';
+                              echo '<span class="pending-status bg-secondary-subtle text-secondary-emphasis">Unknown</span>';
                           }
                         ?>
                       </td>

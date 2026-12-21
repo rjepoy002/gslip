@@ -2781,13 +2781,13 @@ body .slip-empty > p {
 }
 
 /* Shared title icon surface for dashboard and queue pages. */
-body:is(.account-approvals,.approved-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
+body:is(.account-approvals,.approved-page,.recommended-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
 .dashboard-content,
 :is(.modal-content,.swal2-popup,dialog) {
   --slip-radius: .625rem;
   --slip-accent-soft: #e7f3ed;
 }
-body.dark-mode:is(.account-approvals,.approved-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
+body.dark-mode:is(.account-approvals,.approved-page,.recommended-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
 .dark-mode .dashboard-content,
 .dark-mode :is(.modal-content,.swal2-popup,dialog) {
   --slip-accent-soft: #254338;
@@ -2797,6 +2797,7 @@ body.dark-mode:is(.account-approvals,.approved-page,.pending-page,.drafts-page,.
 :is(.modal-content,.swal2-popup,dialog),
 body.account-approvals,
 body.approved-page,
+body.recommended-page,
 body.pending-page,
 body.drafts-page,
 body.templates-page,
@@ -2821,6 +2822,7 @@ body.gas-slip-create {
 .dark-mode :is(.modal-content,.swal2-popup,dialog),
 body.account-approvals.dark-mode,
 body.approved-page.dark-mode,
+body.recommended-page.dark-mode,
 body.pending-page.dark-mode,
 body.drafts-page.dark-mode,
 body.templates-page.dark-mode,

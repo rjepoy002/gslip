@@ -3,7 +3,7 @@
 
     <small class="text-muted">
         Showing page <?= $page ?> of <?= $totalPages ?>
-        (<?= number_format($totalRecords) ?> records)
+        (<?= number_format($totalRecords) ?> <?= ($bulkPageContext ?? '') === 'recommended' && (int)$totalRecords === 1 ? 'record' : 'records' ?>)
     </small>
     <?php if ($totalPages > 1): ?>
     <nav>
