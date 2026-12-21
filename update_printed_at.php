@@ -43,9 +43,11 @@ $userId = (int)$_SESSION['user_id'];
 $role = (string)$_SESSION['role'];
 $printOnceEnabled = isPrintOnceEnabled($conn);
 
+$printColumns = printAccessColumnsSql($userId);
 $selectStmt = $conn->prepare(
-    'SELECT id, user_id, recommended_by, approved_by, status '
-    . 'FROM gas_slips WHERE id = ? FOR UPDATE'
+    "SELECT gs.id, gs.status, $printColumns
+     FROM gas_slips gs LEFT JOIN users u ON u.id = gs.user_id
+     WHERE gs.id = ? FOR UPDATE"
 );
 $firstPrintStmt = $conn->prepare(
     "UPDATE gas_slips SET status = 'printed', printed_at = COALESCE(printed_at, NOW()) "

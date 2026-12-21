@@ -10,28 +10,44 @@ const records=[1,2,3].map(id=>({id,gs_id:id,gas_slip_id:'202601300018'+id,
   validity_until:id===1?'2099-12-17':'2020-12-17',transaction_type:id===2?'advance':'normal',
   date_issued:'2026-01-30',approved_at:'2026-01-31',printed_at:null,route_path:'Test route'}));
 const views={pending:'pending_gas_slips.php',recommended:'recommended_gas_slips.php',approved:'approved_slips.php'};
-function render(view,regular,empty,group){
-  const source=fs.readFileSync(path.join(root,views[view]),'utf8');
+function render(view,regular,empty,group,pageNumber){
+  const source=fs.readFileSync(path.join(root,views[view]),'utf8').replace(/\r\n/g,'\n');
   const start=source.indexOf('<div class="bulk-table-scroll"');
   const table=source.slice(start,source.indexOf('?>',source.indexOf("include 'includes/pagination.php'",start))+2);
   const rows=empty?[]:records.map(row=>({...row,status:view==='pending'?['pending','recommended','rejected'][row.id-1]:view}));
+  const approved=view==='approved';
+  if(approved&&rows.length){
+    rows.forEach(row=>Object.assign(row,{user_id:20,recommended_by:11,approved_by:pageNumber===4?30:10}));
+    if(pageNumber!==4)Object.assign(rows[1],{approved_by:30,authorized_print_approver:10});
+    Object.assign(rows[2],{status:'printed',printed_at:'2026-02-01',route_path:'Destination'.repeat(18)});
+    rows.push({...rows[0],gs_id:4,gas_slip_id:'2026013000184',approved_by:30});
+  }
+  const selection=approved?source.slice(source.indexOf('$approvedRows ='),source.indexOf('$bulkPageTitle =')):'';
+  const approvedScripts=approved?source.slice(source.indexOf('<script>\ndocument.querySelector'),source.indexOf('<script src="assets/js/notifications.js"'))
+    +source.slice(source.lastIndexOf('<script>'),source.lastIndexOf('</script>')+9):'';
   return execFileSync('php',['-r',`
     require 'includes/display_format.php';
+    require 'includes/print_access.php';
     $_SESSION=['user_id'=>10,'is_recommender'=>${!regular}];
     $bulkPageContext='${view}';$bulkPageTitle=ucfirst($bulkPageContext).' Gas Slips';
+    ${approved?"$bulkPageSubtitle='Overview of gas slip requests that have been approved';":''}
     $_GET['bulk_group']=${group};$hasDates=false;$search='';
     $page=3;$totalPages=8;$totalRecords=${empty?0:80};$printOnceEnabled=true;
-    $result=new class {public $num_rows=${rows.length};public $rows;function fetch_assoc(){return array_shift($this->rows);}};
+    $result=new class {public $num_rows=${rows.length};public $rows;function fetch_assoc(){return array_shift($this->rows);}function fetch_all($mode){return $this->rows;}};
     $result->rows=json_decode(stream_get_contents(STDIN),true);
+    $userId=10;$role='user';${selection}
     ?><!doctype html><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <?php foreach(['bootstrap.min','style','bulk-processing','mobile'] as $file) echo '<link rel="stylesheet" href="assets/css/'.$file.'.css">'; ?>
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
-    ${view==='pending'?'<link rel="stylesheet" href="assets/css/pending.css"><body class="pending-page">':''}
+    ${view!=='recommended'?'<link rel="stylesheet" href="assets/css/pending.css">':''}
+    ${approved?'<link rel="stylesheet" href="assets/css/approved.css"><link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">':''}
+    <body class="${view}-page">
     <div class="app-content"><main class="main-content"><div class="panel-container">
     <?php include 'includes/bulk_processing_ui.php'; ?>${table}
     </div></main></div>
     <?php include 'includes/gas_slip_details_modal.php';include 'includes/autorefresh.php';?>
     <script src="assets/js/bootstrap.bundle.min.js"></script><script src="assets/js/app-ui.js"></script><script src="assets/js/gas-slip.js"></script>
+    ${approvedScripts}
   `],{cwd:root,input:JSON.stringify(rows),encoding:'utf8'});
 }
 (async()=>{
@@ -45,6 +61,7 @@ function render(view,regular,empty,group){
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),file=url.pathname.slice(1);
     if(file.startsWith('assets/')) return route.fulfill({path:path.join(root,file)});
+    if(file==='print_gas_slip.php')return route.fulfill({body:'Fixture print handoff'});
     if(file==='bulk_processing.php'){
       const data=req.postDataJSON();
       assert.equal(data.op,'state');
@@ -59,14 +76,14 @@ function render(view,regular,empty,group){
     }
     if(file==='includes/sync_permissions.php')return route.fulfill({json:{success:true,logged_in:true}});
     const group=Number(url.searchParams.get('bulk_group')||0);
-    return route.fulfill({contentType:'text/html',body:render(file,url.searchParams.has('regular'),empty||group===2,group)});
+    return route.fulfill({contentType:'text/html',body:render(file,url.searchParams.has('regular'),empty||group===2,group,Number(url.searchParams.get('page')))});
   });
   for(const target of ['list.test/pending','approve.test/pending?bulk_group=1','list.test/pending?regular','list.test/recommended','list.test/approved']){
     await page.goto('http://'+target);
     const bulk=target.includes('pending')&&!target.includes('regular');
     if(bulk) await page.waitForSelector('.bulk-check');
     await page.evaluate(()=>document.fonts.ready);
-    for(const width of [320,360,375,390,430,992,1280]){
+    for(const width of [320,360,375,390,430,768,992,1280]){
       await page.setViewportSize({width,height:820});
       await page.evaluate(dark=>document.body.classList.toggle('dark-mode',dark),width===430);
       await page.waitForTimeout(280);
@@ -91,6 +108,26 @@ function render(view,regular,empty,group){
         assert.equal(await page.locator('.expired-row').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 241, 242)');
         assert.equal(await page.locator('.bulk-table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
         if(width>=992)assert.deepEqual(await page.locator('.pending-status').allTextContents(),['For Recommendation','For Approval','Rejected']);
+      }
+      if(target.endsWith('approved')){
+        assert.equal(await page.locator('.print-check').count(),2);
+        assert.equal(await page.locator('[data-id="3"] .print-check').count(),0);
+        assert(await page.locator('[data-id="4"]').isVisible());
+        assert.equal(await page.locator('[data-id="4"] .print-check').count(),0);
+        assert(await page.locator('#printSelected').isVisible());
+        assert.equal(await page.locator('.print-check:checked').count(),0);
+        assert(await page.locator('[title="Printed"]').isVisible());
+        assert.equal(await page.locator('.bulk-table-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+        if(width>=992)assert.equal(await page.locator('thead th:visible').count(),8);
+        else {
+          const toggle=page.locator('[data-id="3"] .approved-expand');
+          assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+          await toggle.tap();
+          assert.equal(await page.locator('.approved-field:visible').count(),5);
+          assert(await page.locator('#route-3').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+          await toggle.press('Enter');
+          assert.equal(await page.locator('.approved-field:visible').count(),0);
+        }
       }
       if(width>=992)continue;
       const metrics=await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('.panel-container,.bulk-table-scroll,.slip-list-line')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
@@ -127,8 +164,22 @@ function render(view,regular,empty,group){
       assert.equal(await page.locator('#bulk-selected-count').innerText(),'2 selected');
     }else assert.equal(await page.locator('#bulk-action,.bulk-check').count(),0);
     if(target.endsWith('approved')){
+      await page.locator('.print-check').first().tap();
+      assert.equal(await page.locator('.approved-field:visible').count(),0);
+      await page.locator('.approved-expand').first().tap();
+      assert.equal(await page.locator('.print-check:checked').count(),1);
       await page.locator('label[for=checkAll]').tap();
-      assert.equal(await page.locator('#print-selected-count').innerText(),'3 selected');
+      assert.equal(await page.locator('#print-selected-count').innerText(),'2 selected');
+      await Promise.all([page.waitForEvent('load'),page.locator('#printSelected').tap()]);
+      assert.equal(new URL(page.url()).searchParams.get('ids'),'1,2');
+      await page.goto('http://'+target);
+      await Promise.all([page.waitForEvent('load'),page.locator('.page-link').last().tap()]);
+      assert.equal(new URL(page.url()).searchParams.get('page'),'4');
+      assert.equal(await page.locator('.gas-slip-row').count(),4);
+      assert.equal(await page.locator('#printSelected,#checkAll,#print-selected-count,.print-check').count(),0);
+      await Promise.all([page.waitForEvent('load'),page.evaluate(()=>{void refreshDashboard()})]);
+      assert.equal(await page.locator('#printSelected,#checkAll,#print-selected-count,.print-check').count(),0);
+      assert(await page.locator('.advance-withdrawal-tag').isVisible());
     }
     assert.equal(await page.locator('#gasSlipModal').isVisible(),false);
     const before=opened;

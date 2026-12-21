@@ -1,0 +1,116 @@
+/* The shared queue stylesheet handles the panel, header, table and pager. */
+.approved-page .bulk-print-actions {
+  justify-content: space-between;
+  gap: .5rem;
+  margin-block: .5rem;
+}
+.approved-page .bulk-print-actions :is(#printSelected,.approved-filter-toggle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 40px;
+  font-size: .8125rem;
+  font-weight: 600;
+  border-radius: var(--slip-input-radius);
+}
+.approved-page #printSelected,
+.approved-page #filterModal .btn-primary,
+.approved-page .approved-filter-toggle {
+  --bs-btn-bg: var(--slip-primary);
+  --bs-btn-border-color: var(--slip-primary);
+  --bs-btn-hover-bg: var(--slip-primary-hover);
+  --bs-btn-hover-border-color: var(--slip-primary-hover);
+  --bs-btn-hover-color: white;
+  --bs-btn-active-bg: var(--slip-primary-hover);
+  --bs-btn-active-border-color: var(--slip-primary-hover);
+  --bs-btn-disabled-bg: var(--slip-primary);
+  --bs-btn-disabled-border-color: var(--slip-primary);
+}
+.approved-page .bulk-print-actions .approved-filter-toggle {
+  --bs-btn-bg: transparent;
+  --bs-btn-color: var(--slip-accent);
+  --bs-btn-border-color: var(--slip-accent);
+}
+body.approved-page .approved-chips button,
+body.approved-page .bulk-print-actions .approved-filter-toggle .badge {
+  background: var(--slip-accent-soft) !important;
+  border-color: var(--slip-border);
+  color: var(--slip-accent) !important;
+}
+.approved-page #filterModal {
+  --bs-primary: var(--slip-primary);
+  --edge: var(--slip-border);
+  --soft: var(--row-even);
+  --ink: var(--slip-text);
+  --surface: var(--slip-card-bg);
+  --hint: var(--slip-muted);
+}
+.approved-page #filterModal input:focus,
+.approved-page .bulk-print-actions button:focus-visible {
+  border-color: var(--slip-accent);
+  box-shadow: 0 0 0 .2rem var(--slip-accent-soft);
+}
+.approved-page #bulk-message:not(:empty):has(+ #bulk-retry[hidden]) {
+  color: var(--slip-accent);
+  padding-block: .5rem;
+}
+.approved-page .styled-table input[type=checkbox] {
+  accent-color: var(--slip-primary);
+  cursor: pointer;
+}
+.approved-page .styled-table tbody tr.gas-slip-row:has(.print-check:checked) {
+  background: var(--slip-accent-soft);
+  box-shadow: inset 3px 0 var(--slip-accent);
+}
+.approved-page .slip-list-number strong { font-weight: 600; }
+.approved-page .approved-label { display: none; }
+
+@media (min-width: 992px) {
+  .approved-page .styled-table thead .group-header th.check-all-cell,
+  .approved-page .styled-table tbody tr.gas-slip-row > td.check-cell {
+    width: 4.25rem;
+    padding: .375rem;
+    text-align: center;
+    font-size: .6875rem;
+  }
+  .approved-page .check-all-cell label,
+  .approved-page #print-selected-count { display: block; white-space: nowrap; }
+  .approved-page .styled-table input[type=checkbox] { width: 16px; height: 16px; vertical-align: middle; }
+  .approved-page .styled-table th:last-child,
+  .approved-page .styled-table th:nth-last-child(5) { width: 12%; }
+}
+@media (max-width: 991.98px) {
+  .approved-page .bulk-navigation .bulk-print-actions { flex: 1 0 100%; }
+  .approved-page .styled-table tbody tr.gas-slip-row { flex-wrap: wrap; }
+  .approved-page .styled-table .gas-slip-row > td.approved-index {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0;
+  }
+  .approved-page .approved-expand {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--slip-accent);
+    border-radius: var(--slip-radius);
+  }
+  .approved-page .approved-expand[aria-expanded=true] i { display: inline-block; transform: rotate(180deg); }
+  .approved-page .styled-table .gas-slip-row > td.slip-list-number { padding-right: 44px; }
+  .approved-page .slip-list-summary > i { display: none; }
+  .approved-page .gas-slip-row:has(.approved-expand[aria-expanded=true]) > td.approved-field {
+    display: grid;
+    grid-template-columns: 6rem minmax(0,1fr);
+    gap: .375rem;
+    flex: 0 0 100%;
+    min-width: 0;
+    padding: .375rem .75rem;
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+  }
+  .approved-page .approved-label { display: inline; font-weight: 600; color: var(--slip-muted); }
+  .approved-page .approved-field:last-child { margin-bottom: .375rem; }
+}

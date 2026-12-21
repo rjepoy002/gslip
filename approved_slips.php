@@ -5,6 +5,7 @@ $bulkPageContext = 'approved';
 
 require_once 'includes/config.php';
 require_once 'includes/gas_slip_access.php';
+require_once 'includes/print_access.php';
 require_once 'includes/pagination_setup.php';
 require_once 'includes/system_settings.php';
 
@@ -58,15 +59,18 @@ $dateTo = !empty($_SESSION['date_to'])
 require_once __DIR__ . '/includes/bulk_processing.php';
 [$listScope, $listArgs] = approvedListSql($userId, $isRecommender, $isApprover, $_SESSION);
 $listScope .= ' AND (' . bulkHistoryGroupSql($conn, (int)$userId, $listFailed) . ')';
+$printColumns = printAccessColumnsSql((int)$userId);
 
 $conn->begin_transaction();
 $totalRecords = (int)$conn->execute_query("SELECT COUNT(*) FROM gas_slips gs WHERE $listScope", $listArgs)->fetch_row()[0];
 $result = $conn->execute_query("
     SELECT gs.id AS gs_id, gs.gas_slip_id, gs.date_issued, gs.requested_by,
+           $printColumns,
            gs.purpose, gs.transaction_type, gs.status, gs.validity_until, gs.printed_at,
            gs.approved_at, v.ownership, v.plate_no, v.brand, v.model,
            CONCAT(MIN(r.origin), ' → ', GROUP_CONCAT(r.destination ORDER BY gsr.id SEPARATOR ' → ')) AS route_path
     FROM gas_slips gs
+    LEFT JOIN users u ON u.id = gs.user_id
     LEFT JOIN vehicles v ON v.id = gs.vehicle_id
     LEFT JOIN gas_slip_routes gsr ON gsr.gas_slip_id = gs.id
     LEFT JOIN routes r ON r.id = gsr.route_id
@@ -84,7 +88,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Dashboard | e-GSlip</title>
+    <title>Approved Gas Slips | e-GSlip</title>
 
     <link rel="stylesheet" href="assets/css/approved-filters.css?v=<?= filemtime(__DIR__ . '/assets/css/approved-filters.css') ?>">
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
@@ -94,6 +98,8 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
     
     <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
+    <link rel="stylesheet" href="assets/css/approved.css?v=<?= filemtime(__DIR__ . '/assets/css/approved.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
 
@@ -101,7 +107,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
 </head>
 
-<body>
+<body class="approved-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
@@ -114,6 +120,15 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
             <!-- Page Header -->
             <?php
+            $approvedRows = $result->fetch_all(MYSQLI_ASSOC);
+            $printableIds = [];
+            foreach ($approvedRows as $row) {
+                $eligible = $row['status'] === 'approved'
+                    || ($row['status'] === 'printed' && !$printOnceEnabled);
+                if ($eligible && canAccessPrintGasSlip($row, (int)$userId, $role)) {
+                    $printableIds[$row['gs_id']] = true;
+                }
+            }
             $bulkPageTitle = 'Approved Gas Slips';
             $bulkPageSubtitle = 'Overview of gas slip requests that have been approved';
             include 'includes/bulk_processing_ui.php';
@@ -141,6 +156,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                     <tr class="group-header">
 
                         <th class="no-modal check-all-cell">
+                            <?php if ($printableIds): ?>
                             <input
                                 type="checkbox"
                                 id="checkAll"
@@ -148,6 +164,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             >
                             <label for="checkAll">Select All</label>
                             <span id="print-selected-count" role="status"></span>
+                            <?php endif; ?>
                         </th>
 
                         <th>No.</th>
@@ -172,7 +189,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                 <tbody>
                     <?php $no = 1; ?>
 
-                    <?php while ($row = $result->fetch_assoc()): ?>
+                    <?php foreach ($approvedRows as $row): ?>
 
                         <tr
                             class="gas-slip-row<?= advanceWithdrawalRowClass($row['transaction_type']) ?>"
@@ -182,12 +199,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
                             <td class="no-modal check-cell">
 
-                                <?php
-                                $canPrintRow = $row['status'] === 'approved'
-                                    || ($row['status'] === 'printed' && !$printOnceEnabled);
-                                ?>
-
-                                <?php if ($canPrintRow): ?>
+                                <?php if (isset($printableIds[$row['gs_id']])): ?>
 
                                     <input
                                         type="checkbox"
@@ -201,8 +213,13 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             </td>
 
 
-                            <td>
-                                <?= $no++; ?>
+                            <td class="approved-index">
+                                <span class="d-none d-lg-inline"><?= $no++; ?></span>
+                                <button type="button" class="approved-expand no-modal d-lg-none"
+                                    aria-label="Additional information for gas slip <?= htmlspecialchars($row['gas_slip_id']) ?>"
+                                    aria-expanded="false" aria-controls="approved-<?= (int)$row['gs_id'] ?> requester-<?= (int)$row['gs_id'] ?> purpose-<?= (int)$row['gs_id'] ?> route-<?= (int)$row['gs_id'] ?> printed-<?= (int)$row['gs_id'] ?>">
+                                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                </button>
                             </td>
 
 
@@ -304,8 +321,8 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             </td>
 
 
-                            <td>
-
+                            <td id="approved-<?= (int)$row['gs_id'] ?>" class="approved-field">
+                                <span class="approved-label">Date Approved</span>
                                 <?= date(
                                     'M d, Y · h:i A',
                                     strtotime($row['approved_at'])
@@ -314,8 +331,8 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             </td>
 
 
-                            <td>
-
+                            <td id="requester-<?= (int)$row['gs_id'] ?>" class="approved-field">
+                                <span class="approved-label">Requested By</span>
                                 <?= htmlspecialchars(
                                     formatRequestedBy($row['requested_by'])
                                 ); ?>
@@ -323,11 +340,8 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             </td>
 
 
-                            <td
-                                class="text-truncate"
-                                style="max-width: 240px;"
-                            >
-
+                            <td id="purpose-<?= (int)$row['gs_id'] ?>" class="approved-field">
+                                <span class="approved-label">Purpose</span>
                                 <?= htmlspecialchars(
                                     formatPurpose($row['purpose'] ?? '')
                                 ); ?>
@@ -335,8 +349,8 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             </td>
 
 
-                            <td>
-
+                            <td id="route-<?= (int)$row['gs_id'] ?>" class="approved-field">
+                                <span class="approved-label">Route</span>
                                 <?= htmlspecialchars(
                                     formatRoute($row['route_path'])
                                 ); ?>
@@ -344,8 +358,8 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
                             </td>
 
 
-                            <td>
-
+                            <td id="printed-<?= (int)$row['gs_id'] ?>" class="approved-field">
+                                <span class="approved-label">Date Printed</span>
                                 <?= !empty($row['printed_at'])
 
                                     ? date(
@@ -362,7 +376,7 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
                         </tr>
 
-                    <?php endwhile; ?>
+                    <?php endforeach; ?>
                 </tbody>
 
             </table>
@@ -509,6 +523,12 @@ $totalPages = max(1, ceil($totalRecords / $recordsPerPage));
 
 <script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>"></script>
 <script src="assets/js/gas-slip.js"></script>
+<script>
+document.querySelector('.approved-page .bulk-table-scroll')?.addEventListener('click', event => {
+    const button = event.target.closest('.approved-expand');
+    if (button) button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+});
+</script>
 <script src="assets/js/notifications.js"></script>
 
 <?php if (!empty($_SESSION['print_error'])): ?>
@@ -558,7 +578,7 @@ endif;
 
 document
     .getElementById('printSelected')
-    .addEventListener('click', function () {
+    ?.addEventListener('click', function () {
 
         const checked =
             Array.from(document.querySelectorAll('.bulk-table-scroll .print-check:checked:enabled'))

@@ -22,6 +22,7 @@ if (
 $userId = (int)$_SESSION['user_id'];
 $role = (string)$_SESSION['role'];
 $printOnceEnabled = isPrintOnceEnabled($conn);
+$printColumns = printAccessColumnsSql($userId);
 
 function denyPrintAccess(string $message): void
 {
@@ -62,10 +63,8 @@ foreach ($idsArray as $id) {
             gs.requested_by,
             gs.purpose, gs.transaction_type,
             gs.status,
-            gs.recommended_by,
-            gs.approved_by,
+            $printColumns,
             gs.approved_at,
-            u.id AS user_id,
             u.department_id,
             u.area_id,
             v.plate_no,

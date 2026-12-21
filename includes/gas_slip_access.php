@@ -25,11 +25,13 @@ function gasSlipPermissionSql($permission, $userId)
         (policy_vehicle.ownership <> 'private' AND $assigned)
         OR (policy_vehicle.ownership = 'private' AND $departmentApprover AND NOT $privateApprover)))";
     $independent = gasSlipIndependentApprovalSql($id);
-    $approve = "(gs.status = 'recommended' AND $independent AND (
+    // Separate the actor's authority from the stage at which approval can occur.
+    $approvalScope = "($independent AND (
         (policy_vehicle.ownership = 'private' AND $privateApprover
             AND EXISTS (SELECT 1 FROM department_approvers policy_private_da
                 WHERE policy_private_da.user_id = policy_actor.id AND policy_private_da.department_id = policy_actor.department_id))
         OR (policy_vehicle.ownership = 'coop-owned' AND NOT $privateApprover AND $operationalApprover)))";
+    $approve = "(gs.status = 'recommended' AND $approvalScope)";
     $area = recommenderAreaSql('policy_dr.department_id', 'policy_actor.id', 'gs.area_id', 'policy_actor.area_id');
     $currentRecommender = "EXISTS (SELECT 1 FROM department_recommenders policy_dr
         WHERE policy_dr.user_id = policy_actor.id AND policy_dr.department_id = policy_preparer.department_id
@@ -39,6 +41,7 @@ function gasSlipPermissionSql($permission, $userId)
     switch ($permission) {
         case 'recommend': $condition = $recommend; break;
         case 'approve': $condition = $approve; break;
+        case 'print_approval_scope': $condition = "(gs.status IN ('approved','printed') AND $approvalScope)"; break;
         case 'reject': $condition = "($recommend OR $approve)"; break;
         case 'edit': $condition = "(gs.status = 'draft' AND gs.user_id = policy_actor.id)"; break;
         case 'view':

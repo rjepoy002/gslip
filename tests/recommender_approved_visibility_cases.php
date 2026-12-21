@@ -116,9 +116,16 @@ PHP;
     verifyAccess(str_contains(approvedVisibilityHttp('view_gas_slip_modal.php',10,['id'=>507,'mode'=>'json'])['status'],'403'),'Foreign private completed record remains forbidden');
     verifyAccess(!array_intersect([501,502,505,506],bulkIds(bulkRecords($conn,10,'auto'))),'Completed display rows acquire no bulk action eligibility');
 
-    // Exercise unchanged print status endpoint with the disposable schema.
-    foreach(['includes/print_access.php','update_printed_at.php'] as $file)copy(__DIR__.'/../'.$file,$sandbox.'/'.$file);
+    // Exercise print confirmation against current mappings, including batch rollback.
+    copy(__DIR__.'/../update_printed_at.php',$sandbox.'/update_printed_at.php');
     $conn->query("INSERT INTO system_settings VALUES('print_once','1')");
+    $confirmPrint = static fn($actor,$ids) => approvedVisibilityHttp('update_printed_at.php',$actor,[],['ids'=>$ids],true);
+    verifyAccess(str_contains($confirmPrint(30,[504,507])['status'],'403')
+        && $conn->query('SELECT printed_at FROM gas_slips WHERE id=504')->fetch_row()[0] === null,
+        'An unauthorized private record rolls back the manager batch');
+    verifyAccess(str_contains($confirmPrint(31,[504])['status'],'403'),'Unrelated department cannot print a colleague approval');
+    verifyAccess(($confirmPrint(30,[504])['data']['affected_rows']??0)===1,'Current department approver can print a colleague approval');
+    verifyAccess(str_contains($confirmPrint(30,[504])['status'],'403'),'Print Once applies to manager printing');
     verifyAccess((approvedVisibilityHttp('update_printed_at.php',10,[],['ids'=>[502]],true)['data']['success']??false),'Existing creator print permission allows first print through real status endpoint');
     verifyAccess((approvedVisibilityHttp('update_printed_at.php',10,[],['ids'=>[502]],true)['data']['success']??true)===false,'Print Once denies creator reprint through real status endpoint');
     verifyAccess((approvedVisibilityHttp('update_printed_at.php',10,[],['ids'=>[507]],true)['data']['success']??true)===false,'Print endpoint still denies unrelated creator relationship');

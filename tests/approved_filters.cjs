@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(file, 'utf8');
 const source = read('approved_slips.php');
 const modal = source.slice(source.lastIndexOf('<div', source.indexOf('id="filterModal"')),source.indexOf('<script src="assets/js/bootstrap'));
 const chips = source.slice(source.indexOf('<?php if ($filterChips)'),source.indexOf('<!-- APPROVED GAS SLIPS TABLE'));
-const styles = ['approved-filters','bootstrap.min','style','bulk-processing','icons/bootstrap-icons','mobile']
+const styles = ['approved-filters','bootstrap.min','style','bulk-processing','pending','approved','icons/bootstrap-icons','mobile']
     .map(file => '<link rel="stylesheet" href="/assets/css/'+file+'.css">').join('');
 let session = {user_id:1,session_token:'fixture',role:'user',department_id:1,area:1,approved_filter_token:'fixture'};
 const php = (code, post={}) => execFileSync('php',['-r',`
@@ -18,7 +18,7 @@ const php = (code, post={}) => execFileSync('php',['-r',`
     ${code}`],{input:JSON.stringify([session,post]),encoding:'utf8'});
 const save = post => php(read('save_filters.php').slice(5).replace('session_start();','').replace(/exit;\s*$/, 'echo json_encode($_SESSION);'),post);
 function render(){
-    return '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+styles+php(`
+    return '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+styles+'<body class="approved-page">'+php(`
         $search=$_SESSION['approved_slips_search']??'';
         $dateFrom=$_SESSION['date_from']??null; $dateTo=$_SESSION['date_to']??null;
         $hasDates=$dateFrom||$dateTo;

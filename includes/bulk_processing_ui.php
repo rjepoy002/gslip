@@ -5,6 +5,8 @@ $showBulkProcessing = !empty($_SESSION['is_recommender']) || !empty($_SESSION['i
 <div class="page-header bulk-page-header">
  <?php if (($bulkPageContext ?? '') === 'pending'): ?>
   <i class="fa-regular fa-clock" aria-hidden="true"></i>
+ <?php elseif (($bulkPageContext ?? '') === 'approved'): ?>
+  <i class="fa-regular fa-circle-check" aria-hidden="true"></i>
  <?php endif; ?>
  <div class="bulk-page-heading">
   <h1 class="mb-1"><?= htmlspecialchars($bulkPageTitle ?? 'Pending Gas Slips', ENT_QUOTES, 'UTF-8') ?></h1>
