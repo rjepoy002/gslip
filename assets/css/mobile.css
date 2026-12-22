@@ -1022,10 +1022,11 @@ canvas {
     min-height:42px;
     min-width:40px;
   }
-  .app-sidebar .sidebar-bottom { padding-bottom:max(8px,env(safe-area-inset-bottom)); }
+  .app-sidebar .sidebar-bottom { padding-bottom:calc(var(--footer-inset,8px) + env(safe-area-inset-bottom,0px)); }
   .app-sidebar.mobile-open .sidebar-toggle i::before { content:"\f00d"; }
   @media (max-height:450px) {
-    .app-sidebar .sidebar-top, .app-sidebar .sidebar-bottom { padding-block:4px; }
+    .app-sidebar .sidebar-top { padding-block:4px; }
+    .app-sidebar .sidebar-bottom { --footer-inset:4px; padding-top:4px; }
     .app-sidebar .sidebar-utilities { margin-top:2px; padding-top:2px; }
   }
 

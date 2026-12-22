@@ -52,7 +52,8 @@ switch ($role) {
   </div>
 
 
-<nav class="sidebar-nav" aria-label="Main navigation">
+<nav class="sidebar-nav" aria-label="Main navigation" data-user-id="<?= (int) $userId ?>">
+  <div class="sidebar-links" data-group="Workspace">
 
 
   <!-- Dashboard -->
@@ -122,10 +123,8 @@ switch ($role) {
     </a>
   <?php endif; ?>
 
- <div class="nav-separator"></div>
-
-  <!-- Management -->
-  <span class="nav-section">Management</span>
+  </div>
+  <div class="sidebar-links" data-group="Management">
   <?php if ($role === 'recommender'): ?>
     <a href="accounts.php" class="nav-link <?= $current=='accounts.php'?'active':'' ?>">
       <i class="fa-solid fa-users"></i>
@@ -152,6 +151,8 @@ switch ($role) {
   <a href="monitoring.php" class="nav-link <?= $current === 'monitoring.php' ? 'active' : '' ?>"><i class="fa-solid fa-chart-bar"></i><span>Monitoring</span></a>
   <?php endif; ?>
 
+  </div>
+  <div class="sidebar-links" data-group="Administration">
   <!-- Reports -->
   <a href="reports.php" class="nav-link <?= $current=='reports.php'?'active':'' ?>">
     <i class="fa-solid fa-file-lines"></i>
@@ -166,12 +167,23 @@ switch ($role) {
     </a>
   <?php endif; ?>
 
+  </div>
 </nav>
 
-  <?php $sidebarHasProfile = false; include __DIR__ . '/sidebar_account.php'; ?>
+<?php
+$sidebarEmployee = null;
+foreach ($users ?? [] as $sidebarUser) {
+    if ((int) $sidebarUser['id'] === (int) $userId) {
+        $sidebarEmployee = $sidebarUser;
+        break;
+    }
+}
+$sidebarHasProfile = false;
+include __DIR__ . '/sidebar_account.php';
+?>
 </aside>
 
 
 <script src="assets/js/dark-mode.js"></script>
-<script src="assets/js/sidebar-tooltips.js"></script>
+<script src="assets/js/sidebar-tooltips.js?v=<?= filemtime(__DIR__ . '/../assets/js/sidebar-tooltips.js') ?>"></script>
 <script src="assets/js/logout.js" defer></script>

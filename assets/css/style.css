@@ -253,19 +253,37 @@
 }
 .app-sidebar .nav-link i { flex:none; width:18px; font-size:15px; text-align:center; }
 .app-sidebar .nav-section {
-  display:block; margin:12px 10px 6px; font-size:11px; font-weight:600;
-  text-transform:uppercase; letter-spacing:.055em; color:var(--slip-muted);
+  display:flex; align-items:center; justify-content:space-between;
+  width:100%; min-height:34px; padding:6px 10px; margin:0 0 3px;
+  background:transparent; border:0; border-radius:var(--slip-radius);
+  font-size:11px; font-weight:600; text-transform:uppercase;
+  letter-spacing:.055em; color:var(--slip-muted);
 }
-.app-sidebar .nav-separator { background:var(--slip-border); margin:10px; }
+.app-sidebar .nav-section:hover { color:var(--slip-accent); background:var(--row-hover); }
+.app-sidebar .nav-section::after {
+  content:""; width:7px; height:7px; margin-right:3px;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg);
+}
+.app-sidebar .nav-section[aria-expanded="true"]::after { transform:rotate(225deg); }
+.app-sidebar .sidebar-group { display:grid; grid-template-rows:1fr; }
+.app-sidebar .sidebar-group[inert] { grid-template-rows:0fr; }
+.app-sidebar .sidebar-group > .sidebar-links { min-height:0; min-width:0; overflow:hidden; }
+.app-sidebar .sidebar-group + .nav-section { margin-top:4px; }
+@media (prefers-reduced-motion:no-preference) {
+  .app-sidebar .sidebar-group { transition:grid-template-rows .18s ease; }
+  .app-sidebar .nav-section::after { transition:transform .18s ease; }
+}
+.app-sidebar .sidebar-nav .bg-info { --count-color:var(--bs-info); }
+.app-sidebar .sidebar-nav .bg-warning { --count-color:var(--bs-warning); }
+.app-sidebar .sidebar-nav .bg-success { --count-color:var(--slip-accent); }
+.app-sidebar .sidebar-nav .bg-danger { --count-color:var(--slip-error); }
+.app-sidebar .sidebar-nav .badge.is-zero { --count-color:var(--slip-muted); }
 .app-sidebar .sidebar-nav .badge {
   flex:none; min-width:22px; padding:4px 6px; margin-left:auto !important;
   text-align:center; border-radius:1rem; font-size:11px; font-weight:600;
   font-variant-numeric:tabular-nums;
-}
-.app-sidebar .sidebar-nav .badge:is(.bg-info,.bg-warning) { color:#172c28; }
-.app-sidebar .sidebar-nav .badge.is-zero {
-  background:color-mix(in srgb,var(--slip-muted) 14%,var(--slip-card-bg)) !important;
-  color:var(--slip-muted);
+  background:color-mix(in srgb,var(--count-color,var(--slip-muted)) 14%,var(--slip-card-bg)) !important;
+  color:color-mix(in srgb,var(--count-color,var(--slip-muted)) 40%,var(--slip-text));
 }
 .app-sidebar .sidebar-avatar {
   display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:50%;
@@ -282,17 +300,22 @@
 .app-sidebar .user-name strong:is(.role-recommender,.role-private-approver) {
   color:color-mix(in srgb,var(--bs-blue) 55%,var(--slip-text));
 }
-.app-sidebar .user-name strong span, .app-sidebar .user-designation {
+.app-sidebar .user-name .sidebar-employee {
+  min-width:0; min-height:0; padding:0; border:0; background:transparent;
+  color:inherit; font:inherit; text-align:left; cursor:help;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.app-sidebar .user-designation {
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .app-sidebar .sidebar-utilities {
   margin-top:8px; padding-top:6px; border-top:1px solid var(--slip-border);
-  justify-content:space-between;
+  flex-direction:column; gap:4px;
 }
+.app-sidebar .sidebar-utilities button { width:100%; gap:8px; padding-inline:10px; }
+.app-sidebar .sidebar-theme .sidebar-switch { margin-left:auto; }
 @media (max-height:768px) {
   .app-sidebar .sidebar-nav .nav-link { margin-bottom:3px; }
-  .app-sidebar .nav-separator { margin-block:7px; }
-  .app-sidebar .nav-section { margin-block:8px 4px; }
   .app-sidebar .sidebar-utilities { margin-top:5px; padding-top:4px; }
 }
 .app-sidebar .sidebar-theme { white-space:nowrap; font-size:12px; }
@@ -311,8 +334,8 @@
   .app-sidebar.collapsed .sidebar-nav .nav-link > span:not(.badge),
   .app-sidebar.collapsed .sidebar-account:has(.sidebar-edit) .sidebar-avatar { display:none; }
   .app-sidebar.collapsed :is(.nav-link,.sidebar-account,.sidebar-top-row) { justify-content:center; }
-  .app-sidebar.collapsed .sidebar-utilities { flex-direction:column; gap:2px; margin-top:4px; padding-top:4px; }
-  .app-sidebar.collapsed .sidebar-utilities button { width:36px; font-size:16px; }
+  .app-sidebar.collapsed .sidebar-utilities { gap:2px; margin-top:4px; padding-top:4px; }
+  .app-sidebar.collapsed .sidebar-utilities button { width:36px; padding-inline:0; font-size:16px; }
   .app-sidebar.collapsed .sidebar-bottom { padding:8px; }
   .app-sidebar.collapsed .sidebar-nav { padding-inline:6px; }
 }
@@ -1903,17 +1926,21 @@ body .app-sidebar {
 body .app-sidebar :is(.brand-sub,.user-designation,.sidebar-toggle,.sidebar-edit,.sidebar-nav .nav-link i) {
   color:var(--slip-muted);
 }
-body .app-sidebar :is(.nav-link,.user-name strong,.sidebar-theme) > span:not(.badge) { color:inherit; }
+body .app-sidebar :is(.nav-link,.sidebar-theme) > span:not(.badge) { color:inherit; }
 body .app-sidebar :is(.sidebar-nav .nav-link,.sidebar-theme) { color:var(--slip-text); }
 body .app-sidebar :is(.sidebar-nav .nav-link,.sidebar-toggle,.sidebar-edit,.sidebar-theme):hover {
   color:var(--slip-accent); background:var(--row-hover);
 }
+body .app-sidebar .sidebar-account .sidebar-edit { background:var(--slip-accent-soft); color:var(--slip-accent); }
+body .app-sidebar .sidebar-account .sidebar-edit:hover { background:var(--row-hover); }
 body .app-sidebar .sidebar-nav .nav-link.active {
+  box-shadow:inset 3px 0 var(--slip-accent);
   background:var(--slip-accent-soft); color:var(--slip-accent); font-weight:600;
 }
 body .app-sidebar .sidebar-nav .nav-link:is(.active,:hover) i { color:inherit; }
 body .app-sidebar .sidebar-bottom .logout, body .app-sidebar .sidebar-bottom .logout i { color:var(--slip-error); }
-body .app-sidebar .sidebar-bottom .logout:hover { background:color-mix(in srgb,var(--slip-error) 9%,transparent); }
+body .app-sidebar .sidebar-bottom .logout { background:color-mix(in srgb,var(--slip-error) 8%,transparent); }
+body .app-sidebar .sidebar-bottom .logout:hover { background:color-mix(in srgb,var(--slip-error) 15%,transparent); }
 
 /* Cards / containers */
 body.dark-mode .card,
@@ -3324,24 +3351,24 @@ body .swal2-popup.swal2-toast .swal2-close { align-self: start; }
   body .swal2-popup:not(.template-menu,.swal2-toast) .swal2-actions button { flex: 1 1 auto; }
 }
 
-/* Shared sidebar profile only. Keep the header and actions outside the scrolling region. */
+/* Profile and registration forms. Keep the header and actions outside the scrolling region. */
 #editProfileModal {
   --profile-height: 100dvh;
   height: var(--profile-height);
   top: var(--profile-top, 0px);
 }
-#editProfileModal .modal-dialog { max-width: 36rem; margin-inline: auto; width: calc(100% - 1rem); }
-#editProfileModal .modal-content { max-height: 100%; }
-#editProfileModal form { max-height: 100%; overflow: hidden; }
-#editProfileModal :is(.modal-header,.modal-footer) { flex: none; }
-#editProfileModal .modal-body { overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: .75rem; }
-#editProfileModal section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--slip-border); }
-#editProfileModal h6 { color: var(--slip-accent); font-size: 14px; font-weight: 650; margin: 0 0 10px; }
-#editProfileModal .profile-fields { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }
-#editProfileModal .profile-field { grid-column: span 2; }
-#editProfileModal .profile-field:nth-child(n+4) { grid-column: span 3; }
-#editProfileModal label { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
-#editProfileModal :is(.form-control,.form-select) { min-width: 0; min-height: 38px; font-size: 14px; text-transform: none; }
+:is(#editProfileModal,#signupModal) .modal-dialog { max-width: 36rem; margin-inline: auto; width: calc(100% - 1rem); }
+:is(#editProfileModal,#signupModal) .modal-content { max-height: 100%; }
+:is(#editProfileModal,#signupModal) form { max-height: 100%; overflow: hidden; }
+:is(#editProfileModal,#signupModal) :is(.modal-header,.modal-footer) { flex: none; }
+:is(#editProfileModal,#signupModal) .modal-body { overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: .75rem; }
+:is(#editProfileModal,#signupModal) section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--slip-border); }
+:is(#editProfileModal,#signupModal) h6 { color: var(--slip-accent); font-size: 14px; font-weight: 650; margin: 0 0 10px; }
+:is(#editProfileModal,#signupModal) .profile-fields { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }
+:is(#editProfileModal,#signupModal) .profile-field { grid-column: span 2; }
+:is(#editProfileModal,#signupModal) .profile-field:nth-child(n+4) { grid-column: span 3; }
+:is(#editProfileModal,#signupModal) label { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+:is(#editProfileModal,#signupModal) :is(.form-control,.form-select) { min-width: 0; min-height: 38px; font-size: 14px; text-transform: none; }
 #editProfileModal #profile-recommender { max-width: 100%; text-overflow: ellipsis; }
 #editProfileModal #profile-recommender-detail {
   display: block; margin-top: 4px; color: var(--slip-muted); overflow-wrap: anywhere;
@@ -3374,10 +3401,10 @@ body .swal2-popup.swal2-toast .swal2-close { align-self: start; }
   #editProfileModal #pushNotificationButton::after { transition: transform .15s ease; }
 }
 @media (pointer: coarse) {
-  #editProfileModal :is(.form-control,.form-select) { font-size: 16px; }
+  :is(#editProfileModal,#signupModal) :is(.form-control,.form-select) { font-size: 16px; }
 }
 @media (max-width: 575.98px) {
-  #editProfileModal .profile-fields .profile-field { grid-column: 1/-1; }
-  #editProfileModal :is(.form-control,.form-select) { font-size: 16px; min-height: 40px; }
-  #editProfileModal .modal-footer .btn { font-size: 13px; min-height: 42px; padding-inline: 10px; }
+  :is(#editProfileModal,#signupModal) .profile-fields .profile-field { grid-column: 1/-1; }
+  :is(#editProfileModal,#signupModal) :is(.form-control,.form-select) { font-size: 16px; min-height: 40px; }
+  :is(#editProfileModal,#signupModal) .modal-footer .btn { font-size: 13px; min-height: 42px; padding-inline: 10px; }
 }

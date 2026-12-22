@@ -181,7 +181,8 @@ $conn->close();
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="assets/css/mobile.css">
   <link rel="stylesheet" href="assets/css/password-toggle.css">
-  <link rel="stylesheet" href="assets/css/login.css">
+  <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
+  <link rel="stylesheet" href="assets/css/login.css?v=<?= filemtime(__DIR__ . '/assets/css/login.css') ?>">
   <script src="assets/js/password-toggle.js" defer></script>
   <script src="assets/js/login-remember-help.js" defer></script>
 </head>
@@ -250,89 +251,80 @@ $conn->close();
 </div>
 
 <!-- 🆕 Sign Up Modal -->
-<div class="modal fade" id="signupModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4">
+<div class="modal fade" id="signupModal" tabindex="-1" aria-labelledby="signupTitle">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
       <form method="POST" action="signup_handler.php">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars(authCsrf()) ?>">
         <div class="modal-header">
-          <h5 class="modal-title">Create Account</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <h2 class="modal-title" id="signupTitle"><i class="bi bi-person-plus" aria-hidden="true"></i> Create Account</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-
         <div class="modal-body">
-          
-          <div class="form-floating mb-2">
-            <input type="text" name="first_name" class="form-control"
-                  id="regFirstName" placeholder="First Name" required>
-            <label for="regFirstName">First Name</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <input type="text" name="middle_name" class="form-control"
-                  id="regMiddleName" placeholder="Middle Name">
-            <label for="regMiddleName">Middle Name</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <input type="text" name="last_name" class="form-control"
-                  id="regLastName" placeholder="Last Name" required>
-            <label for="regLastName">Last Name</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <input type="text" name="designation" class="form-control"
-                  id="regDesignation" placeholder="Designation" required>
-            <label for="regDesignation">Designation</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <select name="department_id" class="form-select"
-                    id="regDepartment" required>
-              <option value="" selected disabled>Select Department</option>
-
-              <?php while ($row = $deptStmt->fetch_assoc()): ?>
-                <option value="<?= $row['id'] ?>">
-                  <?= htmlspecialchars($row['name']) ?>
-                </option>
-              <?php endwhile; ?>
-
-            </select>
-            <label for="regDepartment">Department</label>
-          </div>
-
-          <div class="form-floating mb-2 d-none" id="areaWrapper">
-            <input type="hidden" id="area_hidden">
-            <select name="area" class="form-select" id="regArea">
-              <option value="" selected disabled>Select Area</option>
-            </select>
-            <label for="regArea">Area</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <input type="text" name="username" class="form-control bg-light"
-                  id="regUsername" placeholder="Username"
-                  readonly required>
-            <label for="regUsername">Username</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <input type="password" name="password" class="form-control"
-                  id="regPass" placeholder="Password" required>
-            <label for="regPass">Password</label>
-          </div>
-
-          <div class="form-floating mb-2">
-            <input type="password" name="confirm_password" class="form-control"
-                  id="regConfirm" placeholder="Confirm Password" required>
-            <label for="regConfirm">Confirm Password</label>
-          </div>
-
+          <section aria-labelledby="signupPersonal">
+            <h6 id="signupPersonal">Personal Information</h6>
+            <div class="profile-fields">
+              <div class="profile-field">
+                <label for="regFirstName">First Name</label>
+                <input type="text" name="first_name" class="form-control" id="regFirstName" required>
+              </div>
+              <div class="profile-field">
+                <label for="regMiddleName">Middle Name</label>
+                <input type="text" name="middle_name" class="form-control" id="regMiddleName">
+              </div>
+              <div class="profile-field">
+                <label for="regLastName">Last Name</label>
+                <input type="text" name="last_name" class="form-control" id="regLastName" required>
+              </div>
+              <div class="profile-field">
+                <label for="regDesignation">Designation</label>
+                <input type="text" name="designation" class="form-control" id="regDesignation" required>
+              </div>
+              <div class="profile-field">
+                <label for="regDepartment">Department</label>
+                <select name="department_id" class="form-select" id="regDepartment" required>
+                  <option value="" selected disabled>Select Department</option>
+                  <?php while ($row = $deptStmt->fetch_assoc()): ?>
+                    <option value="<?= $row['id'] ?>">
+                      <?= htmlspecialchars($row['name']) ?>
+                    </option>
+                  <?php endwhile; ?>
+                </select>
+              </div>
+              <div class="d-none" id="areaWrapper">
+                <label for="regArea">Area</label>
+                <input type="hidden" id="area_hidden">
+                <select name="area" class="form-select" id="regArea">
+                  <option value="" selected disabled>Select Area</option>
+                </select>
+              </div>
+            </div>
+          </section>
+          <section aria-labelledby="signupCredentials">
+            <h6 id="signupCredentials">Account Credentials</h6>
+            <div class="profile-fields signup-credentials">
+              <div>
+                <label for="regUsername">Username</label>
+                <input type="text" name="username" class="form-control" id="regUsername"
+                       placeholder="Generated from your full name" readonly required>
+              </div>
+              <div>
+                <label for="regPass">Password</label>
+                <input type="password" name="password" class="form-control" id="regPass"
+                       autocomplete="new-password" aria-describedby="signupPasswordHelp" required>
+                <p class="form-text" id="signupPasswordHelp">Use at least 8 characters.</p>
+              </div>
+              <div>
+                <label for="regConfirm">Confirm Password</label>
+                <input type="password" name="confirm_password" class="form-control" id="regConfirm"
+                       autocomplete="new-password" required>
+              </div>
+            </div>
+          </section>
         </div>
-
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button class="btn btn-primary">Create Account</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Account</button>
         </div>
       </form>
     </div>
@@ -340,40 +332,29 @@ $conn->close();
 </div>
 
 <!-- 🔐 Forgot Password Modal -->
-<div class="modal fade" id="forgotPasswordModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4">
+<div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-labelledby="forgotTitle">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content recovery-panel">
       <form method="POST" action="forgotpass_handler.php">
         <input type="hidden" name="csrf" value="<?= htmlspecialchars(authCsrf()) ?>">
         <div class="modal-header">
-          <h5 class="modal-title">Forgot Password</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <h2 id="forgotTitle" class="modal-title"><i class="bi bi-key" aria-hidden="true"></i> Forgot Password</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-
         <div class="modal-body">
-
-          <div class="form-floating mb-2">
-            <input type="text" name="username" class="form-control"
-                   placeholder="Username" required>
-            <label>Username</label>
+          <div>
+            <label class="form-label" for="forgotUsername">Username</label>
+            <input type="text" name="username" id="forgotUsername" class="form-control" autocomplete="username" required>
           </div>
-
-          <div class="form-floating mb-2">
-            <input type="text" name="middle_name" class="form-control"
-                   placeholder="Middle Name" required>
-            <label>Middle Name</label>
+          <div>
+            <label class="form-label" for="forgotMiddle">Middle Name</label>
+            <input type="text" name="middle_name" id="forgotMiddle" class="form-control" aria-describedby="middleHelp" required>
+            <p class="form-text" id="middleHelp">Please enter your middle name as registered.</p>
           </div>
-
-          <small class="text-muted">
-            Please enter your middle name as registered.
-          </small>
-
         </div>
-
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary"
-                  data-bs-dismiss="modal">Cancel</button>
-          <button class="btn btn-primary">Continue</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Continue</button>
         </div>
       </form>
     </div>
@@ -640,11 +621,13 @@ document.addEventListener('DOMContentLoaded', function () {
   /* ===============================
     // Forgot password errors
   =============================== */
-  if (params.get('reset') === 'invalid') {
+  if (['invalid', 'error'].includes(params.get('reset'))) {
     Swal.fire({
       icon: 'error',
       title: 'Verification Failed',
-      text: 'Username and middle name do not match our records.'
+      text: params.get('reset') === 'error'
+        ? 'Enter your username and registered middle name.'
+        : 'Username and middle name do not match our records.'
     }).then(() => {
       const forgotModal = new bootstrap.Modal(
         document.getElementById('forgotPasswordModal')

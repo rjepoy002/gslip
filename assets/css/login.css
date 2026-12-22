@@ -12,3 +12,44 @@
 .remember-help-button:focus-visible { outline: 2px solid var(--bs-primary, #0d6efd); outline-offset: 2px; }
 .remember-tooltip { display: block; white-space: normal; pointer-events: auto; transform: none; }
 .remember-tooltip[hidden] { display: none; }
+
+/* Password recovery uses the shared dialog surface and button roles. */
+.reset-page { padding: clamp(12px, 6vh, 64px) 12px; }
+.reset-page .recovery-panel { max-width: 27rem; margin-inline: auto; }
+#forgotPasswordModal { --bs-modal-width: 27rem; }
+:is(.recovery-panel,#signupModal) .modal-title { display: flex; align-items: center; gap: 10px; }
+.recovery-panel .modal-body { display: grid; gap: 12px; padding: var(--dialog-inset); }
+.recovery-panel .form-label { margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.recovery-panel .form-control {
+    min-height: 42px;
+    border-color: var(--slip-border);
+    border-radius: var(--slip-input-radius);
+    font-size: 14px;
+}
+:is(.recovery-panel,#signupModal) .form-text { margin: 5px 0 0; color: var(--slip-muted); font-size: 13px; }
+:is(.recovery-panel,#signupModal) .password-toggle { color: var(--slip-muted); }
+:is(.recovery-panel,#signupModal) .password-toggle:hover, .recovery-panel a { color: var(--slip-accent); }
+.recovery-panel .form-control:user-invalid { border-color: var(--slip-error); }
+@media (max-width: 991.98px), (pointer: coarse) {
+    .recovery-panel .form-control { font-size: 16px; }
+    .recovery-panel .modal-footer .btn { padding-inline: 10px; }
+}
+
+#signupModal { height: 100dvh; }
+#signupModal .profile-fields > div { min-width: 0; }
+#signupModal .signup-credentials > div { grid-column: span 3; }
+#signupModal :is(#areaWrapper,.signup-credentials > div:first-child) { grid-column: 1 / -1; }
+#signupModal :is(.form-control,.form-select) {
+    min-height: 42px;
+    border-radius: var(--slip-input-radius);
+    border-color: var(--slip-border);
+}
+#signupModal .form-control[readonly] { background: var(--slip-page); color: var(--slip-muted); }
+#signupModal :is(.form-control,.form-select):focus { border-color: var(--slip-accent); }
+#signupModal :is(.input-error,:user-invalid) {
+    border-color: var(--slip-error);
+    box-shadow: 0 0 0 .15rem color-mix(in srgb, var(--slip-error) 14%, transparent);
+}
+@media (max-width: 575.98px) {
+    #signupModal .signup-credentials > div { grid-column: 1 / -1; }
+}

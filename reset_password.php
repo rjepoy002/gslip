@@ -86,50 +86,49 @@ $conn->close();
   <link rel="stylesheet" href="assets/css/style.css">
   <link rel="stylesheet" href="assets/css/mobile.css">
   <link rel="stylesheet" href="assets/css/password-toggle.css">
+  <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
+  <link rel="stylesheet" href="assets/css/login.css?v=<?= filemtime(__DIR__ . '/assets/css/login.css') ?>">
   <script src="assets/js/password-toggle.js" defer></script>
 </head>
-<body>
-
-<div class="login-card">
-
-  <h4 class="mb-3 text-center"><strong>Reset Password</strong></h4>
+<body class="reset-page">
+<main class="modal-content recovery-panel">
+  <header class="modal-header">
+    <h1 class="modal-title"><i class="bi bi-lock" aria-hidden="true"></i> Reset Password</h1>
+  </header>
 
   <?php if (!$validToken): ?>
-    <div class="alert alert-danger text-center">
-      Invalid or expired reset link.
-    </div>
-    <div class="text-center">
+    <div class="modal-body">
+      <div class="alert alert-danger mb-0" role="alert">Invalid or expired reset link.</div>
       <a href="index.php">Back to Login</a>
     </div>
-
   <?php else: ?>
 
     <form method="POST" id="resetForm">
       <input type="hidden" name="csrf" value="<?= htmlspecialchars(authCsrf()) ?>">
       <input type="hidden" name="token" value="<?= htmlspecialchars($token) ?>">
 
-      <div class="mb-3">
-        <label class="form-label">New Password</label>
-        <input type="password" name="password" class="form-control" required>
+      <div class="modal-body">
+        <div>
+          <label class="form-label" for="newPassword">New Password</label>
+          <input type="password" name="password" id="newPassword" class="form-control"
+                 autocomplete="new-password" aria-describedby="passwordHelp" required>
+          <p class="form-text" id="passwordHelp">Use at least 8 characters.</p>
+        </div>
+        <div>
+          <label class="form-label" for="confirmPassword">Confirm Password</label>
+          <input type="password" name="confirm_password" id="confirmPassword" class="form-control"
+                 autocomplete="new-password" required>
+        </div>
       </div>
-
-      <div class="mb-3">
-        <label class="form-label">Confirm Password</label>
-        <input type="password" name="confirm_password" class="form-control" required>
-      </div>
-
-      <div class="d-grid gap-2 mt-2">
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" id="cancelReset">Cancel</button>
         <button type="submit" class="btn btn-primary">Reset Password</button>
-        <button type="button" class="btn btn-secondary" id="cancelReset">
-          Cancel
-        </button>
       </div>
-
     </form>
 
   <?php endif; ?>
 
-</div>
+</main>
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -159,7 +158,7 @@ document.addEventListener('DOMContentLoaded', function () {
         Swal.fire({
           icon: 'error',
           title: 'Password Mismatch',
-          text: 'Passwords do not match.'
+          text: 'Passwords do not match. Enter the same password in both fields.'
         });
         return;
       }

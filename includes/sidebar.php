@@ -127,7 +127,8 @@ $stmt->close();
 
 </div>
 
-<nav class="sidebar-nav" aria-label="Main navigation">
+<nav class="sidebar-nav" aria-label="Main navigation" data-user-id="<?= (int) $userId ?>">
+  <div class="sidebar-links" data-group="Workspace">
 
 
   <!-- Dashboard -->
@@ -203,10 +204,8 @@ $stmt->close();
     </a>
   <?php endif; ?>
 
- <div class="nav-separator"></div>
-
-  <!-- Management -->
-  <span class="nav-section">Management</span>
+  </div>
+  <div class="sidebar-links" data-group="Management">
   <?php if ($isRecommender || $isApprover || $isAdmin): ?>
 
     <a href="accounts.php" class="nav-link <?= $current=='accounts.php'?'active':'' ?>">
@@ -236,9 +235,8 @@ $stmt->close();
   <a href="monitoring.php" class="nav-link <?= $current === 'monitoring.php' ? 'active' : '' ?>"><i class="fa-solid fa-chart-bar"></i><span>Monitoring</span></a>
   <?php endif; ?>
 
-    <div class="nav-separator"></div>
-  
-
+  </div>
+  <div class="sidebar-links" data-group="Administration">
   <?php if ($isRecommender || $isApprover || $isAdmin): ?>
     <!-- Reports -->
     <a href="reports.php" class="nav-link <?= $current=='reports.php'?'active':'' ?>">
@@ -270,13 +268,10 @@ $stmt->close();
       <i class="fa-solid fa-screwdriver-wrench"></i><span>System Maintenance</span>
     </a>
   <?php endif; ?>
+  </div>
 </nav>
 
-  <?php $sidebarHasProfile = true; include __DIR__ . '/sidebar_account.php'; ?>
-</aside>
-
 <?php
-
 $profileData = [];
 
 $stmtProfile = $conn->prepare("
@@ -298,6 +293,13 @@ $profileData = $stmtProfile->get_result()->fetch_assoc();
 
 $stmtProfile->close();
 
+$sidebarEmployee = $profileData;
+$sidebarHasProfile = true;
+include __DIR__ . '/sidebar_account.php';
+?>
+</aside>
+
+<?php
 $eligibleRecommenders = $canCreateGasSlip
   ? getEligibleRecommendersForPreparer($conn, $userId)
   : [];
@@ -469,7 +471,7 @@ $eligibleRecommenders = $canCreateGasSlip
 
 <script src="assets/js/dark-mode.js"></script>
 <script src="assets/js/push-notifications.js?v=<?= (int) filemtime(__DIR__.'/../assets/js/push-notifications.js') ?>"></script>
-<script src="assets/js/sidebar-tooltips.js"></script>
+<script src="assets/js/sidebar-tooltips.js?v=<?= filemtime(__DIR__ . '/../assets/js/sidebar-tooltips.js') ?>"></script>
 <script src="assets/js/mobile-layout.js?v=<?= (int) filemtime(__DIR__ . '/../assets/js/mobile-layout.js') ?>"></script>
 
 <script src="assets/js/maintenance.js" defer></script>
