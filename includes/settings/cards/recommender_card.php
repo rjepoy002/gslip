@@ -1,14 +1,14 @@
 <!-- =========================================================
     RECOMMENDER SETTINGS
 ========================================================= -->
-<div class="col-md-6">
+<div class="setting-block">
 
-    <div class="card shadow-sm border-0 h-100">
+    <div class="dash-box">
 
-        <div class="card-body d-flex flex-column">
+        <div class="setting-body d-flex flex-column">
 
             <!-- HEADER -->
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="recommender-toolbar">
 
                 <div>
                     <h5 class="mb-1">
@@ -147,7 +147,7 @@
                                         type="button"
                                         class="btn btn-outline-danger btn-sm remove-row"
                                         <?= !$canManageRecommenders ? 'disabled' : ''; ?>
-                                        title="Remove"
+                                        title="Remove recommender" aria-label="Remove recommender"
                                     >
                                         <i class="fas fa-trash-alt"></i>
                                     </button>
@@ -162,14 +162,12 @@
 
                             <tr class="empty-row">
 
-                                <td colspan="3" class="text-center text-muted py-4">
+                                <td colspan="3" class="text-center text-muted">
 
-                                    <div class="mb-2 text-center">
-                                        <i class="fas fa-user-slash fs-3 opacity-50"></i>
+                                    <div class="slip-empty" role="status">
+                                        <i class="fas fa-users" aria-hidden="true"></i>
+                                        <h3>No recommenders assigned.</h3>
                                     </div>
-
-                                    No recommenders assigned.
-
                                 </td>
 
                             </tr>

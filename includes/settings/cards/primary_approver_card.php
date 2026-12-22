@@ -1,14 +1,14 @@
 <!-- =========================================================
     APPROVER SETTINGS
 ========================================================= -->
-<div class="col-md-6">
+<div class="setting-block">
 
-    <div class="card shadow-sm border-0 h-100">
+    <div class="dash-box">
 
-        <div class="card-body">
+        <div class="setting-body">
 
             <!-- HEADER -->
-            <div class="mb-4">
+            <div class="mb-3">
 
                 <h5 class="mb-1">
                     <i class="fas fa-user-check text-success me-2"></i>
@@ -25,14 +25,14 @@
                 PRIMARY APPROVER
             ====================================================== -->
 
-            <div class="border rounded p-3 mb-3">
+            <div class="approver-panel">
 
                 <div class="d-flex justify-content-between align-items-start">
 
                     <div>
 
                         <div class="fw-semibold text-success mb-1">
-                            Primary Approver
+                            <i class="fas fa-user-check me-1" aria-hidden="true"></i>Primary Approver
                         </div>
 
                         <?php
@@ -116,14 +116,14 @@
                 SECONDARY APPROVER
             ===================================================== -->
 
-            <div class="border rounded p-3 mb-3">
+            <div class="approver-panel">
 
                 <div class="d-flex justify-content-between align-items-start">
 
                     <div>
 
                         <div class="fw-semibold text-success mb-1">
-                            Secondary Approver
+                            <i class="fas fa-user-clock me-1" aria-hidden="true"></i>Secondary Approver
                         </div>
 
                         <?php
@@ -219,12 +219,12 @@
                 RECOMMENDER ONLY APPROVAL
             ====================================================== -->
 
-            <div class="border border-danger rounded p-3 mb-3">
+            <div class="approval-notice">
 
                 <div class="mb-3">
 
-                    <div class="fw-semibold text-danger mb-1">
-                        Recommender Only Approval
+                    <div class="fw-semibold mb-1">
+                        <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i>Recommender Only Approval
                     </div>
 
                     <small class="text-muted">
@@ -248,7 +248,7 @@
                                     d-flex
                                     justify-content-between
                                     align-items-center
-                                    p-3
+                                    p-2
                                     <?= $index > 0 ? 'border-top' : ''; ?>
                                 "
                             >
@@ -270,6 +270,7 @@
                                         "
                                         type="checkbox"
                                         role="switch"
+                                        aria-label="Recommender Only Approval for <?= htmlspecialchars($departmentArea['area_name'], ENT_QUOTES); ?>"
                                         data-area-id="<?= $departmentArea['id']; ?>"
                                         <?= !empty($departmentArea['recommender_only'])
                                             ? 'checked'
@@ -302,14 +303,14 @@
 
             <?php if ($role === 'admin'): ?>
 
-            <div class="border rounded p-3 mb-3">
+            <div class="approver-panel">
 
                 <div class="d-flex justify-content-between align-items-start">
 
                     <div>
 
                         <div class="fw-semibold text-primary mb-1">
-                            Private Vehicle Approver
+                            <i class="fas fa-car me-1" aria-hidden="true"></i>Private Vehicle Approver
                         </div>
 
                         <?php
@@ -388,15 +389,15 @@
                 DEPARTMENT APPROVER
             ====================================================== -->
 
-            <div class="border rounded p-3 mb-3">
+            <div class="approver-panel">
 
                 <!-- Department Dropdown -->
                 <div class="fw-semibold text-primary mb-1">
-                    Department Approver
+                    <i class="fas fa-building me-1" aria-hidden="true"></i>Department Approver
                 </div>
                 <div class="mb-3">
 
-                    <label class="form-label fw-semibold">
+                    <label class="form-label fw-semibold" for="departmentSelector">
                         Department
                     </label>
 

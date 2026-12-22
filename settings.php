@@ -62,14 +62,16 @@ function formatUserDisplayName($user)
 
     <?php include 'includes/dark-mode-preload.php'; ?>
     
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/assets/css/dashboard.css') ?>">
+    <link rel="stylesheet" href="assets/css/settings.css?v=<?= filemtime(__DIR__ . '/assets/css/settings.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
 
     <script src="assets/js/sweetalert2.all.min.js"></script>
 </head>
 
-<body>
+<body class="settings-view">
 
 <?php include 'includes/sidebar.php'; ?>
 <?php include 'includes/modals/recommender_modal.php'; ?>
@@ -79,47 +81,34 @@ function formatUserDisplayName($user)
 <?php include 'includes/modals/private_vehicle_approver_modal.php'; ?>
 <?php include 'includes/modals/department_approver_modal.php'; ?>
 
-<div class="app-content">
-
-    <main class="main-content">
-
-        <div class="panel-container">
-
-            <!-- PAGE HEADER -->
-            <div class="page-header mb-4">
-                <h1 class="mb-1">Settings</h1>
-
-                <p class="page-subtitle mb-1">
-                    Configure department approval assignments, recommenders, approvers,
-                    and system-wide e-GSlip settings.
-                </p>
+<div class="app-content dashboard-content">
+    <main class="main-content dash" id="dashboard">
+        <header class="dash-header">
+            <i class="dash-title-icon bi bi-gear d-none d-lg-grid" aria-hidden="true"></i>
+            <div>
+                <h1>Settings</h1>
+                <p>Configure department approval assignments, recommenders, approvers, and system-wide e-GSlip settings.</p>
             </div>
+        </header>
 
-            <div class="row g-4">
-
+        <div class="settings-grid">
+            <div class="settings-stack">
                 <?php include 'includes/settings/cards/recommender_card.php'; ?>
-
-                <?php include 'includes/settings/cards/primary_approver_card.php'; ?>
-
                 <?php include 'includes/settings/cards/fuel_supplier_card.php'; ?>
-
                 <?php include 'includes/settings/cards/office_address_card.php'; ?>
-
                 <?php if ($isAdmin): ?>
                     <?php include 'includes/settings/cards/print_once_card.php'; ?>
                 <?php endif; ?>
+            </div>
+            <div class="settings-stack">
+                <?php include 'includes/settings/cards/primary_approver_card.php'; ?>
                 <?php if (monitoringActorIsAdmin($conn, (int)$userId)): ?>
                     <?php include 'includes/settings/cards/monitoring_access_card.php'; ?>
                 <?php endif; ?>
-
             </div>
-
         </div>
-
     </main>
-
 </div>
-
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/sweetalert2.all.min.js"></script>
@@ -148,7 +137,7 @@ window.departmentApprovers =
 
 </script>
 
-<script src="assets/js/settings.js"></script>
+<script src="assets/js/settings.js?v=<?= filemtime(__DIR__ . '/assets/js/settings.js') ?>"></script>
 <script src="assets/js/recommender-areas.js"></script>
 
 </body>

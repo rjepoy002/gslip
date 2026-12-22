@@ -262,18 +262,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 tbody.innerHTML = `
                     <tr class="empty-row">
-
-                        <td colspan="3"
-                            class="text-center text-muted py-4">
-
-                            <div class="mb-2">
-                                <i class="fas fa-users-slash fs-3 opacity-50"></i>
+                        <td colspan="3" class="text-center text-muted">
+                            <div class="slip-empty" role="status">
+                                <i class="fas fa-users" aria-hidden="true"></i>
+                                <h3>No recommenders assigned.</h3>
                             </div>
-
-                            No recommenders assigned.
-
                         </td>
-
                     </tr>
                 `;
             }
@@ -930,6 +924,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const approver =
             deptApprovers[departmentId];
 
+        approverName.classList.toggle('text-muted', !approver);
         if (!approver) {
 
             approverName.textContent =
@@ -1021,6 +1016,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 /* UPDATE UI */
 
+                approverName.classList.remove('text-muted');
                 approverName.textContent =
                     fullName;
 

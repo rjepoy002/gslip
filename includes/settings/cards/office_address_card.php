@@ -1,18 +1,18 @@
 <?php if ($canEditFuelSupplier): ?>
 
 <!-- OFFICE ADDRESS SETTINGS -->
-<div class="col-md-6">
-    <div class="card shadow-sm border-0 h-100">
-        <div class="card-body">
+<div class="setting-block">
+    <div class="dash-box">
+        <div class="setting-body">
 
-            <h5 class="mb-4">
+            <h5 class="mb-3">
                 <i class="fas fa-building me-2"></i>
                 Office Address Settings
             </h5>
 
             <div class="mb-3">
 
-                <label class="form-label fw-semibold">
+                <label for="officeAddressAreaSelect" class="form-label fw-semibold">
                     Area
                 </label>
 
@@ -40,7 +40,7 @@
 
             <div class="mb-3">
 
-                <label class="form-label fw-semibold">
+                <label for="officeAddressInput" class="form-label fw-semibold">
                     Office Address
                 </label>
 
@@ -53,7 +53,7 @@
 
             </div>
 
-            <div class="d-flex justify-content-end mt-4">
+            <div class="d-flex justify-content-end mt-2">
 
                 <button
                     type="button"

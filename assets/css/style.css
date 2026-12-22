@@ -2795,6 +2795,7 @@ body.dark-mode:is(.account-approvals,.approved-page,.recommended-page,.pending-p
 
 /* Shared Create, draft and Templates palette. */
 :is(.modal-content,.swal2-popup,dialog),
+body.settings-view,
 body.reports-page,
 body.monitoring-page,
 body.account-approvals,
@@ -2822,6 +2823,7 @@ body.gas-slip-create {
 }
 
 .dark-mode :is(.modal-content,.swal2-popup,dialog),
+body.settings-view.dark-mode,
 body.reports-page.dark-mode,
 body.monitoring-page.dark-mode,
 body.account-approvals.dark-mode,
