@@ -13,6 +13,30 @@ const addRoutesModal =
 
 if (addRoutesModal) {
 
+    const mapPanel = document.getElementById('routeMap');
+    let resizeFrame;
+    function scheduleMapResize() {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+            if (routeMap && mapPanel.clientWidth && mapPanel.clientHeight) {
+                routeMap.invalidateSize({animate: false, debounceMoveend: true});
+            }
+        });
+    }
+
+    addRoutesModal.addEventListener('shown.bs.collapse', event => {
+        if (event.target.id === 'routeMapSection') scheduleMapResize();
+    });
+
+    const mapObserver = typeof ResizeObserver === 'function'
+        ? new ResizeObserver(scheduleMapResize)
+        : null;
+
+    addRoutesModal.addEventListener('hidden.bs.modal', () => {
+        mapObserver?.disconnect();
+        cancelAnimationFrame(resizeFrame);
+    });
+
     addRoutesModal.addEventListener(
         'shown.bs.modal',
         function () {
@@ -205,16 +229,9 @@ if (addRoutesModal) {
             }
 
 
-            /* Fix map size */
-
-            setTimeout(
-                function () {
-
-                    routeMap.invalidateSize();
-
-                },
-                300
-            );
+            // Reuse the map and its layers across modal opens and grid changes.
+            mapObserver?.observe(mapPanel);
+            scheduleMapResize();
 
         }
     );

@@ -30,8 +30,9 @@
 
                 <div class="modal-header">
 
+                    <i class="fas fa-route" aria-hidden="true"></i>
                     <h5 class="modal-title" id="formTitle">
-                        Add New Routes
+                        Add Route
                     </h5>
 
                     <button type="button"
@@ -47,9 +48,9 @@
                      BODY
                 ================================================== -->
 
-                <div class="modal-body" style="max-height: calc(100vh - 180px); overflow-y: auto;">
+                <div class="modal-body">
 
-                    <div class="row g-3">
+                    <div class="row g-3 route-workspace">
 
 
                         <!-- =========================================
@@ -64,7 +65,7 @@
                                     <strong>Route Details</strong>
                                 </div>
 
-                                <div class="card-body">
+                                <div class="card-body route-fields">
 
 
                                     <!-- AREA -->
@@ -294,32 +295,30 @@
                                         </label>
 
                                     </div>
+                                </div>
 
-                                    <!-- ACTION BUTTONS -->
+                                <!-- ACTION BUTTONS -->
 
-                                    <div class="d-flex justify-content-end gap-2 mt-3">
+                                <div class="route-actions d-flex flex-wrap justify-content-end gap-2">
 
-                                        <button type="button"
-                                                id="cancelEditBtn"
-                                                class="btn btn-secondary"
-                                                data-bs-dismiss="modal">
-                                            Cancel
-                                        </button>
+                                    <button type="button"
+                                            id="cancelEditBtn"
+                                            class="btn btn-outline-secondary"
+                                            data-bs-dismiss="modal">
+                                        Cancel
+                                    </button>
 
-                                        <button type="submit"
-                                                id="addBtn"
-                                                class="btn btn-success btn-sm">
-                                            Save Routes
-                                        </button>
+                                    <button type="submit"
+                                            id="addBtn"
+                                            class="btn btn-success btn-sm">
+                                        <i class="fas fa-save me-1" aria-hidden="true"></i> Save Route
+                                    </button>
 
-                                        <button type="submit"
-                                                id="updateBtn"
-                                                class="btn btn-primary btn-sm d-none">
-                                            Update Routes
-                                        </button>
-                                        
-                                    </div>
-
+                                    <button type="submit"
+                                            id="updateBtn"
+                                            class="btn btn-primary btn-sm d-none">
+                                        <i class="fas fa-save me-1" aria-hidden="true"></i> Update Route
+                                    </button>
 
                                 </div>
 
@@ -347,7 +346,7 @@
                                 </div>
 
 
-                                <div class="card-body">
+                                <div class="card-body route-planner-body">
 
 
                                     <!-- SEARCH + CURRENT LOCATION -->
@@ -356,7 +355,7 @@
 
                                         <input
                                             type="text"
-                                            id="routeSearchInput"
+                                            id="routeSearchInput" aria-label="Search location"
                                             class="form-control"
                                             placeholder="Search location..."
                                             autocomplete="off"
@@ -366,7 +365,7 @@
                                             type="button"
                                             class="btn btn-primary"
                                             id="routeSearchBtn"
-                                            title="Search Location"
+                                            title="Search Location" aria-label="Search location"
                                         >
                                             <i class="bi bi-search"></i>
                                         </button>
@@ -401,9 +400,9 @@
 
                                     <!-- DISTANCE SUMMARY -->
 
-                                    <div class="row mt-3">
+                                    <div class="row g-2 mt-2 route-totals">
 
-                                        <div class="col-md-4">
+                                        <div class="col-4">
 
                                             <div class="border rounded p-2">
 
@@ -420,7 +419,7 @@
                                         </div>
 
 
-                                        <div class="col-md-4">
+                                        <div class="col-4">
 
                                             <div class="border rounded p-2">
 
@@ -437,7 +436,7 @@
                                         </div>
 
 
-                                        <div class="col-md-4">
+                                        <div class="col-4">
 
                                             <div class="border rounded p-2">
 
@@ -490,12 +489,10 @@
 
                                 </div>
 
-                                <div class="card-body">
+                                <div class="card-body route-sequence-body">
 
                                     <div id="routeDestinationList"
-                                        class="list-group"
-                                        style="max-height:550px;
-                                                overflow-y:auto;">
+                                        class="list-group">
 
                                         <div class="text-muted small p-2">
                                             No destinations added.

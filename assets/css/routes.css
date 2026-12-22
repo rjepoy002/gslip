@@ -1,0 +1,223 @@
+/* The table, toolbar, status pills and pagination use the management theme. */
+#RoutesTable .route-destination .account-name { font-weight: 500; }
+#account-list #RoutesTable :is(th,td):is(:nth-child(6),:nth-child(7)) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 992px) {
+  #account-list #RoutesTable th { width: auto; white-space: normal; overflow-wrap: anywhere; }
+  #account-list #RoutesTable th:first-child { width: 6%; }
+  #account-list #RoutesTable th:nth-child(3) { width: 10%; }
+  #account-list #RoutesTable th:nth-child(5) { width: 17%; }
+  #account-list #RoutesTable th:nth-child(8) { width: 5.75rem; }
+  #account-list #RoutesTable :is(th,td):nth-child(8) { text-align: center; }
+  #account-list #RoutesTable :is(th,td):last-child { width: 14%; text-align: left; }
+  #account-list #RoutesTable :is(th,td) { padding-inline: clamp(5px, 1vw - 5px, 12px); }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  #account-list #RoutesTable th.sorting::after { float: none; display: block; margin: 0 auto; }
+  #account-list #RoutesTable th.sorting_asc::after { border-top: 0; }
+  #account-list #RoutesTable th:not(.sorting_asc)::after { border-bottom: 0; }
+  #account-list #RoutesTable th:nth-child(8) { width: 5rem; }
+}
+@media (max-width: 991.98px) {
+  #account-list #RoutesTable .Routes-row {
+    grid-template-columns: auto minmax(0,1fr) minmax(0,1fr) auto;
+    row-gap: 8px;
+  }
+  #RoutesTable td { min-width: 0; }
+  #RoutesTable .route-origin { grid-area: 1 / 2 / 2 / 4; color: var(--slip-muted); font-size: .75rem; }
+  #RoutesTable .route-destination { grid-area: 2 / 2 / 3 / 4; }
+  #RoutesTable .route-destination i { color: var(--slip-accent); }
+  #RoutesTable .Routes-row td:first-child { grid-area: 1 / 1 / 3; }
+  #RoutesTable .management-status { grid-area: 1 / 4 / 3; }
+  #account-list #RoutesTable td[data-label] { display: block; grid-column: span 2; text-align: left; }
+  #RoutesTable td[data-label]::before { display: block; }
+  #account-list #RoutesTable td[data-label="Route"]:empty,
+  #account-list #RoutesTable td[data-label="Remarks"]:empty { display: none; }
+  #account-list #RoutesTable td[data-label="Remarks"],
+  #account-list #RoutesTable td[data-label="Area"]:has(+ td:empty) { grid-column: 1 / -1; }
+}
+
+/* Keep the editor, map and sequence together inside one scrollable dialog. */
+#addRoutesModal .modal-route {
+  width: auto;
+  max-width: none;
+  height: calc(100dvh - 2rem);
+  margin: 1rem;
+}
+#addRoutesModal .modal-body { height: auto; overflow-y: auto; padding: .875rem; }
+#addRoutesModal .modal-header { gap: .625rem; padding-block: .625rem; }
+#addRoutesModal .route-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+  margin: 0;
+}
+#addRoutesModal .route-workspace > div { width: auto; min-width: 0; padding: 0; margin: 0; }
+#RoutesForm .card {
+  background: var(--slip-card-bg);
+  border: 1px solid var(--slip-border);
+  border-radius: var(--slip-radius);
+  color: var(--slip-text);
+  font-size: .8125rem;
+  box-shadow: none;
+}
+#RoutesForm .card-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  padding: .625rem .75rem;
+  background: var(--entry-heading);
+  color: var(--slip-accent);
+  border-color: var(--slip-border);
+}
+#RoutesForm .card-body { padding: .75rem; min-width: 0; }
+#RoutesForm .route-fields {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: .75rem;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-block: .75rem;
+}
+#RoutesForm .route-fields > div { min-width: 0; }
+#RoutesForm .route-fields :is(.form-control,.form-select) { width: 100%; min-width: 0; }
+#RoutesForm .route-fields :is(.form-floating,.form-check) { margin-bottom: 0 !important; }
+#RoutesForm .form-floating { display: flex; flex-direction: column-reverse; }
+#RoutesForm .form-floating label {
+  position: static;
+  height: auto;
+  font-size: .8125rem;
+  font-weight: 600;
+  transform: none;
+  padding: 0 0 .25rem;
+  color: var(--slip-text);
+  white-space: normal;
+  pointer-events: auto;
+}
+#RoutesForm .form-floating label::after { display: none; }
+#RoutesForm :is(.form-control,.form-select) {
+  height: 40px;
+  min-height: 40px;
+  font-size: .875rem;
+  color: var(--slip-text);
+  border-color: var(--slip-border);
+  background-color: var(--slip-card-bg);
+  border-radius: var(--slip-input-radius);
+  padding: .4rem .625rem;
+}
+#RoutesForm .form-select { padding-right: 2rem; }
+#RoutesForm .form-control[readonly] { background: var(--slip-page); }
+#RoutesForm :is(.form-control,.form-select,.form-check-input):focus { border-color: var(--slip-accent); }
+#RoutesForm .form-check-input:checked { background-color: var(--slip-primary); border-color: var(--slip-primary); }
+#RoutesForm .route-actions { border-top: 1px solid var(--slip-border); padding: .625rem .75rem; }
+#RoutesForm .route-actions .btn { font-size: .8125rem; min-height: 40px; }
+#RoutesForm .route-totals { text-align: center; font-variant-numeric: tabular-nums; }
+#RoutesForm #routeSequenceCount { background: var(--slip-accent-soft) !important; color: var(--slip-accent); }
+#RoutesForm #routeDestinationList {
+  max-height: 50dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+#RoutesForm #routeDestinationList .list-group-item { flex-wrap: wrap; padding: .625rem; }
+#RoutesForm #routeDestinationList .list-group-item > div { flex: 1 1 8rem; }
+#RoutesForm .route-workspace > div:last-child .border-top { padding: .75rem; margin: 0 !important; }
+#RoutesForm .route-planner-body { display: flex; flex-direction: column; }
+#RoutesForm .route-planner-body > :not(#routeMap) { flex: none; }
+#RoutesForm #routeMap { min-height: 300px; height: 55dvh; flex: 1 0 auto; }
+#RoutesForm #routeSearchResults:empty { display: none; }
+
+@media (max-width: 1199.98px) {
+  /* Leave the panel header and actions outside the scrolling fields. */
+  #RoutesForm .route-fields { max-height: max(12rem, 100dvh - 14rem); }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  #addRoutesModal .route-workspace { grid-template-columns: minmax(18rem, 33%) minmax(0,1fr); }
+  #addRoutesModal .route-workspace > div:first-child { grid-row: span 2; }
+}
+@media (min-width: 1200px) {
+  #addRoutesModal #RoutesForm { flex: 1 1 0; }
+  #addRoutesModal .modal-body { flex: 1 1 0; }
+  #addRoutesModal .route-workspace {
+    grid-template-columns: minmax(17.5rem,22fr) minmax(0,58fr) minmax(15rem,20fr);
+    grid-template-rows: minmax(0,1fr);
+    height: 100%;
+    min-height: 34rem;
+  }
+  #RoutesForm .route-planner-body { min-height: 0; overflow-y: auto; }
+  #RoutesForm .route-fields { padding: .625rem; }
+  #RoutesForm .route-fields .form-floating label { padding-bottom: 1px; }
+  #RoutesForm .route-fields :is(.form-select,.form-control) { min-height: 36px; height: 36px; }
+  #RoutesForm .route-fields :is(.form-switch,.form-check-label) { min-height: 30px; }
+  #RoutesForm .route-sequence-body { min-height: 0; flex: 1 1 0; }
+  #RoutesForm #routeDestinationList { max-height: 100%; }
+  #RoutesForm #routeMap { flex: 1 1 0; height: auto; }
+  #RoutesForm #routeSearchResults { max-height: min(25dvh, 12rem) !important; }
+}
+@media (max-width: 767.98px) {
+  #addRoutesModal .modal-route { margin: .5rem; height: calc(100dvh - 1rem); }
+  #addRoutesModal .modal-body { padding: .5rem; }
+  #RoutesForm :is(.form-control,.form-select) { font-size: 1rem; }
+  #RoutesForm .route-totals .border { padding-inline: .125rem !important; }
+  #RoutesForm .route-totals { font-size: .75rem; }
+}
+
+/* Preserve the switch shape while keeping the entire label touchable. */
+#RoutesForm .form-switch { display: flex; align-items: center; gap: .5rem; min-height: 40px; padding: 0; }
+#RoutesForm .form-switch .form-check-input { flex: none; margin: 0; width: 2.25rem; height: 1.25rem; min-height: 0; }
+#RoutesForm .form-check-label { display: flex; align-items: center; min-height: 40px; cursor: pointer; }
+#RoutesForm .form-switch .form-check-input:focus { box-shadow: 0 0 0 .2rem var(--slip-accent-soft); }
+#RoutesForm .list-group {
+  --bs-list-group-bg: var(--slip-card-bg);
+  --bs-list-group-color: var(--slip-text);
+  --bs-list-group-border-color: var(--slip-border);
+  --bs-list-group-action-hover-bg: var(--row-hover);
+  --bs-list-group-action-hover-color: var(--slip-text);
+}
+#RoutesForm .list-group-item { overflow-wrap: anywhere; gap: .5rem; font-size: .8125rem; }
+#RoutesForm .list-group-item > div { min-width: 0; }
+#RoutesForm .list-group-item button { flex-shrink: 0; }
+#routeMap .leaflet-control-layers-selector { min-height: 0; }
+#routeMap .leaflet-control-layers, #routeMap .leaflet-control-zoom a {
+  background: var(--slip-card-bg);
+  color: var(--slip-text);
+  border-color: var(--slip-border);
+}
+#routeMap .leaflet-control-layers :is(label,span) { color: var(--slip-text) !important; }
+#account-list #RoutesTable .route-destination button { min-height: 0; }
+
+/* Desktop bodies remain direct flex items, regardless of the last mobile state. */
+@media (min-width: 992px) {
+  #RoutesForm .route-collapse { display: contents; }
+}
+@media (max-width: 991.98px) {
+  #RoutesForm .card-header {
+    align-items: center;
+    flex-wrap: nowrap;
+    cursor: pointer;
+    padding-block: 0;
+  }
+  #RoutesForm .card-header strong { flex: 1; min-width: 0; }
+  #RoutesForm .route-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--slip-radius);
+    background: transparent;
+    color: var(--slip-accent);
+    font-size: 17px;
+  }
+  #RoutesForm .route-toggle:is(:hover,:focus-visible) { background: var(--slip-accent-soft); }
+
+  /* Keep valid Leaflet dimensions if a route is finalized while the map is hidden. */
+  #routeMapSection.collapse:not(.show) {
+    display: block;
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+  }
+}

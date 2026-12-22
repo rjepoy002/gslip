@@ -1,5 +1,66 @@
 let routeEditLoadVersion = 0;
 
+// Wrap each existing body once, leaving its header and footer in place.
+function setupRouteSections(modal) {
+    const mobile = matchMedia('(max-width: 991.98px)');
+    const sections = [
+        ['.route-fields', 'routeDetailsSection', true],
+        ['.route-planner-body', 'routeMapSection', true],
+        ['.route-sequence-body', 'routeSequenceSection', false]
+    ];
+
+    for (const [selector, id, initiallyOpen] of sections) {
+        const body = modal.querySelector(selector);
+        const header = body.previousElementSibling;
+        const title = header.querySelector('strong').textContent.trim();
+        const panel = document.createElement('div');
+        panel.id = id;
+        panel.className = 'route-collapse collapse';
+        body.before(panel);
+        panel.append(body);
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'route-toggle d-lg-none';
+        button.setAttribute('aria-controls', id);
+        const icon = document.createElement('i');
+        icon.setAttribute('aria-hidden', 'true');
+        button.append(icon);
+        header.append(button);
+
+        const collapse = bootstrap.Collapse.getOrCreateInstance(panel, {toggle: false});
+        function sync(open) {
+            button.setAttribute('aria-expanded', String(open));
+            button.title = (open ? 'Collapse ' : 'Expand ') + title;
+            button.setAttribute('aria-label', button.title);
+            icon.className = 'bi bi-chevron-' + (open ? 'up' : 'down');
+        }
+
+        // Native constraint validation needs the invalid control focusable immediately.
+        function setImmediately(open) {
+            if (panel.classList.contains('collapsing')) {
+                panel.dispatchEvent(new Event('transitionend'));
+            }
+            panel.classList.toggle('show', open);
+            sync(open);
+        }
+
+        panel.addEventListener('show.bs.collapse', () => sync(true));
+        panel.addEventListener('hide.bs.collapse', () => sync(false));
+        header.addEventListener('click', () => {
+            if (mobile.matches) collapse.toggle();
+        });
+        if (selector === '.route-fields') {
+            panel.addEventListener('invalid', () => {
+                if (mobile.matches) setImmediately(true);
+            }, true);
+        }
+        modal.addEventListener('show.bs.modal', () => setImmediately(initiallyOpen));
+    }
+}
+
+setupRouteSections(document.getElementById('addRoutesModal'));
+
 $(function () {
 
 
@@ -23,6 +84,7 @@ if (
 const table =
     $('#RoutesTable').DataTable({
 
+        autoWidth: false,
         paging: true,
 
         searching: true,
@@ -48,7 +110,8 @@ const table =
             search: '',
 
             searchPlaceholder:
-                'Search...',
+                'Search',
+            emptyTable: 'No routes found',
 
             infoCallback:
                 function (
@@ -84,15 +147,12 @@ const table =
 
         },
 
-        dom:
-            '<"d-flex justify-content-between align-items-center mb-2"fl>' +
-            'rt' +
-            '<"d-flex justify-content-between align-items-center mt-3"ip>'
-
+        dom: '<"management-tools"fl>rt<"management-footer"ip>'
     });
 
+    setupManagementTable(table, '#route-add', '#route-sort', 'Search routes');
 
-/* =========================================
+    /* =========================================
    ROW CLICK → EDIT MODE
 ========================================= */
 
@@ -210,7 +270,7 @@ $(document).on(
 
 
         $('#formTitle').text(
-            'Edit Routes'
+            'Edit Route'
         );
 
         $('#addBtn').addClass(
@@ -406,7 +466,7 @@ function resetRoutesForm() {
     $('#form_mode').val('add');
 
     $('#formTitle').text(
-        'Add New Routes'
+        'Add Route'
     );
 
     // Default Area to user's assigned area

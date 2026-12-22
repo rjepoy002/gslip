@@ -798,7 +798,7 @@ $areaResult =
     <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Dashboard | e-GSlip</title>
+    <title>Routes Management | e-GSlip</title>
 
     <!-- CSS -->
 
@@ -807,7 +807,12 @@ $areaResult =
 
     <?php include 'includes/dark-mode-preload.php'; ?>
 
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="assets/css/bulk-processing.css?v=<?= filemtime(__DIR__ . '/assets/css/bulk-processing.css') ?>">
+    <link rel="stylesheet" href="assets/css/pending.css?v=<?= filemtime(__DIR__ . '/assets/css/pending.css') ?>">
+    <link rel="stylesheet" href="assets/css/account-approvals.css?v=<?= filemtime(__DIR__ . '/assets/css/account-approvals.css') ?>">
+    <link rel="stylesheet" href="assets/css/fuel-items.css?v=<?= filemtime(__DIR__ . '/assets/css/fuel-items.css') ?>">
+    <link rel="stylesheet" href="assets/css/routes.css?v=<?= filemtime(__DIR__ . '/assets/css/routes.css') ?>">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -815,7 +820,7 @@ $areaResult =
 
 </head>
 
-<body>
+<body class="account-approvals management-page routes-page">
 
 <?php include 'includes/sidebar.php'; ?>
 
@@ -826,38 +831,22 @@ $areaResult =
 
 <div class="app-content">
 
-    <main class="main-content">
-
+    <main class="main-content" id="account-list">
         <div class="panel-container">
-
-            <!-- Page Header -->
-
-            <div class="page-header mb-4">
-
-                <h1 class="mb-1">
-                    Routes Management
-                </h1>
-
-                <p class="page-subtitle mb-1">
-                    Maintain route records with distance,
-                    fuel computation reference, and activation
-                    status for gas slip processing.
-                </p>
-
+            <div class="page-header bulk-page-header">
+                <i class="fas fa-route" aria-hidden="true"></i>
+                <div class="bulk-page-heading">
+                    <h1 class="mb-1">Routes Management</h1>
+                    <p class="page-subtitle mb-0">Manage routes, distances and fuel allocations for gas slip requests.</p>
+                </div>
             </div>
 
-
-            <button
-                class="btn btn-primary btn-sm"
-                data-bs-toggle="modal"
-                data-bs-target="#addRoutesModal"
-                onclick="resetRoutesForm()"
-            >
-                + Add Routes
+            <div class="bulk-table-scroll">
+            <button type="button" class="btn btn-primary btn-sm" id="route-add"
+                    data-bs-toggle="modal" data-bs-target="#addRoutesModal" onclick="resetRoutesForm()">
+                <i class="fas fa-plus me-1" aria-hidden="true"></i> Add Route
             </button>
-
-
-            <!-- Routes Table -->
+            <select id="route-sort" class="form-select form-select-sm d-lg-none" aria-label="Sort routes"></select>
 
             <table
                 class="styled-table excel-table"
@@ -903,7 +892,7 @@ $areaResult =
                     ): ?>
 
                         <tr
-                            class="Routes-row"
+                            class="Routes-row approval-row"
 
                             data-id="<?= (int) $row['id'] ?>"
 
@@ -977,86 +966,23 @@ $areaResult =
                             ?>"
                         >
 
-                            <td>
-                                <?= $no++; ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars(
-                                    $row['area']
-                                ) ?>
-                            </td>
-
-                            <td>
-                                <?= $row['route'] !== null
-                                    ? htmlspecialchars(
-                                        formatRoute($row['route'])
-                                    )
-                                    : '' ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars(
-                                    formatRoute($row['origin'])
-                                ) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars(
-                                    formatRoute($row['destination'])
-                                ) ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars(
-                                    $row['distance_km']
-                                ) ?>
-                            </td>
-
-                            <td>
-                                <?= $row['fuel_allocation'] !== null
-                                    ? htmlspecialchars(
-                                        $row['fuel_allocation']
-                                    )
-                                    : '' ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars(
-                                    $row['status']
-                                ) ?>
-                            </td>
-
-                            <td>
-                                <?= $row['remarks'] !== null
-                                    ? htmlspecialchars(
-                                        $row['remarks']
-                                    )
-                                    : '' ?>
-                            </td>
-
+                            <td><?= $no++; ?></td>
+                            <td data-label="Area"><?= htmlspecialchars($row['area'] ?? '') ?></td>
+                            <td data-label="Route"><?= htmlspecialchars(formatRoute($row['route'] ?? '')) ?></td>
+                            <td class="route-origin"><?= htmlspecialchars(formatRoute($row['origin'])) ?></td>
+                            <td class="route-destination"><button type="button" class="account-name"><i class="fas fa-arrow-right d-lg-none me-1" aria-hidden="true"></i><?= htmlspecialchars(formatRoute($row['destination'])) ?></button></td>
+                            <td data-label="Distance (km)"><?= htmlspecialchars($row['distance_km'] ?? '') ?></td>
+                            <td data-label="Fuel Allocation"><?= htmlspecialchars($row['fuel_allocation'] ?? '') ?></td>
+                            <td class="management-status"><span class="badge rounded-pill <?= $row['status'] === 'active' ? 'management-active' : '' ?>"><?= htmlspecialchars($row['status']) ?></span></td>
+                            <td data-label="Remarks"><?= htmlspecialchars($row['remarks'] ?? '') ?></td>
                         </tr>
-
                     <?php endwhile; ?>
-
-                <?php else: ?>
-
-                    <tr>
-
-                        <td
-                            colspan="9"
-                            class="text-center text-muted py-4"
-                        >
-                            No routes found
-                        </td>
-
-                    </tr>
-
                 <?php endif; ?>
 
                 </tbody>
 
             </table>
+            </div>
 
         </div>
 
@@ -1068,6 +994,7 @@ $areaResult =
 <script src="assets/js/jquery.min.js"></script>
 
 <script src="assets/js/jquery.dataTables.min.js"></script>
+<script src="assets/js/management-table.js?v=<?= filemtime(__DIR__ . '/assets/js/management-table.js') ?>"></script>
 
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 

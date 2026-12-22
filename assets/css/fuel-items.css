@@ -29,7 +29,7 @@
   outline-offset: -2px;
   box-shadow: none;
 }
-.management-page :is(#fuel-add,#vehicle-add) {
+.management-page :is(#fuel-add,#vehicle-add,#route-add) {
   --bs-btn-bg: var(--slip-primary);
   --bs-btn-hover-bg: var(--slip-primary-hover);
   --bs-btn-active-bg: var(--slip-primary-hover);
@@ -59,15 +59,15 @@
 .management-page .management-footer .paginate_button:hover { background: var(--row-hover); }
 .management-page .management-footer .paginate_button.current { background: var(--slip-primary); color: white; }
 .management-page .management-footer .paginate_button.disabled { color: var(--slip-muted); cursor: default; }
-:is(#FuelItemsTable,#vehicleTable) .management-status .badge {
+:is(#FuelItemsTable,#vehicleTable,#RoutesTable) .management-status .badge {
   font-size: .6875rem;
   padding: .4em .7em;
   text-transform: capitalize;
   color: var(--slip-muted);
   background: color-mix(in srgb, var(--slip-muted) 12%, var(--slip-card-bg));
 }
-:is(#FuelItemsTable,#vehicleTable) .management-status .management-active { background: var(--slip-accent-soft); color: var(--slip-accent); }
-#account-list :is(#FuelItemsTable,#vehicleTable) .dataTables_empty { padding: 2rem 1rem; text-align: center; color: var(--slip-muted); }
+:is(#FuelItemsTable,#vehicleTable,#RoutesTable) .management-status .management-active { background: var(--slip-accent-soft); color: var(--slip-accent); }
+#account-list :is(#FuelItemsTable,#vehicleTable,#RoutesTable) .dataTables_empty { padding: 2rem 1rem; text-align: center; color: var(--slip-muted); }
 :is(#addFuelItemsModal,#addVehicleModal) .modal-header { gap: .625rem; }
 :is(#addFuelItemsModal,#addVehicleModal) .modal-body {
   display: grid;
@@ -93,22 +93,22 @@
 @media (min-width: 992px) {
   :is(#addFuelItemsModal,#addVehicleModal) .modal-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #addFuelItemsModal .modal-body > :is(:first-child,:last-child) { grid-column: 1 / -1; }
-  #account-list :is(#FuelItemsTable,#vehicleTable) th { cursor: pointer; }
+  #account-list :is(#FuelItemsTable,#vehicleTable,#RoutesTable) th { cursor: pointer; }
   #account-list #FuelItemsTable th:nth-child(3) { width: 15%; }
   #account-list #FuelItemsTable th:nth-child(4) { width: 7rem; }
   #account-list #FuelItemsTable th:last-child { width: auto; }
   #account-list #FuelItemsTable :is(th,td):last-child { text-align: left; }
-  :is(#FuelItemsTable,#vehicleTable) td { white-space: normal; overflow-wrap: anywhere; }
-  :is(#FuelItemsTable,#vehicleTable) th.sorting_asc::after { border-color: transparent transparent var(--slip-accent); }
-  :is(#FuelItemsTable,#vehicleTable) th.sorting_desc::after { border-top-color: var(--slip-accent); }
+  :is(#FuelItemsTable,#vehicleTable,#RoutesTable) td { white-space: normal; overflow-wrap: anywhere; }
+  :is(#FuelItemsTable,#vehicleTable,#RoutesTable) th.sorting_asc::after { border-color: transparent transparent var(--slip-accent); }
+  :is(#FuelItemsTable,#vehicleTable,#RoutesTable) th.sorting_desc::after { border-top-color: var(--slip-accent); }
 }
 @media (max-width: 991.98px) {
   #account-list #FuelItemsTable .approval-row { grid-template-columns: auto minmax(0,1fr) auto; }
   #FuelItemsTable .management-status { grid-area: 1 / 3; }
-  :is(#FuelItemsTable,#vehicleTable) .dataTables_empty { display: block; }
+  :is(#FuelItemsTable,#vehicleTable,#RoutesTable) .dataTables_empty { display: block; }
   .management-page .management-tools { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .5rem; }
   .management-page .management-tools input { max-width: none; }
-  .management-page :is(#fuel-sort,#vehicle-sort) { padding-left: .5rem; padding-right: 1.5rem; background-position: right .45rem center; font-size: .8125rem; }
+  .management-page :is(#fuel-sort,#vehicle-sort,#route-sort) { padding-left: .5rem; padding-right: 1.5rem; background-position: right .45rem center; font-size: .8125rem; }
   .management-page .dataTables_length { grid-area: 2 / 2; }
   .management-page .management-footer { justify-content: center; }
   .management-page .management-footer .dataTables_paginate { width: 100%; }
