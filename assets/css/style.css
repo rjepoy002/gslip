@@ -182,143 +182,6 @@
   transition: width 0.25s ease;
 }
 
-/* ===== Sidebar Top ===== */
-.sidebar-top {
-  padding: 16px;
-}
-
-/* Top row layout */
-.sidebar-top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-/* Branding */
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.sidebar-logo {
-  height: 48px;
-  width: auto;
-  flex-shrink: 0;
-}
-
-.brand-text {
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  min-width: 0;
-}
-
-.brand-name {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.brand-sub {
-  display: block;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-/* ===== Sidebar Actions ===== */
-.sidebar-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-/* ===== Dark Mode Container ===== */
-.dark-mode-container {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  min-height: 34px !important;
-  margin-top: 8px !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* Center Dark Mode button with icon + label */
-.dark-mode-container .dark-mode-toggle {
-  position: static !important;
-
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 7px !important;
-
-  width: auto !important;
-  min-width: 30px !important;
-  height: 30px !important;
-
-  margin: 0 !important;
-  padding: 4px 10px !important;
-
-  background: transparent !important;
-  border: 0 !important;
-  outline: none !important;
-  box-shadow: none !important;
-  border-radius: 6px !important;
-
-  color: #0f172a;
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-  line-height: 1;
-
-  appearance: none !important;
-  -webkit-appearance: none !important;
-}
-
-.dark-mode-container .dark-mode-toggle i {
-  font-size: 1.05rem;
-  flex-shrink: 0;
-}
-
-.dark-mode-container .dark-mode-label {
-  white-space: nowrap;
-}
-
-.dark-mode-container .dark-mode-toggle:hover {
-  background: rgba(15, 23, 42, 0.06) !important;
-}
-
-/* Sidebar Toggle */
-.sidebar-toggle {
-  margin-left: 0;
-  background: none;
-  border: none;
-  color: #0f172a;
-  font-size: 1.2rem;
-  cursor: pointer;
-  padding: 6px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-/* ===== Navigation ===== */
-.sidebar-nav {
-  padding: 8px 12px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .nav-link {
   display: flex;
   align-items: center;
@@ -358,57 +221,101 @@
   margin: 12px 0;
 }
 
-/* ===== Sidebar Bottom ===== */
-.sidebar-bottom {
-  padding: 12px;
-  border-top: 1px solid #e5e7eb;
-  flex: 0 0 auto;
+/* The brand and account never join the menu scroll area. */
+.app-sidebar .sidebar-top, .app-sidebar .sidebar-bottom { flex:none; padding:10px 12px; }
+.app-sidebar .sidebar-top { border-bottom:1px solid var(--slip-border); }
+.app-sidebar .sidebar-bottom { border-top:1px solid var(--slip-border); }
+.app-sidebar :is(.sidebar-top-row,.sidebar-brand,.sidebar-utilities,.sidebar-account) {
+  display:flex; align-items:center; gap:8px; min-width:0;
 }
-
-.user-name {
-  font-size: 0.85rem;
-  color: #475569;
+.app-sidebar .sidebar-brand { flex:1; overflow:hidden; }
+.app-sidebar .sidebar-logo { height:40px; width:40px; object-fit:contain; flex:none; }
+.app-sidebar .brand-text { white-space:nowrap; line-height:1.3; }
+.app-sidebar .brand-name { font-size:17px; font-weight:700; }
+.app-sidebar :is(.brand-sub,.user-designation) { display:block; font-size:11px; }
+.app-sidebar :is(.sidebar-toggle,.sidebar-edit,.sidebar-theme,.logout) {
+  border:0; background:transparent; display:flex; align-items:center; justify-content:center;
+  font:inherit; font-weight:500; padding:6px; gap:6px; min-height:36px;
+  border-radius:var(--slip-radius); cursor:pointer;
 }
-
-.logout {
-  color: #dc2626;
+.app-sidebar :is(.sidebar-toggle,.sidebar-edit) { width:36px; flex:none; font-size:16px; }
+.app-sidebar .sidebar-nav {
+  padding:8px 12px; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior:contain; scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--slip-muted) 32%,transparent) transparent;
 }
-
-.logout i {
-  color: #dc2626;
+.app-sidebar .sidebar-nav .nav-link {
+  min-height:42px; padding:8px 10px; margin-bottom:4px;
+  font-size:13px; font-weight:500; gap:12px; border-radius:var(--slip-radius);
 }
-
-/* ===== Sidebar Collapse ===== */
-.app-sidebar.collapsed {
-  width: 70px;
+.app-sidebar .sidebar-nav .nav-link > span:not(.badge) {
+  display:flex; align-items:center; gap:4px; flex:1; min-width:0;
 }
-
-/* Hide text when collapsed */
-.app-sidebar.collapsed .nav-section,
-.app-sidebar.collapsed .brand-text,
-.app-sidebar.collapsed .nav-link span,
-.app-sidebar.collapsed .user-name {
-  display: none;
+.app-sidebar .nav-link i { flex:none; width:18px; font-size:15px; text-align:center; }
+.app-sidebar .nav-section {
+  display:block; margin:12px 10px 6px; font-size:11px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.055em; color:var(--slip-muted);
 }
-
-/* Center icons when collapsed */
-.app-sidebar.collapsed .nav-link {
-  justify-content: center;
+.app-sidebar .nav-separator { background:var(--slip-border); margin:10px; }
+.app-sidebar .sidebar-nav .badge {
+  flex:none; min-width:22px; padding:4px 6px; margin-left:auto !important;
+  text-align:center; border-radius:1rem; font-size:11px; font-weight:600;
+  font-variant-numeric:tabular-nums;
 }
-
-.app-sidebar.collapsed .nav-link i {
-  font-size: 1.1rem;
+.app-sidebar .sidebar-nav .badge:is(.bg-info,.bg-warning) { color:#172c28; }
+.app-sidebar .sidebar-nav .badge.is-zero {
+  background:color-mix(in srgb,var(--slip-muted) 14%,var(--slip-card-bg)) !important;
+  color:var(--slip-muted);
 }
-
-/* Hide branding and center the menu control when collapsed. */
-.app-sidebar.collapsed .sidebar-brand {
-  display: none;
+.app-sidebar .sidebar-avatar {
+  display:grid; place-items:center; flex:none; width:34px; height:34px; border-radius:50%;
+  background:var(--slip-accent-soft); color:var(--slip-accent); font-size:13px; font-weight:650;
 }
-
-.app-sidebar.collapsed .sidebar-top-row {
-  justify-content: center;
+.app-sidebar .sidebar-account { gap:10px; }
+.app-sidebar .user-designation { margin-top:2px; }
+.app-sidebar .sidebar-account .user-name { min-width:0; flex:1; line-height:1.35; }
+.app-sidebar .user-name strong {
+  display:flex; gap:4px; align-items:center; font-size:12px; font-weight:650;
+  text-decoration:none; animation:none; color:var(--slip-text);
 }
-
+.app-sidebar .user-name strong:is(.role-admin,.role-approver) { color:var(--slip-accent); }
+.app-sidebar .user-name strong:is(.role-recommender,.role-private-approver) {
+  color:color-mix(in srgb,var(--bs-blue) 55%,var(--slip-text));
+}
+.app-sidebar .user-name strong span, .app-sidebar .user-designation {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.app-sidebar .sidebar-utilities {
+  margin-top:8px; padding-top:6px; border-top:1px solid var(--slip-border);
+  justify-content:space-between;
+}
+@media (max-height:768px) {
+  .app-sidebar .sidebar-nav .nav-link { margin-bottom:3px; }
+  .app-sidebar .nav-separator { margin-block:7px; }
+  .app-sidebar .nav-section { margin-block:8px 4px; }
+  .app-sidebar .sidebar-utilities { margin-top:5px; padding-top:4px; }
+}
+.app-sidebar .sidebar-theme { white-space:nowrap; font-size:12px; }
+.app-sidebar .sidebar-switch {
+  display:flex; align-items:center; width:30px; height:17px; padding:3px;
+  border-radius:12px; background:var(--slip-muted);
+}
+.app-sidebar .sidebar-switch::before { content:""; width:11px; height:11px; border-radius:50%; background:white; }
+.app-sidebar .sidebar-theme[aria-checked="true"] .sidebar-switch { background:var(--slip-primary); }
+.app-sidebar .sidebar-theme[aria-checked="true"] .sidebar-switch::before { transform:translateX(13px); }
+.app-sidebar .sidebar-bottom .logout { margin:0; font-size:13px; }
+.app-sidebar :is(button,a):focus-visible { outline:2px solid var(--slip-accent); outline-offset:-2px; }
+@media (min-width:992px) {
+  .app-sidebar.collapsed { width:70px; }
+  .app-sidebar.collapsed :is(.nav-section,.sidebar-brand,.nav-link span,.user-name,.sidebar-theme span),
+  .app-sidebar.collapsed .sidebar-nav .nav-link > span:not(.badge),
+  .app-sidebar.collapsed .sidebar-account:has(.sidebar-edit) .sidebar-avatar { display:none; }
+  .app-sidebar.collapsed :is(.nav-link,.sidebar-account,.sidebar-top-row) { justify-content:center; }
+  .app-sidebar.collapsed .sidebar-utilities { flex-direction:column; gap:2px; margin-top:4px; padding-top:4px; }
+  .app-sidebar.collapsed .sidebar-utilities button { width:36px; font-size:16px; }
+  .app-sidebar.collapsed .sidebar-bottom { padding:8px; }
+  .app-sidebar.collapsed .sidebar-nav { padding-inline:6px; }
+}
 
 /* ========== APP CONTENT ========== */
 .app-content {
@@ -1942,11 +1849,6 @@ body.dark-mode {
 }
 
 /* Main layout */
-body.dark-mode .app-sidebar {
-  background: #1f2937;
-  border-right-color: #374151;
-}
-
 body.dark-mode .app-content {
   background: #111827;
 }
@@ -1956,7 +1858,6 @@ body.dark-mode .app-header {
   border-bottom-color: #374151;
 }
 
-body.dark-mode .brand-name,
 body.dark-mode .page-context,
 body.dark-mode .page-header h1,
 body.dark-mode h1,
@@ -1968,15 +1869,8 @@ body.dark-mode h6 {
   color: #f3f4f6;
 }
 
-body.dark-mode .brand-sub,
-body.dark-mode .page-subtitle,
-body.dark-mode .user-name {
+body.dark-mode .page-subtitle {
   color: #9ca3af;
-}
-
-/* Sidebar */
-body.dark-mode .sidebar-toggle {
-  color: #e5e7eb;
 }
 
 body.dark-mode .nav-link {
@@ -2001,10 +1895,25 @@ body.dark-mode .nav-link.active i {
   color: #c7d2fe;
 }
 
-body.dark-mode .nav-separator,
-body.dark-mode .sidebar-bottom {
-  border-color: #374151;
+/* Both sidebar variants inherit the same light and dark management tokens. */
+body .app-sidebar {
+  height:100dvh; font-size:13px;
+  color:var(--slip-text); border-color:var(--slip-border);
 }
+body .app-sidebar :is(.brand-sub,.user-designation,.sidebar-toggle,.sidebar-edit,.sidebar-nav .nav-link i) {
+  color:var(--slip-muted);
+}
+body .app-sidebar :is(.nav-link,.user-name strong,.sidebar-theme) > span:not(.badge) { color:inherit; }
+body .app-sidebar :is(.sidebar-nav .nav-link,.sidebar-theme) { color:var(--slip-text); }
+body .app-sidebar :is(.sidebar-nav .nav-link,.sidebar-toggle,.sidebar-edit,.sidebar-theme):hover {
+  color:var(--slip-accent); background:var(--row-hover);
+}
+body .app-sidebar .sidebar-nav .nav-link.active {
+  background:var(--slip-accent-soft); color:var(--slip-accent); font-weight:600;
+}
+body .app-sidebar .sidebar-nav .nav-link:is(.active,:hover) i { color:inherit; }
+body .app-sidebar .sidebar-bottom .logout, body .app-sidebar .sidebar-bottom .logout i { color:var(--slip-error); }
+body .app-sidebar .sidebar-bottom .logout:hover { background:color-mix(in srgb,var(--slip-error) 9%,transparent); }
 
 /* Cards / containers */
 body.dark-mode .card,
@@ -2431,72 +2340,6 @@ body.dark-mode tr.table-info > td > label {
   color: #212529 !important;
 }
 
-/* ===== Dark Mode Toggle ===== */
-
-.dark-mode-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-
-  margin: 0;
-  padding: 4px;
-
-  background: transparent !important;
-  border: 0 !important;
-  border-width: 0 !important;
-  border-style: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-
-  color: #0f172a;
-  font-size: 1.05rem;
-  cursor: pointer;
-  line-height: 1;
-
-  appearance: none !important;
-  -webkit-appearance: none !important;
-}
-
-.dark-mode-toggle:hover,
-.dark-mode-toggle:focus,
-.dark-mode-toggle:active {
-  background: transparent !important;
-  border: 0 !important;
-  border-width: 0 !important;
-  border-style: none !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-body.dark-mode .dark-mode-toggle {
-  color: #facc15;
-}
-
-body.dark-mode .dark-mode-container .dark-mode-toggle:hover {
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
-/* ===== Collapsed Sidebar ===== */
-/* Hide the entire Dark Mode container when sidebar is collapsed */
-.app-sidebar.collapsed .dark-mode-container {
-  display: none !important;
-}
-
-/* The collapsed header contains only the centered menu control. */
-.app-sidebar.collapsed .sidebar-actions {
-  margin-left: 0;
-  justify-content: center;
-}
-
-.app-sidebar.collapsed .sidebar-toggle {
-  margin-left: 0 !important;
-}
-
 /* Appended to body so it cannot be clipped by the sidebar's scroll area. */
 .sidebar-tooltip {
   position: fixed;
@@ -2783,18 +2626,21 @@ body .slip-empty > p {
 /* Shared title icon surface for dashboard and queue pages. */
 body:is(.account-approvals,.approved-page,.recommended-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
 .dashboard-content,
+.app-sidebar,
 :is(.modal-content,.swal2-popup,dialog) {
   --slip-radius: .625rem;
   --slip-accent-soft: #e7f3ed;
 }
 body.dark-mode:is(.account-approvals,.approved-page,.recommended-page,.pending-page,.drafts-page,.templates-page,.gas-slip-create),
 .dark-mode .dashboard-content,
+.dark-mode .app-sidebar,
 .dark-mode :is(.modal-content,.swal2-popup,dialog) {
   --slip-accent-soft: #254338;
 }
 
 /* Shared Create, draft and Templates palette. */
 :is(.modal-content,.swal2-popup,dialog),
+body .app-sidebar,
 body.maintenance-page,
 body.settings-view,
 body.reports-page,
@@ -2822,8 +2668,10 @@ body.gas-slip-create {
   --slip-error: #bb273c;
   background: var(--slip-page);
 }
+body .app-sidebar { background:var(--slip-card-bg); }
 
 .dark-mode :is(.modal-content,.swal2-popup,dialog),
+body.dark-mode .app-sidebar,
 body.maintenance-page.dark-mode,
 body.settings-view.dark-mode,
 body.reports-page.dark-mode,

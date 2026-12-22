@@ -125,26 +125,9 @@ $stmt->close();
     </div>
   </div>
 
-  <!-- Dark Mode -->
-  <div class="dark-mode-container">
-    <button
-      type="button"
-      id="darkModeToggle"
-      class="dark-mode-toggle"
-      title="Switch to dark mode"
-      aria-label="Switch to dark mode"
-      data-light-label="Dark Mode"
-      data-dark-label="Light Mode"
-    >
-      <i class="bi bi-moon-fill"></i>
-      <span class="dark-mode-label"></span>
-    </button>
-  </div>
-  
-
 </div>
 
-<nav class="sidebar-nav">
+<nav class="sidebar-nav" aria-label="Main navigation">
 
 
   <!-- Dashboard -->
@@ -289,48 +272,7 @@ $stmt->close();
   <?php endif; ?>
 </nav>
 
-  <div class="sidebar-bottom">
-    <div class="user-name">
-
-      <div class="d-flex align-items-center justify-content-between mb-1">
-
-        <span>Logged in as:</span>
-
-        <button 
-          type="button"
-          class="btn btn-sm btn-light border-0 p-1"
-          data-bs-toggle="modal"
-          data-bs-target="#editProfileModal"
-          title="Edit Profile"
-        >
-          <i class="fa-solid fa-pen-to-square"></i>
-        </button>
-
-      </div>
-
-      <strong class="<?= $roleClass ?>">
-          <?= htmlspecialchars(strtoupper($loggedInName), ENT_QUOTES, 'UTF-8') ?>
-
-          <?php if ($role === 'admin'): ?>
-              <i class="fas fa-star text-warning ms-1"></i>
-          <?php endif; ?>
-      </strong>
-
-      <br>
-
-      <span class="user-designation">
-        <?= htmlspecialchars($designation, ENT_QUOTES, 'UTF-8') ?>
-      </span>
-
-    </div>
-
-    <button type="button" id="logoutBtn" class="nav-link logout mt-2">
-
-      <i class="fa-solid fa-arrow-right-from-bracket"></i>
-      <span>Logout</span>
-    </button>
-
-  </div>
+  <?php $sidebarHasProfile = true; include __DIR__ . '/sidebar_account.php'; ?>
 </aside>
 
 <?php

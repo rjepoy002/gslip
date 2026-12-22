@@ -8,6 +8,15 @@
 
     if (!sidebar || !nav) return;
 
+    // Only classify the rendered counts. Page refreshes and DOM updates own the values.
+    const styleCounts = () => {
+      nav.querySelectorAll('.badge').forEach(badge => {
+        badge.classList.toggle('is-zero', badge.textContent.trim() === '0');
+      });
+    };
+    styleCounts();
+    new MutationObserver(styleCounts).observe(nav, { childList: true, characterData: true, subtree: true });
+
     const tooltip = document.createElement('div');
     tooltip.className = 'sidebar-tooltip';
     tooltip.setAttribute('role', 'tooltip');
@@ -27,6 +36,7 @@
       if (!label) return;
 
       link.dataset.sidebarTitle = label;
+      if (link.classList.contains('active')) link.setAttribute('aria-current', 'page');
       if (!link.hasAttribute('aria-label')) link.setAttribute('aria-label', label);
     });
 
@@ -61,6 +71,8 @@
       if (link && nav.contains(link)) show(link);
     });
     nav.addEventListener('focusout', hide);
+    nav.addEventListener('scroll', hide, {passive: true});
+    sidebar.querySelector('#sidebarToggle')?.addEventListener('click', hide);
     desktopPointer.addEventListener('change', hide);
   };
 

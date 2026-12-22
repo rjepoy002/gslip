@@ -51,7 +51,7 @@ try {
 
     $conn->query("UPDATE users SET session_token='fixture'");
     mkdir($sandbox . '/includes/settings/cards',0777,true);
-    foreach (['includes/display_format.php','view_gas_slip_modal.php','includes/gas_slip_details_modal.php','monitoring.php','save_monitoring_access.php','includes/monitoring.php','includes/monitoring_access.php','includes/system_settings.php','includes/gas_slip_access.php','includes/gas_slip_report.php','includes/recommender_assignment.php','includes/recommender_areas.php','includes/sidebar.php','includes/sidebar_counts.php','includes/admin_sidebar.php','includes/settings/cards/monitoring_access_card.php'] as $file) copy(__DIR__ . '/../' . $file,$sandbox . '/' . $file);
+    foreach (['includes/display_format.php','view_gas_slip_modal.php','includes/gas_slip_details_modal.php','monitoring.php','save_monitoring_access.php','includes/monitoring.php','includes/monitoring_access.php','includes/system_settings.php','includes/gas_slip_access.php','includes/gas_slip_report.php','includes/recommender_assignment.php','includes/recommender_areas.php','includes/sidebar.php','includes/sidebar_account.php','includes/sidebar_counts.php','includes/admin_sidebar.php','includes/settings/cards/monitoring_access_card.php'] as $file) copy(__DIR__ . '/../' . $file,$sandbox . '/' . $file);
     file_put_contents($sandbox . '/includes/config.php','<?php date_default_timezone_set("Asia/Manila"); function getDBConnection() { return new mysqli("localhost","root","",' . var_export($db,true) . '); }');
     // Real sessions keep stale admin/department flags intentionally. The policy
     // must instead use each actor's current database profile on every request.

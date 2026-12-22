@@ -45,14 +45,14 @@ switch ($role) {
         </div>
       </div>
 
-      <button id="sidebarToggle" class="sidebar-toggle" title="Toggle sidebar">
+      <button type="button" id="sidebarToggle" class="sidebar-toggle" title="Toggle sidebar">
         <i class="fa-solid fa-bars"></i>
       </button>
     </div>
   </div>
 
 
-<nav class="sidebar-nav">
+<nav class="sidebar-nav" aria-label="Main navigation">
 
 
   <!-- Dashboard -->
@@ -98,7 +98,7 @@ switch ($role) {
             <?= $counts['pending'] ?? 0 ?>
           </span>
         <?php endif; ?>
-      
+      </span>
   </a>
 
   <a href="approved_slips.php" class="nav-link <?= $current=='approved_slips.php'?'active':'' ?>">
@@ -168,26 +168,10 @@ switch ($role) {
 
 </nav>
 
-  <div class="sidebar-bottom">
-    <span class="user-name">
-      Logged in as:
-      <br>
-      <strong class="<?= $roleClass ?>">
-          <?= htmlspecialchars(strtoupper($loggedInName), ENT_QUOTES, 'UTF-8') ?>
-      </strong>
-      <br>
-      <span class="user-designation"><?= htmlspecialchars($designation, ENT_QUOTES, 'UTF-8') ?></span>
-
-    </span>
-
-    <button type="button" id="logoutBtn" class="nav-link logout mt-2">
-
-      <i class="fa-solid fa-arrow-right-from-bracket"></i>
-      <span>Logout</span>
-    </button>
-
-  </div>
+  <?php $sidebarHasProfile = false; include __DIR__ . '/sidebar_account.php'; ?>
 </aside>
 
 
+<script src="assets/js/dark-mode.js"></script>
+<script src="assets/js/sidebar-tooltips.js"></script>
 <script src="assets/js/logout.js" defer></script>

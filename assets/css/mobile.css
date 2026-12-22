@@ -1018,106 +1018,15 @@ canvas {
     transform: translateX(0);
   }
 
-  .sidebar-nav {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: 10.5rem;
+  .app-sidebar :is(.sidebar-toggle,.sidebar-edit,.sidebar-utilities button) {
+    min-height:42px;
+    min-width:40px;
   }
-
-  .sidebar-bottom {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 160px;
-    height: auto;
-    max-height: 45vh;
-    padding: .75rem;
-    box-sizing: border-box;
-    background: inherit;
-    overflow-y: auto;
-  }
-
-  .sidebar-bottom .user-name {
-    flex: 0 0 auto;
-    position: relative;
-    min-height: 38px;
-    padding-right: 32px;
-  }
-
-  .sidebar-bottom .user-name > .d-flex {
-    position: absolute;
-    top: 0;
-    right: 0;
-    margin: 0 !important;
-  }
-
-  .sidebar-bottom .user-name > .d-flex > span {
-    display: none;
-  }
-
-  .sidebar-bottom .user-name strong {
-    display: block;
-    overflow: hidden;
-    font-size: .78rem;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sidebar-bottom .user-name > br {
-    display: none;
-  }
-
-  .sidebar-bottom .user-designation {
-    display: block;
-    overflow: hidden;
-    font-size: .7rem;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .sidebar-bottom .logout {
-    order: -1;
-    width: 100%;
-    margin: 0 0 .5rem !important;
-    color: #dc2626;
-  }
-
-  .sidebar-bottom .logout span {
-    display: inline !important;
-  }
-
-  .app-sidebar.collapsed .nav-section,
-  .app-sidebar.collapsed .brand-text,
-  .app-sidebar.collapsed .nav-link span {
-    display: initial;
-  }
-
-  .app-sidebar.collapsed .user-name {
-    display: block;
-  }
-
-  .app-sidebar.collapsed .nav-link {
-    justify-content: flex-start;
-  }
-
-  .app-sidebar.collapsed .sidebar-brand {
-    display: flex;
-  }
-
-  .app-sidebar.collapsed .sidebar-top-row {
-    justify-content: space-between;
-  }
-
-  .app-sidebar.collapsed .sidebar-actions {
-    margin-left: auto;
-    justify-content: flex-end;
+  .app-sidebar .sidebar-bottom { padding-bottom:max(8px,env(safe-area-inset-bottom)); }
+  .app-sidebar.mobile-open .sidebar-toggle i::before { content:"\f00d"; }
+  @media (max-height:450px) {
+    .app-sidebar .sidebar-top, .app-sidebar .sidebar-bottom { padding-block:4px; }
+    .app-sidebar .sidebar-utilities { margin-top:2px; padding-top:2px; }
   }
 
   .app-content,

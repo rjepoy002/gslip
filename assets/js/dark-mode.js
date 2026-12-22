@@ -29,22 +29,7 @@
                 : "bi bi-moon-fill";
         }
 
-        // Update text label
-        // const label = toggle.querySelector(".dark-mode-label");
-
-        // if (label) {
-        //     label.textContent = enabled
-        //         ? "Light Mode"
-        //         : "Dark Mode";
-        // }
-
-        // Update accessibility label
-        toggle.setAttribute(
-            "aria-label",
-            enabled
-                ? "Switch to light mode"
-                : "Switch to dark mode"
-        );
+        toggle.setAttribute('aria-checked', String(enabled));
 
         // Update tooltip
         toggle.setAttribute(
