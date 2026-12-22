@@ -70,6 +70,7 @@ if (isset($_GET['state'])) {
     <link rel="stylesheet" href="assets/css/sweetalert2.min.css">
     <?php include __DIR__.'/includes/dark-mode-preload.php'; ?>
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css">
     <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
     <link rel="stylesheet" href="assets/css/maintenance.css?v=<?= filemtime(__DIR__.'/assets/css/maintenance.css') ?>">
@@ -79,78 +80,77 @@ if (isset($_GET['state'])) {
 <?php if ($admin): ?>
     <?php include __DIR__.'/includes/sidebar.php'; ?>
 <?php endif; ?>
-<div class="app-content">
-    <main class="main-content">
-        <div class="panel-container">
-            <div class="page-header mb-4">
-                <div class="d-flex align-items-center gap-3 mb-2">
-                    <span class="maintenance-heading-icon"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
-                    <h1 class="mb-0">System Maintenance</h1>
-                </div>
-                <p class="page-subtitle mb-0"><?= $admin ? 'Manage system availability and keep users informed during planned updates.' : 'Check system availability and maintenance updates.' ?></p>
+<div class="app-content dashboard-content">
+    <main class="main-content dash" id="dashboard">
+        <header class="dash-header">
+            <i class="dash-title-icon bi bi-tools d-none d-lg-grid" aria-hidden="true"></i>
+            <div>
+                <h1>System Maintenance</h1>
+                <p><?= $admin ? 'Manage system availability and keep users informed during planned updates.' : 'Check system availability and maintenance updates.' ?></p>
             </div>
-            <div class="row g-4">
-                <div class="<?= $admin ? 'col-lg-7' : 'col-12' ?>">
-                    <section class="card border-0 shadow-sm maintenance-card h-100" aria-labelledby="maintenance-status-title">
-                        <div class="card-body p-4">
-                            <div class="d-flex align-items-start justify-content-between gap-3 mb-4">
-                                <div>
-                                    <h2 id="maintenance-status-title" class="h5 mb-1">System availability</h2>
-                                    <p class="text-muted small mb-0">Current maintenance status</p>
-                                </div>
-                                <span id="maintenance-badge" class="badge rounded-pill maintenance-badge <?= $state['enabled'] ? 'is-active' : 'is-inactive' ?>"><?= $state['enabled'] ? 'Active' : 'Operational' ?></span>
-                            </div>
-                            <div id="maintenance-summary" class="maintenance-summary<?= $state['enabled'] ? '' : ' is-completed' ?>" role="status">
-                                <span class="maintenance-summary-icon"><i id="maintenance-summary-icon" class="fa-solid <?= $state['enabled'] ? 'fa-shield-halved' : 'fa-circle-check' ?>" aria-hidden="true"></i></span>
-                                <div>
-                                    <h3 id="maintenance-completion-heading" class="h6 mb-1" <?= $state['enabled'] ? 'hidden' : '' ?>>System Maintenance Completed.</h3>
-                                    <p id="maintenance-status" class="mb-0"><?= $state['enabled'] ? 'Checking current maintenance status...' : 'GSLIP is now available. You may log in to continue using the system.' ?></p>
-                                </div>
-                            </div>
-                            <div id="maintenance-warning" class="maintenance-countdown-panel mt-4" hidden>
-                                <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
-                                    <div><h3 class="h6 mb-1">Maintenance starts soon</h3><p class="small mb-0">Please finish your work before access is restricted.</p></div>
-                                    <span id="maintenance-countdown" class="maintenance-countdown" aria-label="Seconds until maintenance starts">60<span>s</span></span>
-                                </div>
-                                <div id="maintenance-progress" class="progress" role="progressbar" aria-label="Maintenance warning countdown" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60">
-                                    <div id="maintenance-progress-bar" class="progress-bar" style="width:100%"></div>
-                                </div>
-                            </div>
-                            <dl class="maintenance-details mt-4 mb-0">
-                                <div><dt>Maintenance reason</dt><dd id="maintenance-reason"><?= htmlspecialchars($state['reason'] ?: 'No reason provided.', ENT_QUOTES, 'UTF-8') ?></dd></div>
-                                <div><dt>Enabled at</dt><dd id="maintenance-activated">Not available</dd></div>
-                            </dl>
-                            <?php if (!$admin): ?>
-                                <div class="maintenance-safe-actions mt-4">
-                                    <a href="index.php" class="btn btn-outline-secondary"><i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Return to Login</a>
-                                    <button id="maintenance-acknowledge" type="button" class="btn btn-warning" hidden>Acknowledge and log out</button>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                    </section>
+        </header>
+        <div class="maintenance-grid">
+            <section class="dash-box maintenance-card" id="maintenance-availability" data-phase="<?= $state['phase'] ?? 'ended' ?>" aria-labelledby="maintenance-status-title">
+                <div class="maintenance-heading">
+                    <div class="dash-heading">
+                        <i class="dash-title-icon bi bi-activity" aria-hidden="true"></i>
+                        <h2 id="maintenance-status-title">System Availability</h2>
+                    </div>
+                    <span id="maintenance-badge" class="badge rounded-pill maintenance-badge"><?= !$state['enabled'] ? 'Operational' : ($state['phase'] === 'warning' ? 'Warning' : 'Active') ?></span>
                 </div>
-                <?php if ($admin): ?>
-                <div class="col-lg-5">
-                    <section class="card border-0 shadow-sm maintenance-card h-100" aria-labelledby="maintenance-controls-title">
-                        <div class="card-body p-4">
-                            <h2 id="maintenance-controls-title" class="h5 mb-2"><i class="fa-solid fa-sliders me-2" aria-hidden="true"></i>Maintenance controls</h2>
-                            <p class="text-muted small mb-4">Users receive a 60-second warning before maintenance access restrictions begin. Administrators retain access.</p>
-                            <form id="maintenance-controls">
-                                <label for="maintenance-reason-input" class="form-label fw-semibold">Reason <span class="text-muted fw-normal">(optional)</span></label>
-                                <textarea id="maintenance-reason-input" class="form-control" name="reason" rows="3" maxlength="80" placeholder="e.g. Updating the system to improve performance" aria-describedby="maintenance-reason-help"></textarea>
-                                <p id="maintenance-reason-help" class="form-text mb-4">Up to 80 characters. This message is shown to users.</p>
-                                <div class="maintenance-control-actions">
-                                    <button type="submit" name="action" value="enable" class="btn btn-primary" <?= $state['enabled'] ? 'disabled' : '' ?>><i class="fa-solid fa-power-off me-2" aria-hidden="true"></i>Enable maintenance</button>
-                                    <button type="submit" name="action" value="disable" class="btn btn-outline-secondary" <?= !$state['enabled'] ? 'disabled' : '' ?>><i class="fa-solid fa-check me-2" aria-hidden="true"></i>Disable maintenance</button>
-                                </div>
-                            </form>
-                            <p id="maintenance-action-feedback" class="small mt-3 mb-0" role="status"></p>
-                            <div class="maintenance-help mt-4"><i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>Disabling maintenance cancels the current warning and restores normal access.</div>
-                        </div>
-                    </section>
+                <div id="maintenance-summary" class="maintenance-summary<?= $state['enabled'] ? '' : ' is-completed' ?>" role="status">
+                    <span class="maintenance-summary-icon"><i id="maintenance-summary-icon" class="fa-solid <?= $state['enabled'] ? 'fa-shield-halved' : 'fa-circle-check' ?>" aria-hidden="true"></i></span>
+                    <div>
+                        <h3 id="maintenance-completion-heading" class="h6 mb-1" <?= $state['enabled'] || empty($state['effective_at']) ? 'hidden' : '' ?>>System Maintenance Completed.</h3>
+                        <p id="maintenance-status" class="mb-0"><?= $state['enabled'] ? 'Checking current maintenance status...' : 'GSLIP is now available. You may log in to continue using the system.' ?></p>
+                    </div>
                 </div>
+                <div id="maintenance-warning" class="maintenance-countdown-panel" hidden>
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                        <div><h3 class="h6 mb-1">Maintenance starts soon</h3><p class="small mb-0">Please finish your work before access is restricted.</p></div>
+                        <span id="maintenance-countdown" class="maintenance-countdown" aria-label="Seconds until maintenance starts">60<span>s</span></span>
+                    </div>
+                    <div id="maintenance-progress" class="progress" role="progressbar" aria-label="Maintenance warning countdown" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60">
+                        <div id="maintenance-progress-bar" class="progress-bar" style="width:100%"></div>
+                    </div>
+                </div>
+                <div id="maintenance-details" <?= empty($state['effective_at']) ? 'hidden' : '' ?>>
+                    <h3 id="maintenance-details-title"><?= $state['enabled'] ? 'Current maintenance' : 'Previous maintenance' ?></h3>
+                    <dl class="maintenance-details mb-0">
+                        <div><dt>Maintenance reason</dt><dd id="maintenance-reason"><?= htmlspecialchars($state['reason'] ?: 'No reason provided.', ENT_QUOTES, 'UTF-8') ?></dd></div>
+                        <div><dt>Enabled at</dt><dd id="maintenance-activated">Not available</dd></div>
+                    </dl>
+                </div>
+                <?php if (!$admin): ?>
+                    <div class="maintenance-safe-actions">
+                        <a href="index.php" class="btn btn-outline-secondary"><i class="fa-solid fa-right-to-bracket me-2" aria-hidden="true"></i>Return to Login</a>
+                        <button id="maintenance-acknowledge" type="button" class="btn btn-warning" hidden>Acknowledge and log out</button>
+                    </div>
                 <?php endif; ?>
-            </div>
+            </section>
+            <?php if ($admin): ?>
+            <section class="dash-box maintenance-card" aria-labelledby="maintenance-controls-title">
+                <div class="dash-heading">
+                    <i class="dash-title-icon bi bi-sliders" aria-hidden="true"></i>
+                    <h2 id="maintenance-controls-title">Maintenance Controls</h2>
+                </div>
+                <p class="maintenance-help">Users receive a 60-second warning before maintenance access restrictions begin. Administrators retain access.</p>
+                <form id="maintenance-controls">
+                    <label for="maintenance-reason-input" class="form-label fw-semibold">Reason <span class="text-muted fw-normal">(optional)</span></label>
+                    <textarea id="maintenance-reason-input" class="form-control" name="reason" rows="3" maxlength="80" placeholder="e.g. Updating the system to improve performance" aria-describedby="maintenance-reason-help maintenance-count"></textarea>
+                    <div class="reason-meta">
+                        <span id="maintenance-reason-help">Up to 80 characters. This message is shown to users.</span>
+                        <output for="maintenance-reason-input" id="maintenance-count">0/80</output>
+                    </div>
+                    <div class="maintenance-control-actions">
+                        <button type="submit" name="action" value="enable" class="btn btn-primary" <?= $state['enabled'] ? 'disabled' : '' ?>><i class="fa-solid fa-power-off me-2" aria-hidden="true"></i>Enable maintenance</button>
+                        <button type="submit" name="action" value="disable" class="btn btn-outline-secondary" <?= !$state['enabled'] ? 'disabled' : '' ?>><i class="fa-solid fa-check me-2" aria-hidden="true"></i>Disable maintenance</button>
+                    </div>
+                </form>
+                <p id="maintenance-action-feedback" role="status"></p>
+                <div class="maintenance-help"><i class="fa-solid fa-circle-info me-2" aria-hidden="true"></i>Disabling maintenance cancels the current warning and restores normal access.</div>
+            </section>
+            <?php endif; ?>
         </div>
     </main>
 </div>

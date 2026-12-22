@@ -108,15 +108,18 @@
         if (bar) bar.style.width = `${Math.min(100, seconds / 60 * 100)}%`;
     }
     function render(s) {
+        const availability = document.getElementById('maintenance-availability');
+        if (availability) availability.dataset.phase = s.phase;
         const badge = document.getElementById('maintenance-badge');
-        if (badge) {
-            badge.textContent = s.enabled ? 'Active' : 'Operational';
-            badge.className = `badge rounded-pill maintenance-badge ${s.enabled ? 'is-active' : 'is-inactive'}`;
-        }
+        if (badge) badge.textContent = !s.enabled ? 'Operational' : s.phase === 'warning' ? 'Warning' : 'Active';
+        const details = document.getElementById('maintenance-details');
+        if (details) details.hidden = !s.effective_at;
+        const detailsTitle = document.getElementById('maintenance-details-title');
+        if (detailsTitle) detailsTitle.textContent = s.enabled ? 'Current maintenance' : 'Previous maintenance';
         const summary = document.getElementById('maintenance-summary');
         if (summary) summary.classList.toggle('is-completed', !s.enabled);
         const heading = document.getElementById('maintenance-completion-heading');
-        if (heading) heading.hidden = s.enabled;
+        if (heading) heading.hidden = s.enabled || !s.effective_at;
         const icon = document.getElementById('maintenance-summary-icon');
         if (icon) icon.className = `fa-solid ${s.enabled ? 'fa-shield-halved' : 'fa-circle-check'}`;
         const reason = document.getElementById('maintenance-reason');
@@ -156,9 +159,9 @@
             const s = current.state;
             const serverTimeMs = Number.isFinite(current.server_time_ms) ? current.server_time_ms : s.server_time * 1000;
             syncCountdown(s, serverTimeMs, sentAt, receivedAt);
-            const seconds = Math.max(0, s.effective_at - s.server_time);
+            // The live timer and event details already show the remaining time and reason.
             const text = s.phase === 'ended' ? 'GSLIP is now available. You may log in to continue using the system.' :
-                `System maintenance ${s.phase === 'warning' ? `starts in ${seconds} seconds` : 'is in progress'}.${s.reason ? ' ' + s.reason : ''}`;
+                s.phase === 'warning' ? 'Access will be restricted when the countdown ends.' : 'System maintenance is in progress.';
             const status = document.getElementById('maintenance-status');
             if (status) status.textContent = text;
             render(s);
@@ -183,6 +186,14 @@
             if (status) status.textContent = 'Unable to check maintenance. Retrying…';
         } finally { busy = false; }
     }
+    const reasonInput = document.getElementById('maintenance-reason-input');
+    const counter = document.getElementById('maintenance-count');
+    if (reasonInput && counter) {
+        const updateCount = () => { counter.textContent = reasonInput.value.length + '/' + reasonInput.maxLength; };
+        reasonInput.addEventListener('input', updateCount);
+        window.addEventListener('pageshow', updateCount);
+        updateCount();
+    }
     document.getElementById('maintenance-controls')?.addEventListener('submit', async e => {
         e.preventDefault();
         if (!current?.admin || submitting || !e.submitter) return;
@@ -197,7 +208,7 @@
                 title: action === 'enable' ? 'Enable maintenance?' : 'Disable maintenance?',
                 text: action === 'enable' ? 'Users will receive a 60-second warning before access is restricted. Administrators will retain access.' : 'The current warning will be canceled and normal user access will be restored.',
                 icon: 'warning', showCancelButton:true, reverseButtons:true,
-                confirmButtonColor:'#009879', cancelButtonText:'Cancel',
+                cancelButtonText:'Cancel',
                 confirmButtonText:action === 'enable' ? 'Enable maintenance' : 'Disable maintenance'
             });
             if (!confirmation.isConfirmed) return;

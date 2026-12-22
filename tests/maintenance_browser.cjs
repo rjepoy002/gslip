@@ -14,7 +14,7 @@ function html(admin) {
         $row=$conn->query("SELECT * FROM users WHERE role='admin' AND status='active' LIMIT 1")->fetch_assoc();
         if (!$row) throw new RuntimeException('A local admin is required for read-only sidebar rendering.');
         $_SESSION=['user_id'=>$row['id'],'role'=>'admin','department_id'=>$row['department_id'],'area'=>'Main Office','fullname'=>'System Administrator'];
-        $state=['enabled'=>false,'reason'=>''];
+        $state=['enabled'=>false,'reason'=>'','phase'=>'ended','effective_at'=>0];
         $source=file_get_contents('maintenance.php');
         eval('?>'.substr($source,strpos($source,'?>')+2));`;
     return execFileSync(php, ['-r', script], {cwd:root,encoding:'utf8'});
@@ -55,10 +55,30 @@ function html(admin) {
         await enable.click();
         await page.locator('.swal2-cancel').click();
         assert.equal(posts.length,0,'Cancel does not write settings');
+        const reason = page.locator('#maintenance-reason-input');
+        const count = page.locator('#maintenance-count');
+        assert.equal(await count.textContent(), '0/80');
+        await reason.pressSequentially('A'.repeat(81));
+        assert.equal((await reason.inputValue()).length, 80);
+        assert.equal(await count.textContent(), '80/80');
+        await reason.fill('');
+        assert.equal(await count.textContent(), '0/80');
+        for (const width of [320, 768, 1024, 1440]) {
+            await page.setViewportSize({width,height:900});
+            await page.waitForTimeout(350);
+            const layout = await page.evaluate(() => {
+                const [status,controls] = [...document.querySelectorAll('.maintenance-card')].map(el=>el.getBoundingClientRect());
+                return [document.documentElement.scrollWidth <= innerWidth, status.top === controls.top];
+            });
+            assert.deepEqual(layout,[true,width>=992], 'Admin layout at ' + width);
+        }
         await page.locator('#maintenance-reason-input').fill('Scheduled system update');
         await enable.click(); await page.locator('.swal2-confirm').click();
         await page.waitForFunction(()=>!document.getElementById('maintenance-warning').hidden);
         assert.equal(posts.length,1);
+        assert.equal(await page.locator('#maintenance-badge').innerText(),'Warning');
+        assert.equal(await page.locator('#maintenance-details-title').innerText(),'Current maintenance');
+        assert.equal(await count.textContent(),'23/80');
         assert.equal(posts[0].reason,'Scheduled system update');
         assert.equal(await enable.isDisabled(),true);
         assert.match(await page.locator('#maintenance-countdown').innerText(),/\d+\s*s/);
@@ -71,9 +91,15 @@ function html(admin) {
         await page.waitForTimeout(400);
         await page.screenshot({path:path.join(screenshotDir,'admin-mobile.png'),fullPage:true});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile layout must not overflow');
+        await page.locator('button[value="disable"]').click();
+        await page.locator('.swal2-cancel').click();
+        await page.waitForFunction(()=>!document.querySelector('.swal2-container'));
+        assert.equal(posts.length,1,'Cancel preserves the warning');
+        assert.ok(await page.locator('#maintenance-warning').isVisible());
         await page.locator('button[value="disable"]').click(); await page.locator('.swal2-confirm').click();
         await page.waitForFunction(()=>document.getElementById('maintenance-badge').textContent==='Operational');
         assert.equal(posts.length,2);
+        assert.equal(await page.locator('#maintenance-details-title').innerText(),'Previous maintenance');
         assert.equal(await page.locator('#maintenance-summary.is-completed').count(),1);
         assert.equal(await page.locator('#maintenance-summary-icon.fa-circle-check').count(),1);
         assert.equal(await page.locator('#maintenance-completion-heading').innerText(),'System Maintenance Completed.');
@@ -82,6 +108,7 @@ function html(admin) {
         await page.waitForFunction(()=>!document.querySelector('.swal2-container'));
         await page.screenshot({path:path.join(screenshotDir,'completed-dark.png'),fullPage:true});
         await page.evaluate(()=>document.body.classList.remove('dark-mode'));
+        await page.waitForTimeout(350);
         await page.screenshot({path:path.join(screenshotDir,'completed-light.png'),fullPage:true});
 
         admin=false; enabled=true; phase='active';
