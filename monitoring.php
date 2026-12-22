@@ -85,7 +85,9 @@ if ($api) {
 <?php include __DIR__ . '/includes/dark-mode-preload.php'; ?>
 <link rel="stylesheet" href="assets/css/style.css?v=<?= filemtime(__DIR__ . '/assets/css/style.css') ?>">
 <link rel="stylesheet" href="assets/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="assets/css/monitoring.css">
+<link rel="stylesheet" href="assets/css/icons/bootstrap-icons.css">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=<?= filemtime(__DIR__ . '/assets/css/dashboard.css') ?>">
+<link rel="stylesheet" href="assets/css/monitoring.css?v=<?= filemtime(__DIR__ . '/assets/css/monitoring.css') ?>">
 <script src="assets/js/sweetalert2.all.min.js" defer></script>
 <script src="assets/js/bootstrap.bundle.min.js" defer></script>
 <script src="assets/js/app-ui.js?v=<?= filemtime(__DIR__ . '/assets/js/app-ui.js') ?>" defer></script>
@@ -93,28 +95,54 @@ if ($api) {
 <script src="assets/js/gas-slip.js" defer></script>
 <script src="assets/js/monitoring.js?v=<?= filemtime(__DIR__ . '/assets/js/monitoring.js') ?>" defer></script>
 </head>
-<body data-year="<?= date('Y') ?>" data-refresh="60000">
+<body class="monitoring-page" data-year="<?= date('Y') ?>" data-refresh="60000">
 <?php include __DIR__ . '/includes/sidebar.php'; ?>
-<div class="app-content">
-<main class="main-content monitoring-content">
-<div class="panel-container">
-<div class="page-header mb-4"><h1 class="mb-1">Monitoring Dashboard</h1><p class="page-subtitle mb-1">Organization-wide Approved and Printed gas slips | Read only</p></div>
+<div class="app-content dashboard-content">
+<main class="main-content dash monitoring-content" id="dashboard">
+<header class="dash-header">
+    <i class="dash-title-icon bi bi-activity d-none d-lg-grid" aria-hidden="true"></i>
+    <div><h1>Monitoring Dashboard <span class="read-only">Read Only</span></h1>
+    <p>Organization-wide approved and printed gas slips.</p></div>
+</header>
 <p id="message" role="status" aria-live="polite"></p>
 <section class="overview" aria-labelledby="overview-title">
-<div class="overview-heading"><h2 id="overview-title">Gas Slip Overview</h2><button type="button" id="overview-toggle" aria-expanded="true" aria-controls="overview-body"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/></svg> <span>Minimize</span></button></div>
-<div id="overview-body" class="overview-body">
-<section class="cards" aria-label="Summary">
-<article><span>Total Gas Slips</span><strong id="total">—</strong></article>
-<article><span>Approved Gas Slips</span><strong id="approved">—</strong></article>
-<article><span>Printed Gas Slips</span><strong id="printed">—</strong></article>
+<div class="dash-section-head">
+    <div class="dash-heading"><i class="dash-title-icon bi bi-clipboard-data" aria-hidden="true"></i><h2 id="overview-title">Gas Slip Overview</h2></div>
+    <button type="button" class="dash-toggle" id="overview-toggle" aria-expanded="true" aria-controls="overview-body" aria-label="Collapse Gas Slip Overview" title="Collapse"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+</div>
+<div id="overview-body" class="dash-body">
+<section class="cards dash-totals" aria-label="Summary">
+    <article class="dash-box dash-total"><i class="bi bi-file-earmark-text" aria-hidden="true"></i><div>Total Gas Slips<strong id="total">&mdash;</strong></div></article>
+    <article class="dash-box dash-approved"><i class="bi bi-check-circle" aria-hidden="true"></i><div>Approved Gas Slips<strong id="approved">&mdash;</strong></div></article>
+    <article class="dash-box"><i class="bi bi-printer" aria-hidden="true"></i><div>Printed Gas Slips<strong id="printed">&mdash;</strong></div></article>
 </section>
-<section class="panel"><h2>Department Gas Slip Distribution</h2><p class="hint">Click a bar to select its department and, for ASOD/ANOD, area. Click again to clear. The graph keeps all authorized departments and areas for comparison.</p><div class="chart-scroll"><div class="chart"><canvas id="distribution" aria-label="Department gas slip distribution" role="img"></canvas></div></div><p id="chart-empty" class="hint" hidden>No matching records in this reporting period.</p></section>
+<section class="dash-box" aria-labelledby="graph-title">
+<div class="dash-section-head">
+    <div class="dash-heading"><i class="dash-title-icon bi bi-diagram-3" aria-hidden="true"></i><h2 id="graph-title">Department Gas Slip Distribution</h2></div>
+    <button type="button" class="dash-toggle" id="graph-toggle" aria-expanded="true" aria-controls="graph-body" aria-label="Collapse Department Gas Slip Distribution" title="Collapse"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+</div>
+<div id="graph-body" class="dash-body">
+    <small>Choose a bar to filter by department or ASOD/ANOD area. Choose it again to clear.</small>
+    <div class="chart-scroll" tabindex="0" role="region" aria-labelledby="graph-title"><div class="chart"><canvas id="distribution" aria-label="Department gas slip distribution" role="img"></canvas></div></div>
+    <small id="chart-empty" hidden>No matching records in this reporting period.</small>
 </div>
 </section>
-<form id="filters" class="panel" autocomplete="off">
+</div>
+</section>
+<section class="dash-box" aria-labelledby="list-title">
+<div class="dash-section-head">
+    <div class="dash-heading"><i class="dash-title-icon bi bi-list-ul" aria-hidden="true"></i><h2 id="list-title">Approved / Printed Gas Slips</h2></div>
+    <button type="button" class="dash-toggle" id="list-toggle" aria-expanded="true" aria-controls="list-body" aria-label="Collapse Approved / Printed Gas Slips" title="Collapse"><i class="bi bi-chevron-up" aria-hidden="true"></i></button>
+</div>
+<div id="list-body" class="dash-body">
+<form id="filters" autocomplete="off">
 <div class="filters">
-<label class="search">Search<input name="search" type="search" maxlength="200" placeholder="Slip number, requester, purpose, routes…"></label>
-<div class="buttons"><button type="button" id="open-filters" aria-haspopup="dialog" aria-controls="filter-dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 1h13a.5.5 0 0 1 .4.8L10 8.333V14a.5.5 0 0 1-.724.447l-3-1.5A.5.5 0 0 1 6 12.5V8.333L1.1 1.8a.5.5 0 0 1 .4-.8zM2.5 2 7 8v4.191l2 1V8l4.5-6z"/></svg> Filters<span id="filter-count" class="badge" hidden></span></button><button type="button" id="reset">Reset Filters</button><button type="button" id="export" class="primary" title="Download all matching records as an Excel-compatible CSV"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M.5 9.9a.5.5 0 0 1 .5.5V13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.6a.5.5 0 0 1 1 0V13a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.6a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg> Export Report</button></div>
+    <label class="search"><span class="visually-hidden">Search</span><i class="bi bi-search" aria-hidden="true"></i><input name="search" type="search" maxlength="200" placeholder="Slip number, requester, purpose, routes&hellip;"></label>
+    <div class="buttons">
+        <button type="button" id="open-filters" aria-haspopup="dialog" aria-controls="filter-dialog"><i class="bi bi-funnel" aria-hidden="true"></i> Filters <span id="filter-count" class="badge" hidden></span></button>
+        <button type="button" id="reset">Reset Filters</button>
+        <button type="button" id="export" class="primary" title="Download all matching records as an Excel-compatible CSV"><i class="bi bi-download" aria-hidden="true"></i> Export Report</button>
+    </div>
 </div>
 <p id="refresh-status" class="visually-hidden" role="status" aria-live="polite">Updating</p>
 <dialog id="filter-dialog" aria-labelledby="filter-title">
@@ -132,7 +160,7 @@ if ($api) {
 <div class="filter-actions"><button type="button" id="cancel-filters">Cancel</button><button type="submit" class="primary">Apply Filters</button></div>
 </dialog>
 </form>
-<section class="panel"><div class="table-heading"><h2>Approved / Printed Gas Slips</h2><label>Rows per page<select id="size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label></div>
+<div class="table-heading"><label>Rows per page<select id="size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label></div>
 <template id="advance-withdrawal-tag"><?= advanceWithdrawalTag('advance') ?></template>
 <div id="monitoring-empty" hidden><?= gasSlipEmptyState('monitoring') ?></div>
 <div class="table-scroll"><table><thead><tr>
@@ -141,10 +169,10 @@ if ($api) {
 <?php endforeach; ?>
 <th scope="col">Purpose</th><th scope="col">Routes</th><th scope="col">Status</th></tr></thead><tbody id="records"><tr><td colspan="8">Loading records…</td></tr></tbody></table></div>
 <div class="pagination"><span id="range">Loading…</span><nav aria-label="Pagination"><button id="previous" disabled>Previous</button><span id="page-label"></span><button id="next" disabled>Next</button></nav></div>
+</div>
 </section>
 <footer id="updated">Last Updated: —</footer>
 
-</div>
 </main>
 </div>
 <?php $gasSlipModalContext = 'monitoring'; include __DIR__.'/includes/gas_slip_details_modal.php'; ?>

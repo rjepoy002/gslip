@@ -71,6 +71,8 @@
         state.page = data.page; pages = data.pages;
         for (const key of ['total', 'approved', 'printed']) $(key).textContent = data.counts[key].toLocaleString();
         const body = $('records'); body.replaceChildren();
+        const headings = [...body.closest('table').querySelectorAll('th')].map(th =>
+            (th.querySelector('button') || th).firstChild.textContent.trim());
         data.rows.forEach(row => {
             const tr = document.createElement('tr');
             tr.className = 'monitoring-slip-row';
@@ -88,7 +90,9 @@
             for (const key of ['date_display', 'department', 'area', 'requested_by', 'purpose', 'routes']) tr.append(text('td', (row.display?.[key] ?? row[key]) || '—'));
             const status = document.createElement('td');
             status.append(text('span', row.status === 'printed' ? 'Printed' : 'Approved', 'badge ' + row.status));
-            tr.append(status); body.append(tr);
+            tr.append(status);
+            [...tr.cells].forEach((cell, i) => { cell.dataset.label = headings[i]; });
+            body.append(tr);
         });
         const total = data.counts.total;
         $('monitoring-empty').hidden = total !== 0;
@@ -103,16 +107,51 @@
             th.querySelector('span').textContent = active ? (state.direction === 'asc' ? '▲' : '▼') : '↕';
         });
         graph = data.graph;
+        drawDistribution();
+        $('chart-empty').hidden = graph.some(g => Number(g.total) > 0);
+        $('updated').textContent = 'Last Updated: ' + data.updated;
+    }
+    const compactChart = window.matchMedia('(max-width:991.98px)');
+    function drawDistribution() {
+        const horizontal = compactChart.matches;
+        const type = horizontal ? 'horizontalBar' : 'bar';
+        // Chart.js 2 uses different controllers and scale defaults for each orientation.
+        if (chart && chart.config.type !== type) {
+            chart.destroy();
+            chart = null;
+        }
         const colors = ['#198754','#198754','#198754','#198754','#198754','#0d6efd','#0d6efd','#0d6efd','#0d6efd','#0d6efd','#0d6efd','#0d6efd','#0d6efd','#ffc107','#dc3545','#6f42c1','#fd7e14','#20c997','#6610f2','#0dcaf0','#adb5bd','#343a40','#6c757d'];
-        const dataset = {label: 'Approved and Printed Gas Slips', data: graph.map(g => Number(g.total)), backgroundColor: graph.map((g,i) => colors[(g.color_index ?? i) % colors.length]), borderWidth: 1, borderRadius: 5};
+        const dataset = {label: 'Approved and Printed Gas Slips', data: graph.map(g => Number(g.total)), backgroundColor: graph.map((g,i) => colors[(g.color_index ?? i) % colors.length]), borderWidth: 1, maxBarThickness: horizontal ? 16 : 32};
         if (!chart) {
+            const values = {ticks: {beginAtZero: true, precision: 0, maxTicksLimit: 6, fontSize: 11}};
+            const categories = {ticks: {autoSkip: false, fontSize: horizontal ? 12 : 11, maxRotation: 80}, gridLines: {display: false}};
             chart = new Chart($('distribution').getContext('2d'), {
-                type: 'bar', data: {labels: graph.map(g => g.label), datasets: [dataset]},
+                type,
+                plugins: [{beforeDatasetsDraw(instance) {
+                    const index = graph.findIndex(g => String(g.department_id) === String(applied.department)
+                        && String(g.area_id || 0) === String(applied.area));
+                    if (index < 0) return;
+                    const axis = instance.scales[horizontal ? 'y-axis-0' : 'x-axis-0'];
+                    const center = axis.getPixelForTick(index);
+                    const size = (horizontal ? axis.height : axis.width) / graph.length;
+                    const start = center - size / 2 + 1;
+                    const ctx = instance.ctx;
+                    ctx.save();
+                    ctx.strokeStyle = getComputedStyle($('dashboard')).getPropertyValue('--dash-accent');
+                    ctx.lineWidth = 2;
+                    if (horizontal) ctx.strokeRect(1, start, instance.width - 2, size - 2);
+                    else ctx.strokeRect(start, 1, size - 2, instance.chartArea.bottom);
+                    ctx.restore();
+                }}],
+                data: {labels: graph.map(g => g.label), datasets: [dataset]},
                 options: {
-                    responsive: true, maintainAspectRatio: false, legend: {display: false},
+                    responsive: true, maintainAspectRatio: false, animation: {duration: 0}, legend: {display: false},
                     tooltips: {callbacks: {label: (item, data) => data.datasets[0].data[item.index] + ' approved/printed slip(s)'}},
-                    scales: {xAxes: [{ticks: {beginAtZero: true, precision: 0}, scaleLabel: {display: true}}], yAxes: [{ticks: {autoSkip: false}}]},
-                    layout: {padding: 20},
+                    scales: {
+                        xAxes: [horizontal ? values : categories],
+                        yAxes: [horizontal ? categories : values]
+                    },
+                    layout: {padding: 5},
                     onClick: (event, elements) => {
                         if (!elements.length) return;
                         const bar = graph[elements[0]._index];
@@ -125,12 +164,9 @@
                 }
             });
         } else {
-            chart.data.labels = graph.map(g => g.label); chart.data.datasets[0] = dataset; chart.update(0);
+            chart.data.labels = graph.map(g => g.label); chart.data.datasets[0] = dataset;
         }
-        $('distribution').parentElement.style.minWidth = `${Math.max(500, graph.length * 55)}px`;
-        if (!$('overview-body').hidden) chart.resize();
-        $('chart-empty').hidden = graph.some(g => Number(g.total) > 0);
-        $('updated').textContent = 'Last Updated: ' + data.updated;
+        resizeDistribution();
     }
     function showLoadError(error) {
         connectionIssue = true;
@@ -168,13 +204,64 @@
         openGasSlipDetails(id, {signal:detailController.signal});
         refreshStatus();
     }
-    $('overview-toggle').addEventListener('click', () => {
-        const body = $('overview-body'), button = $('overview-toggle');
-        body.hidden = !body.hidden;
-        button.setAttribute('aria-expanded', String(!body.hidden));
-        button.querySelector('span').textContent = body.hidden ? 'Expand' : 'Minimize';
-        if (!body.hidden) requestAnimationFrame(() => {
-            if (chart && !body.hidden) { chart.resize(); chart.update(0); }
+    function resizeDistribution() {
+        const container = $('distribution').parentElement;
+        if (!chart || !container.clientWidth) return;
+        const styles = getComputedStyle($('dashboard'));
+        const {xAxes, yAxes} = chart.options.scales;
+        xAxes[0].ticks.fontColor = yAxes[0].ticks.fontColor = styles.getPropertyValue('--dash-ink');
+        const horizontal = chart.config.type === 'horizontalBar';
+        const grid = (horizontal ? xAxes : yAxes)[0].gridLines;
+        grid.color = grid.zeroLineColor = styles.getPropertyValue('--dash-border');
+        if (horizontal) sizeMobileRows(container, yAxes[0]);
+        chart.resize();
+        chart.update(0);
+    }
+    function sizeMobileRows(container, axis) {
+        // Wrap only the displayed ticks. The original labels and indexes drive tooltips and filters.
+        const limit = Math.min(240, container.clientWidth * 0.42);
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.font = '12px Arial';
+        const labels = graph.map(({label}) => {
+            const lines = [];
+            let line = '';
+            for (const word of label.split(/\s+/)) {
+                if (line && ctx.measureText(line + ' ' + word).width > limit) {
+                    lines.push(line);
+                    line = '';
+                }
+                if (line) line += ' ';
+                for (const char of word) {
+                    if (ctx.measureText(line + char).width > limit) {
+                        lines.push(line);
+                        line = '';
+                    }
+                    line += char;
+                }
+            }
+            return [...lines, line];
+        });
+        ctx.restore();
+        axis.ticks.callback = (value, index) => labels[index] || value;
+        const lineCount = Math.max(1, ...labels.map(lines => lines.length));
+        const height = Math.max(140, graph.length * Math.max(26, lineCount * 15 + 6) + 40);
+        container.style.setProperty('--distribution-height', height + 'px');
+    }
+    compactChart.addEventListener('change', () => {
+        if (chart) drawDistribution();
+    });
+    new MutationObserver(resizeDistribution).observe(document.body, {attributes: true, attributeFilter: ['class']});
+    document.querySelectorAll('.monitoring-content .dash-section-head').forEach(header => {
+        const button = header.querySelector('.dash-toggle');
+        const body = $(button.getAttribute('aria-controls'));
+        header.addEventListener('click', () => {
+            body.hidden = !body.hidden;
+            button.setAttribute('aria-expanded', String(!body.hidden));
+            button.title = body.hidden ? 'Expand' : 'Collapse';
+            button.setAttribute('aria-label', button.title + ' ' + header.querySelector('h2').textContent);
+            button.firstElementChild.className = 'bi bi-chevron-' + (body.hidden ? 'down' : 'up');
+            if (!body.hidden && body.contains($('distribution'))) requestAnimationFrame(resizeDistribution);
         });
     });
     // Reuse the same instance as the shared sidebar's width transition runs.
@@ -183,9 +270,7 @@
         let resizeFrame;
         const chartResizeObserver = new ResizeObserver(() => {
             cancelAnimationFrame(resizeFrame);
-            resizeFrame = requestAnimationFrame(() => {
-                if (chart && !$('overview-body').hidden) { chart.resize(); chart.update(0); }
-            });
+            resizeFrame = requestAnimationFrame(resizeDistribution);
         });
         chartResizeObserver.observe($('distribution').parentElement);
     }

@@ -84,10 +84,52 @@ let requests = [], fail = false, exportFail = false;
         assert.equal(await advanceRow.locator('td').nth(5).evaluate(cell => getComputedStyle(cell).color), 'rgb(30, 58, 138)');
         assert.equal(await advanceRow.locator('.badge.printed').textContent(), 'Printed');
         assert.equal(await page.locator('.app-sidebar').count(),1,'One shared sidebar');
-        assert.equal(await page.locator('.page-header').count(),1,'One native page heading');
-        assert.equal(await page.locator('.app-content > .main-content > .panel-container').count(),1,'Native content wrappers');
+        assert.equal(await page.locator('.dash-header').count(),1,'One native page heading');
+        assert.equal(await page.locator('.app-content.dashboard-content > .main-content#dashboard').count(),1,'Native content wrappers');
         assert.equal(await page.locator('.sidebar-nav a[href="monitoring.php"].active').count(),1,'Monitoring navigation highlighted');
         assert.ok(await page.locator('.app-sidebar').isVisible());
+        for (const width of [320, 390, 768, 1024, 1440]) {
+            await page.setViewportSize({width, height:1100});
+            await page.waitForFunction(type => Object.values(Chart.instances)[0]?.config.type === type,
+                width < 992 ? 'horizontalBar' : 'bar', {timeout:3000});
+            for (const dark of [true, false]) {
+                await page.evaluate(dark => document.body.classList.toggle('dark-mode', dark), dark);
+                await page.clock.runFor(400);
+                const result = await page.evaluate(() => {
+                    const chart = Object.values(Chart.instances)[0];
+                    const cards = [...document.querySelectorAll('.cards article')].map(el => el.getBoundingClientRect());
+                    return {
+                        fits: document.documentElement.scrollWidth <= innerWidth,
+                        labels: chart.data.labels, totals: chart.data.datasets[0].data,
+                        orientation: chart.config.type, height: chart.height,
+                        viewport: chart.canvas.closest('.chart-scroll').clientHeight,
+                        theme: chart.options.scales.yAxes[0].ticks.fontColor.trim(),
+                        stacked: cards[0].bottom <= cards[1].top && cards[1].top === cards[2].top
+                    };
+                });
+                assert.deepEqual(await page.locator('.cards strong').allTextContents(), ['31','16','15']);
+                assert.ok(await page.locator('.search input').evaluate(el =>
+                    parseFloat(getComputedStyle(el).paddingLeft) > el.previousElementSibling.getBoundingClientRect().right - el.getBoundingClientRect().left));
+                assert.ok(result.fits, 'Page width ' + width);
+                assert.equal(result.stacked, width < 992);
+                assert.equal(result.orientation, width < 992 ? 'horizontalBar' : 'bar');
+                if (width < 992) assert.ok(result.viewport <= 320);
+                else assert.ok(result.height >= 250 && result.height <= 280 && result.viewport === result.height);
+                assert.equal(result.theme, dark ? '#edf6f1' : '#19332d');
+                assert.deepEqual(result.labels, ['S-Narra','N-Roxas']);
+                assert.deepEqual(result.totals, [31,0]);
+            }
+        }
+        await page.click('#graph-toggle');
+        assert.ok(await page.locator('.cards').isVisible());
+        assert.ok(await page.locator('#graph-body').isHidden());
+        await page.click('#list-toggle');
+        await page.click('#graph-title');
+        assert.ok(await page.locator('#list-body').isHidden());
+        assert.ok(await page.locator('#graph-body').isVisible());
+        await page.click('#list-toggle');
+        await page.evaluate(() => window.scrollTo(0,0));
+        await page.clock.runFor(500);
         const originalChartWidth = await page.evaluate(()=>Object.values(Chart.instances)[0].width);
         await page.click('#sidebarToggle'); await new Promise(resolve=>setTimeout(resolve,350)); await page.clock.runFor(500);
         assert.ok(await page.locator('.app-sidebar').evaluate(el=>el.classList.contains('collapsed')));
@@ -192,11 +234,43 @@ let requests = [], fail = false, exportFail = false;
         assert.ok(await page.locator('.cards').isVisible());
         assert.ok(await page.locator('#distribution').isVisible());
         assert.ok(await page.evaluate(()=>{const chart=Object.values(Chart.instances)[0];return Object.keys(Chart.instances).length===1 && chart.width>0 && chart.height>0 && chart.data.datasets[0].data[0]===31;}),'Repeated expansion retains the single chart with latest values');
-        const barPoint = await page.evaluate(() => { const chart = Object.values(Chart.instances)[0]; const p = chart.getDatasetMeta(0).data[0]._model; const rect = chart.canvas.getBoundingClientRect(); return {x:rect.left+p.x,y:rect.top+(p.y+p.base)/2}; });
-        await page.mouse.click(barPoint.x,barPoint.y); await page.waitForFunction(()=>document.getElementById('department').value==='1');
+        const clickBar = async () => {
+            await page.waitForFunction(() => {
+                const chart = Object.values(Chart.instances)[0];
+                return chart.width > 0 && chart.width === chart.canvas.parentElement.clientWidth
+                    && chart.height === chart.canvas.parentElement.clientHeight && !chart.animating;
+            });
+            await page.locator('#distribution').scrollIntoViewIfNeeded();
+            const point = await page.evaluate(() => {
+                const chart = Object.values(Chart.instances)[0];
+                const p = chart.getDatasetMeta(0).data[0].getCenterPoint();
+                const rect = chart.canvas.getBoundingClientRect();
+                return {x:rect.left+p.x, y:rect.top+p.y};
+            });
+            await page.mouse.click(point.x,point.y);
+            await page.clock.runFor(500);
+        };
+        const dataRequests = () => requests.filter(r=>r.action==='data').length;
+        const beforeSelection = dataRequests();
+        await clickBar();
+        assert.equal(await page.locator('#department').inputValue(),'1');
         assert.equal(await page.locator('#area').inputValue(),'4');
         assert.equal(await page.locator('#filter-count').textContent(),' 2 active','Chart selection updates applied filters');
-        await page.clock.runFor(500); await page.mouse.click(barPoint.x,barPoint.y); await page.waitForFunction(()=>document.getElementById('department').value==='0');
+        await page.click('#graph-toggle');
+        await page.setViewportSize({width:390,height:844});
+        await page.click('#graph-toggle');
+        await page.clock.runFor(600);
+        assert.equal(await page.evaluate(()=>Object.values(Chart.instances)[0].config.type),'horizontalBar');
+        assert.equal(await page.locator('#area').inputValue(),'4');
+        assert.equal(dataRequests(), beforeSelection + 1);
+        await clickBar();
+        await page.waitForFunction(()=>document.getElementById('department').value==='0', null, {timeout:3000});
+        assert.equal(await page.locator('#department').inputValue(),'0');
+        assert.equal(await page.locator('#area').inputValue(),'0');
+        assert.equal(dataRequests(), beforeSelection + 2);
+        await page.setViewportSize({width:1440,height:1100});
+        await page.clock.runFor(500);
+        assert.equal(await page.evaluate(()=>Object.keys(Chart.instances).length),1);
         const checkRowOpens = async trigger => {
             const before=modalLoads;
             await trigger();
@@ -208,7 +282,7 @@ let requests = [], fail = false, exportFail = false;
             await new Promise(resolve=>setTimeout(resolve,350));
         };
         await page.locator('#records tr').first().hover();
-        assert.equal(await page.locator('#records tr td').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(240, 248, 245)','Subtle row hover highlight');
+        assert.equal(await page.locator('#records tr').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(232, 241, 237)','Subtle row hover highlight');
         for(const column of [1,2,3,4,5,6,7]) {
             await checkRowOpens(()=>page.locator('#records tr').first().locator('td').nth(column).click());
         }

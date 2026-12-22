@@ -99,6 +99,7 @@ $result = $stmt->get_result();
 
 ?>
 
+<?php if ($result->num_rows > 0): ?>
 <table class="styled-table excel-table">
 
     <thead>
@@ -113,9 +114,6 @@ $result = $stmt->get_result();
     </thead>
 
     <tbody>
-
-    <?php if ($result->num_rows > 0): ?>
-
         <?php $no = 1; ?>
 
         <?php while ($row = $result->fetch_assoc()): ?>
@@ -153,17 +151,12 @@ $result = $stmt->get_result();
         </tr>
 
         <?php endwhile; ?>
-
-    <?php else: ?>
-
-        <tr>
-            <td colspan="6" class="text-center text-muted py-4">
-                No route utilization records found for the selected date range.
-            </td>
-        </tr>
-
-    <?php endif; ?>
-
     </tbody>
-
 </table>
+<?php else: ?>
+    <div class="slip-empty" role="status">
+        <i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i>
+        <h3>No route utilization records found for the selected date range.</h3>
+        <p>Choose a different date range to review other records.</p>
+    </div>
+<?php endif; ?>

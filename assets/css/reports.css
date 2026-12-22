@@ -1,0 +1,90 @@
+/* Reports uses the Dashboard shell and Approved queue palette. */
+.reports-page #reportForm {
+    display:grid;
+    grid-template-columns: minmax(9rem,11rem) minmax(9rem,11rem) minmax(14rem,17rem) auto;
+    justify-content:start;
+    align-items:end;
+    gap:12px;
+    margin-top:var(--dash-card-space);
+}
+.reports-page #reportForm > * { min-width:0; }
+.reports-page #reportForm .form-check { grid-column:1/-1; margin:0; }
+.reports-page #reportForm label { font-size:13px; font-weight:600; }
+.reports-page #reportForm .form-label { margin-bottom:5px; }
+.reports-page #reportForm :is(.form-control,.form-select) {
+    min-width:0; width:100%; height:40px; font-size:14px;
+    color:var(--slip-text); background-color:var(--slip-card-bg);
+    border:1px solid var(--slip-border); border-radius:var(--slip-input-radius);
+}
+.reports-page #reportForm :is(input,select):focus {
+    border-color:var(--slip-accent);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--slip-accent) 18%,transparent);
+}
+.reports-page #reportForm .form-check-input:checked {
+    background-color:var(--slip-primary); border-color:var(--slip-primary);
+}
+.reports-page :is(.report-preview,.report-export) {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:40px; padding:8px 16px; border-radius:var(--slip-input-radius);
+    font-size:14px; font-weight:600; border:1px solid var(--slip-accent);
+    color:var(--slip-accent); background:var(--slip-card-bg);
+}
+.reports-page .report-preview, .reports-page .report-export:hover {
+    background:var(--slip-primary); border-color:var(--slip-primary); color:white;
+}
+.reports-page .report-preview:hover { background:var(--slip-primary-hover); color:white; }
+.reports-page :is(.report-preview,.report-export):focus-visible {
+    outline:2px solid var(--slip-accent); outline-offset:3px;
+}
+.reports-page .report-results { min-width:0; }
+.reports-page .report-results .table-responsive { margin-top:12px; }
+.reports-page #dashboard .slip-empty { margin:0; }
+.reports-page #dashboard .slip-empty h3 { margin:12px 0 5px; font-size:16px; }
+.reports-page #dashboard .slip-empty p { margin-inline:auto; font-size:13px; }
+/* Use the native dark chevron instead of Bootstrap's dark-on-dark SVG. */
+.reports-page.dark-mode #reportType { appearance:auto; background-image:none; padding-right:8px; }
+.reports-page .flatpickr-day:is(.selected,.selected:hover) {
+    background:var(--slip-primary); border-color:var(--slip-primary); color:white;
+}
+.reports-page.dark-mode .flatpickr-calendar {
+    color-scheme:dark; background:var(--slip-card-bg); border-color:var(--slip-border);
+    box-shadow:0 4px 14px #0003;
+}
+.reports-page.dark-mode .flatpickr-calendar :is(.flatpickr-month,.flatpickr-day,.flatpickr-weekday,.flatpickr-prev-month,.flatpickr-next-month) {
+    color:var(--slip-text); fill:var(--slip-text);
+}
+.reports-page.dark-mode .flatpickr-calendar :is(.flatpickr-disabled,.prevMonthDay,.nextMonthDay) {
+    color:var(--slip-muted);
+}
+.reports-page.dark-mode .flatpickr-day:not(.selected,.flatpickr-disabled):is(:hover,:focus) {
+    background:var(--row-hover); border-color:var(--slip-border);
+}
+@media screen {
+    .reports-page .table-responsive:has(table) {
+        border:1px solid var(--slip-border); border-radius:12px;
+    }
+    .reports-page #dashboard .styled-table {
+        margin:0; box-shadow:none; font:inherit; font-size:13px;
+        font-variant-numeric:tabular-nums;
+    }
+    .reports-page #dashboard .styled-table :is(th,td) {
+        padding:12px 14px; border:0; vertical-align:middle; color:var(--slip-text);
+    }
+    .reports-page #dashboard .styled-table thead th {
+        background:var(--entry-heading); font-size:13px; letter-spacing:normal;
+        text-transform:none; white-space:nowrap;
+    }
+    .reports-page #dashboard .styled-table tbody tr { border:0; }
+    .reports-page #dashboard .styled-table tbody td {
+        border-top:1px solid var(--slip-border); background:var(--slip-card-bg);
+    }
+    .reports-page #dashboard .styled-table tbody tr:nth-child(even) td { background:var(--row-even); }
+    .reports-page #dashboard .styled-table tbody tr:hover td { background:var(--row-hover); }
+}
+@media (max-width:767.98px), (min-width:992px) and (max-width:1060px) {
+    .reports-page #reportForm { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:575.98px) {
+    .reports-page #reportForm { grid-template-columns:minmax(0,1fr); }
+    .reports-page #reportForm :is(.form-control,.form-select,.report-preview) { min-height:44px; font-size:16px; }
+}
