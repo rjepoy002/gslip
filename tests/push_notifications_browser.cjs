@@ -13,32 +13,26 @@ if(!base)throw Error('Disposable fixture URL required');
     const context=await browser.newContext();
     await context.grantPermissions(['notifications'],{origin:new URL(base).origin});
     const page=await context.newPage();
+    await page.addInitScript(()=>{
+      sessionStorage.setItem('egslip_notification_prompt_dismissed','1');
+      let current=null;
+      const fake={endpoint:'https://push.example.invalid/browser-fixture',toJSON:()=>({endpoint:fake.endpoint,keys:{p256dh:'a'.repeat(87),auth:'b'.repeat(22)}}),unsubscribe:async()=>{current=null;return true;}};
+      PushManager.prototype.getSubscription=async()=>current;
+      PushManager.prototype.subscribe=async()=>current=fake;
+    });
     await page.goto(base+'index.php');await page.locator('#username').fill('auth-user');await page.locator('#password').fill('Auth-test-123!');
     if(remember)await page.locator('#rememberMe').check();
     await Promise.all([page.waitForURL('**/dashboard.php'),page.locator('form[novalidate] button[type=submit]').click()]);
     if(remember){await context.request.get(base+'expire.php');check((await page.goto(base+'dashboard.php')).status()===200,'restored session reaches dashboard');}
     const keyResponse=await context.request.get(base+'api/push_public_key.php');const payload=await keyResponse.json();
     check(keyResponse.status()===200 && !!payload.csrf,'authenticated public-key and CSRF response');
-    await page.evaluate(({csrf})=>{
-      window.egslipPushPromptOnLogin=false; // Test the Profile control directly.
-      window.Swal?.close();
-      const button=document.createElement('button');button.id='pushNotificationButton';button.dataset.pushCsrf=csrf;
-      const status=document.createElement('span');status.id='pushNotificationStatus';document.body.append(button,status);
-      let current=null;
-      const registration=navigator.serviceWorker.register.bind(navigator.serviceWorker);
-      navigator.serviceWorker.register=async(...args)=>{
-        const worker=await registration(...args);
-        const fake={endpoint:'https://push.example.invalid/browser-fixture',toJSON:()=>({endpoint:fake.endpoint,keys:{p256dh:'a'.repeat(87),auth:'b'.repeat(22)}}),unsubscribe:async()=>{current=null;return true;}};
-        worker.pushManager.getSubscription=async()=>current;
-        worker.pushManager.subscribe=async()=>current=fake;
-        return worker;
-      };
-    },{csrf:payload.csrf});
-    await page.addScriptTag({url:base+'assets/js/push-notifications.js'});
+    // Use the actual sidebar control and its existing listener.
+    await page.evaluate(()=>{window.Swal?.close();bootstrap.Modal.getOrCreateInstance('#editProfileModal').show();});
+    await page.waitForSelector('#editProfileModal.show');
     await page.waitForFunction(()=>document.getElementById('pushNotificationStatus').textContent==='Not enabled');
     await page.locator('#pushNotificationButton').click();
     await page.waitForFunction(()=>document.getElementById('pushNotificationStatus').textContent==='Enabled');
-    check(await page.locator('#pushNotificationButton').textContent()==='Disable Notifications','browser enables through real save endpoint');
+    check(await page.locator('#pushNotificationButton').getAttribute('aria-checked')==='true','browser enables through real save endpoint');
     if (await page.locator('.swal2-confirm').isVisible()) await page.locator('.swal2-confirm').click();
     const workerStatus=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return {state:r.active?.state,scope:r.scope};});
     check(workerStatus.state==='activated' && workerStatus.scope===base,'actual worker activated with application scope');
@@ -51,7 +45,7 @@ if(!base)throw Error('Disposable fixture URL required');
     check(delivered,'local service-worker notification is delivered and closed');
     await page.locator('#pushNotificationButton').click();
     await page.waitForFunction(()=>document.getElementById('pushNotificationStatus').textContent==='Not enabled');
-    check(await page.locator('#pushNotificationButton').textContent()==='Enable Notifications','browser disables through real remove endpoint');
+    check(await page.locator('#pushNotificationButton').getAttribute('aria-checked')==='false','browser disables through real remove endpoint');
     await context.close();
    }
    console.log(`${channel}: ${checks} push browser checks passed (normal/restored sessions, actual worker/local notification; mocked remote push transport).`);

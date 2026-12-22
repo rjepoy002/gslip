@@ -30,7 +30,7 @@ function getEligibleRecommendersForPreparer($conn, $preparerId)
 
     $areaEligibility = recommenderAreaSql("dr.department_id", "u.id", (string) $areaId);
     $directSql = "
-        SELECT DISTINCT u.id,
+        SELECT DISTINCT u.id, u.designation,
             TRIM(CONCAT(u.first_name, ' ', COALESCE(u.middle_name, ''), ' ', u.last_name)) AS full_name
         FROM department_recommenders dr
         INNER JOIN users u ON u.id = dr.user_id

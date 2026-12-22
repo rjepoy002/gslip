@@ -18,7 +18,7 @@
         if (!button || !status) return;
         status.textContent = text;
         button.textContent = enabled ? 'Disable Notifications' : 'Enable Notifications';
-        button.disabled = false;
+        button.ariaChecked = String(enabled);
     };
 
     const supported = () =>
@@ -106,10 +106,31 @@
         });
     };
 
-    // Shared by the Profile button and the dashboard login prompt.
-    const enablePushNotifications = async () => {
+    // Lock before the first subscription lookup, including login-prompt requests.
+    let updating = false;
+    const updatePreference = async (operation) => {
+        if (updating) return false;
+        updating = true;
         if (button) button.disabled = true;
+        try {
+            return await operation();
+        } catch (error) {
+            // A failed server request may follow a successful browser state change.
+            if (button && registration) {
+                try {
+                    const subscription = await registration.pushManager.getSubscription();
+                    button.ariaChecked = String(Notification.permission === 'granted' && !!subscription);
+                } catch { /* Keep the last known state and the original error. */ }
+            }
+            reportError(error);
+            throw error;
+        } finally {
+            updating = false;
+            if (button) button.disabled = !supported() || Notification.permission === 'denied';
+        }
+    };
 
+    const enable = async () => {
         try {
             if (!supported()) throw new Error('Browser notifications require a supported browser and HTTPS (or localhost).');
             // Request permission directly from the user action, before awaiting
@@ -146,57 +167,40 @@
         } catch (error) {
             if (error.name === 'NotAllowedError') error = new Error('Notifications are blocked. Allow them in your browser site settings.');
             else if (error.name === 'AbortError' || error.name === 'NetworkError') error = new Error('The browser could not contact its push service. Check your connection and try again.');
-            reportError(error);
             throw error;
-        } finally {
-            if (button) button.disabled = !supported() || Notification.permission === 'denied';
         }
     };
+    const enablePushNotifications = () => updatePreference(enable);
 
     const disablePushNotifications = async (subscription) => {
-        if (button) button.disabled = true;
-        try {
-            const endpoint = subscription.endpoint;
-            if (!csrf) await requestJson(applicationUrl('/api/push_public_key.php'), {method:'GET'});
-            await subscription.unsubscribe();
-            await requestJson(applicationUrl('/api/remove_push_subscription.php'), {
-                method: 'POST',
-                body: JSON.stringify({ endpoint }),
-            });
-            setStatus('Not enabled', false);
-        } catch (error) {
-            reportError(error);
-        } finally {
-            if (button) button.disabled = false;
-        }
+        const endpoint = subscription.endpoint;
+        if (!csrf) await requestJson(applicationUrl('/api/push_public_key.php'), {method:'GET'});
+        await subscription.unsubscribe();
+        await requestJson(applicationUrl('/api/remove_push_subscription.php'), {
+            method: 'POST',
+            body: JSON.stringify({ endpoint }),
+        });
+        setStatus('Not enabled', false);
     };
 
-    const refreshState = async () => {
+    const refreshState = async (sync) => {
         if (!button || !status) return;
         if (!supported()) {
-            button.disabled = true;
+            button.ariaChecked = 'false';
             status.textContent = 'Browser notifications require a supported browser and HTTPS (or localhost).';
             return;
         }
         if (Notification.permission === 'denied') {
-            button.disabled = true;
+            button.ariaChecked = 'false';
             status.textContent = 'Notifications are blocked. Allow them in your browser site settings.';
             return;
         }
 
-        try {
-            const worker = await loadRegistration();
-            const subscription = await worker.pushManager.getSubscription();
-            if (subscription) {
-                await syncSubscription(subscription);
-                setStatus('Enabled', true);
-                return;
-            }
-            setStatus('Not enabled', false);
-        } catch (error) {
-            reportError(error);
-            button.disabled = false;
-        }
+        const worker = await loadRegistration();
+        const subscription = await worker.pushManager.getSubscription();
+        if (subscription && sync) await syncSubscription(subscription);
+        const enabled = Notification.permission === 'granted' && !!subscription;
+        setStatus(enabled ? 'Enabled' : 'Not enabled', enabled);
     };
 
     const showBlockedNotificationPopup = async () => {
@@ -269,25 +273,24 @@
     };
 
     if (button) {
-        button.addEventListener('click', async () => {
-            if (!supported()) return;
-            try {
-                if (Notification.permission !== 'granted') {
-                    await enablePushNotifications();
-                    return;
-                }
+        // Errors are already displayed by updatePreference.
+        const run = operation => updatePreference(operation).catch(() => {});
+        button.addEventListener('click', () => {
+            if (!supported() || button.disabled) return;
+            return run(async () => {
+                if (Notification.permission !== 'granted') return enable();
                 const worker = await loadRegistration();
                 const subscription = await worker.pushManager.getSubscription();
-                if (subscription) await disablePushNotifications(subscription);
-                else await enablePushNotifications();
-            } catch (error) {
-                reportError(error);
-            }
+                return subscription ? disablePushNotifications(subscription) : enable();
+            });
         });
+        button.closest?.('#editProfileModal')?.addEventListener('shown.bs.modal', () => {
+            run(() => refreshState(false));
+        });
+        run(() => refreshState(true));
     }
 
     window.enablePushNotifications = enablePushNotifications;
-    refreshState();
 
     const initializeLoginPrompt = () => checkPushNotificationStatus();
     if (document.readyState === 'loading') {

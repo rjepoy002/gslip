@@ -3,6 +3,44 @@ document.addEventListener('DOMContentLoaded', () => {
   const sidebarToggle = document.getElementById('sidebarToggle');
   if (!sidebar) return;
 
+  // Keep just the profile body scrollable when the keyboard shrinks the visual viewport.
+  const profile = document.getElementById('editProfileModal');
+  const viewport = window.visualViewport;
+  if (profile && viewport) {
+    const fitProfile = () => {
+      profile.style.setProperty('--profile-height', viewport.height + 'px');
+      profile.style.setProperty('--profile-top', viewport.offsetTop + 'px');
+    };
+    profile.addEventListener('show.bs.modal', () => {
+      fitProfile();
+      viewport.addEventListener('resize', fitProfile);
+      viewport.addEventListener('scroll', fitProfile);
+    });
+    profile.addEventListener('hidden.bs.modal', () => {
+      viewport.removeEventListener('resize', fitProfile);
+      viewport.removeEventListener('scroll', fitProfile);
+    });
+  }
+
+  // Native selects can clip long labels. Expose the full selection only when needed.
+  const recommender = profile?.querySelector('#profile-recommender');
+  const detail = profile?.querySelector('#profile-recommender-detail');
+  if (recommender && detail) {
+    const measure = document.createElement('canvas').getContext('2d');
+    const fitSelection = () => {
+      if (!recommender.clientWidth) return;
+      const label = recommender.selectedOptions[0]?.text || '';
+      const style = getComputedStyle(recommender);
+      measure.font = style.font;
+      const space = recommender.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      detail.hidden = !recommender.value || measure.measureText(label).width <= space;
+      detail.textContent = detail.hidden ? '' : label;
+    };
+    profile.addEventListener('shown.bs.modal', fitSelection);
+    recommender.addEventListener('change', fitSelection);
+    if (window.ResizeObserver) new ResizeObserver(fitSelection).observe(recommender);
+  }
+
   const mobileMedia = window.matchMedia('(max-width: 991.98px)');
   const menuButton = document.createElement('button');
   menuButton.type = 'button';

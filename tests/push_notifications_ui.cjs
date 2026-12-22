@@ -70,5 +70,15 @@ async function fixture(options={}) {
   }
   f=await fixture({failure:{route:'save_push_subscription.php',status:500,message:'The server could not save notification settings. Please try again.'}});await f.click();
   check(f.status.textContent.includes('server could not save'),'subscription write failure message retained');
+  check(f.button.ariaChecked==='true', 'failed server save retains actual browser subscription state');
+  f=await fixture({permission:'granted'});
+  await Promise.all([f.click(),f.click()]);
+  check(f.button.ariaChecked==='true' && !f.button.disabled, 'switch reflects enabled state after rapid clicks');
+  check(f.calls.filter(c=>c==='subscribe').length===1 && f.calls.filter(c=>c.url?.endsWith('/api/save_push_subscription.php')).length===1,'one subscription and save during duplicate clicks');
+  await Promise.all([f.click(),f.click()]);
+  check(f.button.ariaChecked==='false' && f.calls.filter(c=>c==='unsubscribe').length===1,'one unsubscribe during duplicate clicks');
+  f=await fixture({failure:{route:'remove_push_subscription.php',status:500,message:'Removal failed'}});
+  await f.click();await f.click();
+  check(f.button.ariaChecked==='false' && f.status.textContent==='Removal failed','removal failure preserves browser state and server message');
   console.log(`${checks} push JavaScript checks passed (permission, worker, CSRF, enable/disable and failure messages).`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

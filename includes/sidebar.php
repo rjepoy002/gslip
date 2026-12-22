@@ -363,127 +363,140 @@ $eligibleRecommenders = $canCreateGasSlip
 ?>
 
 <!-- Edit Profile Modal -->
-<div class="modal fade" id="editProfileModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="profileTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
 
       <form action="update_profile.php" method="POST">
 
         <div class="modal-header">
-          <h5 class="modal-title">
+          <h5 class="modal-title" id="profileTitle">
             <i class="fa-solid fa-user-pen me-2"></i>
             Edit Profile
           </h5>
 
-          <button 
-            type="button" 
-            class="btn-close" 
+          <button
+            type="button"
+            class="btn-close" aria-label="Close"
             data-bs-dismiss="modal"
           ></button>
         </div>
 
         <div class="modal-body">
 
-          <!-- First Name -->
-          <div class="mb-3">
-            <label class="form-label">
-              First Name
-            </label>
+          <section aria-labelledby="profile-personal">
+            <h6 id="profile-personal">Personal Information</h6>
+            <div class="profile-fields">
+              <!-- First Name -->
+              <div class="profile-field">
+                <label class="form-label" for="profile-first_name">
+                  First Name
+                </label>
 
-            <input 
-              type="text"
-              name="first_name"
-              class="form-control"
-              value="<?= htmlspecialchars($profileData['first_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-              required
-            >
-          </div>
+                <input
+                  type="text"
+                  id="profile-first_name" name="first_name"
+                  class="form-control"
+                  value="<?= htmlspecialchars($profileData['first_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                  required
+                >
+              </div>
 
-          <!-- Middle Name -->
-          <div class="mb-3">
-            <label class="form-label">
-              Middle Name
-            </label>
+              <!-- Middle Name -->
+              <div class="profile-field">
+                <label class="form-label" for="profile-middle_name">
+                  Middle Name
+                </label>
 
-            <input 
-              type="text"
-              name="middle_name"
-              class="form-control"
-              value="<?= htmlspecialchars($profileData['middle_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-            >
-          </div>
+                <input
+                  type="text"
+                  id="profile-middle_name" name="middle_name"
+                  class="form-control"
+                  value="<?= htmlspecialchars($profileData['middle_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                >
+              </div>
 
-          <!-- Last Name -->
-          <div class="mb-3">
-            <label class="form-label">
-              Last Name
-            </label>
+              <!-- Last Name -->
+              <div class="profile-field">
+                <label class="form-label" for="profile-last_name">
+                  Last Name
+                </label>
 
-            <input 
-              type="text"
-              name="last_name"
-              class="form-control"
-              value="<?= htmlspecialchars($profileData['last_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-              required
-            >
-          </div>
+                <input
+                  type="text"
+                  id="profile-last_name" name="last_name"
+                  class="form-control"
+                  value="<?= htmlspecialchars($profileData['last_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                  required
+                >
+              </div>
 
-          <!-- Designation -->
-          <div class="mb-3">
-            <label class="form-label">
-              Designation
-            </label>
+              <!-- Designation -->
+              <div class="profile-field">
+                <label class="form-label" for="profile-designation">
+                  Designation
+                </label>
 
-            <input 
-              type="text"
-              name="designation"
-              class="form-control"
-              value="<?= htmlspecialchars($profileData['designation'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-            >
-          </div>
+                <input
+                  type="text"
+                  id="profile-designation" name="designation"
+                  class="form-control"
+                  value="<?= htmlspecialchars($profileData['designation'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                >
+              </div>
 
-          <!-- Mobile Number -->
-          <div class="mb-3">
-            <label for="mobile_number" class="form-label">Mobile Number</label>
-            <input
-              type="tel"
-              id="mobile_number"
-              name="mobile_number"
-              class="form-control"
-              placeholder="09XXXXXXXXX"
-              maxlength="20"
-              value="<?= htmlspecialchars($profileData['mobile_number'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-            >
-          </div>
+              <!-- Mobile Number -->
+              <div class="profile-field">
+                <label for="mobile_number" class="form-label">Mobile Number</label>
+                <input
+                  type="tel"
+                  id="mobile_number"
+                  name="mobile_number"
+                  class="form-control"
+                  placeholder="09XXXXXXXXX"
+                  maxlength="20"
+                  value="<?= htmlspecialchars($profileData['mobile_number'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                >
+              </div>
+            </div>
+          </section>
 
-          <!-- Web Push Notifications -->
-          <div class="mb-3">
-            <label class="form-label d-block">Browser Notifications</label>
-            <div class="d-flex align-items-center gap-2">
+          <section aria-labelledby="profile-preferences">
+            <h6 id="profile-preferences">Preferences</h6>
+            <div class="profile-notifications">
+              <i class="fa-solid fa-bell" aria-hidden="true"></i>
+              <div>
+                <label for="pushNotificationButton" id="profile-push-label">Browser Notifications</label>
+                <small id="pushNotificationStatus" role="status" aria-live="polite">Checking availability...</small>
+              </div>
               <?php $_SESSION['push_csrf'] ??= bin2hex(random_bytes(32)); ?>
-              <button type="button" id="pushNotificationButton" data-push-csrf="<?= htmlspecialchars($_SESSION['push_csrf'], ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-primary btn-sm">
-                Enable Notifications
-              </button>
-              <small id="pushNotificationStatus" class="text-muted" role="status" aria-live="polite">Checking availability...</small>
+              <button type="button" id="pushNotificationButton" role="switch" aria-checked="false" disabled
+                      aria-labelledby="profile-push-label" aria-describedby="pushNotificationStatus"
+                      data-push-csrf="<?= htmlspecialchars($_SESSION['push_csrf'], ENT_QUOTES, 'UTF-8') ?>"></button>
             </div>
-          </div>
-
-          <?php if ($canCreateGasSlip): ?>
-            <!-- Assigned Recommender -->
-            <div class="mb-3">
-              <label class="form-label">Assigned Recommender</label>
-              <select name="assigned_recommender_id" class="form-select">
-                <option value="">Select Recommender</option>
-                <?php foreach ($eligibleRecommenders as $recommender): ?>
-                  <option value="<?= (int) $recommender['id'] ?>"
-                    <?= (int) ($profileData['assigned_recommender_id'] ?? 0) === (int) $recommender['id'] ? 'selected' : '' ?>>
-                    <?= htmlspecialchars($recommender['full_name'], ENT_QUOTES, 'UTF-8') ?>
-                  </option>
-                <?php endforeach; ?>
-              </select>
-            </div>
-          <?php endif; ?>
-
+            <?php if ($canCreateGasSlip): ?>
+              <!-- Assigned Recommender -->
+              <div class="profile-assignment">
+                <label class="form-label" for="profile-recommender">Assigned Recommender</label>
+                <select id="profile-recommender" name="assigned_recommender_id" class="form-select">
+                  <option value="">Select Recommender</option>
+                  <?php foreach ($eligibleRecommenders as $recommender):
+                    $profileLabel = mb_strtoupper($recommender['full_name'], 'UTF-8');
+                    $profileDesignation = trim($recommender['designation'] ?? '');
+                    if ($profileDesignation !== '') {
+                      $profileLabel .= ' — ' . $profileDesignation;
+                    }
+                  ?>
+                    <option value="<?= (int) $recommender['id'] ?>"
+                      <?= (int) ($profileData['assigned_recommender_id'] ?? 0) === (int) $recommender['id'] ? 'selected' : '' ?>>
+                      <?= htmlspecialchars($profileLabel, ENT_QUOTES, 'UTF-8') ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+                <small id="profile-recommender-detail" aria-hidden="true" hidden></small>
+              </div>
+            <?php endif; ?>
+          </section>
         </div>
 
         <div class="modal-footer">

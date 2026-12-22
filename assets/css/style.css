@@ -3475,3 +3475,61 @@ body .swal2-popup.swal2-toast .swal2-close { align-self: start; }
   body .swal2-popup .swal2-actions { width: 100%; }
   body .swal2-popup:not(.template-menu,.swal2-toast) .swal2-actions button { flex: 1 1 auto; }
 }
+
+/* Shared sidebar profile only. Keep the header and actions outside the scrolling region. */
+#editProfileModal {
+  --profile-height: 100dvh;
+  height: var(--profile-height);
+  top: var(--profile-top, 0px);
+}
+#editProfileModal .modal-dialog { max-width: 36rem; margin-inline: auto; width: calc(100% - 1rem); }
+#editProfileModal .modal-content { max-height: 100%; }
+#editProfileModal form { max-height: 100%; overflow: hidden; }
+#editProfileModal :is(.modal-header,.modal-footer) { flex: none; }
+#editProfileModal .modal-body { overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: .75rem; }
+#editProfileModal section + section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--slip-border); }
+#editProfileModal h6 { color: var(--slip-accent); font-size: 14px; font-weight: 650; margin: 0 0 10px; }
+#editProfileModal .profile-fields { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; }
+#editProfileModal .profile-field { grid-column: span 2; }
+#editProfileModal .profile-field:nth-child(n+4) { grid-column: span 3; }
+#editProfileModal label { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+#editProfileModal :is(.form-control,.form-select) { min-width: 0; min-height: 38px; font-size: 14px; text-transform: none; }
+#editProfileModal #profile-recommender { max-width: 100%; text-overflow: ellipsis; }
+#editProfileModal #profile-recommender-detail {
+  display: block; margin-top: 4px; color: var(--slip-muted); overflow-wrap: anywhere;
+}
+#editProfileModal #profile-recommender-detail[hidden] { display: none; }
+.dark-mode #editProfileModal #profile-recommender { appearance: auto; background-image: none; padding-right: 10px; color-scheme: dark; }
+#editProfileModal .profile-assignment { margin-top: 10px; }
+#editProfileModal .profile-notifications {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 10px; align-items: center;
+}
+#editProfileModal .profile-notifications > i { color: var(--slip-accent); }
+#editProfileModal .profile-notifications label { margin: 0; cursor: pointer; }
+#editProfileModal #pushNotificationStatus { display: block; color: var(--slip-muted); font-size: 12px; overflow-wrap: anywhere; }
+#editProfileModal .profile-notifications:has([aria-checked="true"]) small { color: var(--slip-accent); }
+#editProfileModal #pushNotificationButton {
+  display: grid; place-items: center; position: relative; background: transparent;
+  border: 0; padding: 0; width: 44px; height: 44px; border-radius: var(--slip-input-radius);
+  font-size: 0; color: transparent;
+}
+#editProfileModal #pushNotificationButton::before {
+  content: ""; position: absolute; width: 40px; height: 22px; border-radius: 20px; background: var(--slip-muted);
+}
+#editProfileModal #pushNotificationButton::after {
+  content: ""; position: absolute; left: 5px; width: 16px; height: 16px; border-radius: 50%; background: white;
+}
+#editProfileModal #pushNotificationButton[aria-checked="true"]::before { background: var(--slip-primary); }
+#editProfileModal #pushNotificationButton[aria-checked="true"]::after { transform: translateX(18px); }
+#editProfileModal #pushNotificationButton:disabled { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+  #editProfileModal #pushNotificationButton::after { transition: transform .15s ease; }
+}
+@media (pointer: coarse) {
+  #editProfileModal :is(.form-control,.form-select) { font-size: 16px; }
+}
+@media (max-width: 575.98px) {
+  #editProfileModal .profile-fields .profile-field { grid-column: 1/-1; }
+  #editProfileModal :is(.form-control,.form-select) { font-size: 16px; min-height: 40px; }
+  #editProfileModal .modal-footer .btn { font-size: 13px; min-height: 42px; padding-inline: 10px; }
+}
