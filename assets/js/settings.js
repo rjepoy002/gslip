@@ -3,6 +3,48 @@ const deptApprovers =
 
 document.addEventListener('DOMContentLoaded', function () {
 
+    const mobileSettings = window.matchMedia('(max-width: 991.98px)');
+
+    function revealSetting(control) {
+        const panel = control?.closest('.settings-panel');
+        if (!panel || !mobileSettings.matches) return;
+        const expand = () => bootstrap.Collapse.getOrCreateInstance(panel, {toggle: false}).show();
+        if (panel.classList.contains('collapsing') && panel.previousElementSibling.getAttribute('aria-expanded') === 'false') {
+            panel.addEventListener('hidden.bs.collapse', expand, {once: true});
+        } else {
+            expand();
+        }
+    }
+
+    document.querySelectorAll('.settings-grid .setting-body').forEach((body, index) => {
+        const title = body.querySelector('h5');
+        if (!title) return;
+
+        // Wrap the existing controls once. Bootstrap keeps the mobile state across breakpoints.
+        const panel = document.createElement('div');
+        panel.id = 'settings-panel-' + index;
+        panel.className = 'settings-panel collapse';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'settings-toggle collapsed';
+        button.dataset.bsToggle = 'collapse';
+        button.dataset.bsTarget = '#' + panel.id;
+        button.setAttribute('aria-controls', panel.id);
+        button.setAttribute('aria-expanded', 'false');
+        const icon = title.querySelector('i').cloneNode(true);
+        icon.setAttribute('aria-hidden', 'true');
+        const arrow = document.createElement('i');
+        arrow.className = 'bi bi-chevron-down';
+        arrow.setAttribute('aria-hidden', 'true');
+        button.append(icon, title.textContent.trim(), arrow);
+        body.before(button, panel);
+        panel.append(body);
+
+        body.addEventListener('invalid', event => revealSetting(event.target), true);
+        const invalid = body.querySelector('.is-invalid, [aria-invalid="true"], .alert-danger:not([hidden])');
+        if (invalid) revealSetting(invalid);
+    });
+
     /* =====================================================
     ADD RECOMMENDER
     ===================================================== */
@@ -138,6 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             if (!data.success) {
 
+                revealSetting(removeBtn);
                 Swal.fire({
                     icon: 'error',
                     title: 'Error',
@@ -278,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             console.error(error);
 
+            revealSetting(removeBtn);
             Swal.fire({
                 icon: 'error',
                 title: 'Error',
@@ -535,6 +579,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         if (!data.success) {
 
+                            revealSetting(clearSecondaryApproverBtn);
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Error',
@@ -552,6 +597,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         console.error(error);
 
+                        revealSetting(clearSecondaryApproverBtn);
                         Swal.fire({
                             icon: 'error',
                             title: 'Error',
@@ -757,6 +803,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 } else {
 
+                    revealSetting(saveFuelBtn);
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
@@ -770,6 +817,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 console.error(error);
 
+                revealSetting(saveFuelBtn);
                 Swal.fire({
                     icon: 'error',
                     title: 'Error',
@@ -877,6 +925,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     } else {
 
+                        revealSetting(saveOfficeAddressBtn);
                         Swal.fire({
                             icon: 'error',
                             title: 'Error',
@@ -891,6 +940,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     console.error(error);
 
+                    revealSetting(saveOfficeAddressBtn);
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
@@ -1179,6 +1229,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (!data.success) {
 
+                    revealSetting(toggle);
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
@@ -1207,6 +1258,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 console.error(error);
 
+                revealSetting(toggle);
                 Swal.fire({
                     icon: 'error',
                     title: 'Error',
@@ -1278,6 +1330,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .catch(error => {
                 console.error(error);
+                revealSetting(toggle);
                 Swal.fire({
                     icon: 'error',
                     title: 'Unable to Save',
