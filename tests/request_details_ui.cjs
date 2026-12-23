@@ -7,7 +7,7 @@ const {chromium} = require(process.env.GSLIP_UI_PLAYWRIGHT || 'playwright');
 const root = path.resolve(__dirname, '..');
 const php = fs.readFileSync(path.join(root, 'create_gas_slip.php'), 'utf8');
 const fragment = php.slice(php.indexOf('<div class="app-content">'), php.indexOf('<script src="assets/js/bootstrap.bundle'));
-const markup = execFileSync('php', ['-r', `
+const markup = execFileSync('php', [], {cwd: root, encoding: 'utf8', input: `<?php
   function authCsrf() { return 'fixture'; }
   $editMode = true; $templateId = 0; $templates = [['id'=>4,'template_name'=>'Test template']];
   $gasSlip = ['id'=>1, 'purpose'=>'Draft purpose',
@@ -21,8 +21,7 @@ const markup = execFileSync('php', ['-r', `
     $vehicle_options[] = ['id'=>$i,'plate_no'=>'TEST'.$i,'brand'=>'Isuzu','model'=>'Utility Truck',
       'category'=>'trucks','ownership'=>'coop-owned','idling_rate'=>1,'km_per_liter'=>7];
   }
-  ?>${fragment}`
-], {cwd: root, encoding: 'utf8'});
+  ?>${fragment}`});
 const rowHandlers = php.slice(php.indexOf("  document.getElementById('btnAddRow')"), php.lastIndexOf('</script>'));
 const submitHandlers = php.slice(php.indexOf('  const form ='), php.indexOf("  document.getElementById('btnAddRow')"))
   .replace(/<\?=[\s\S]*?\?>/g, expression => expression.includes('$assignedRecommenderIsValid') ? 'true' : '[]');
@@ -59,6 +58,7 @@ async function open(browser, width, options = {}) {
     };
     window.Swal = {fire: options => {
       prompts.push(options);
+      if (options.customClass?.popup === 'slip-validation') options.preConfirm();
       if (options.didClose) queueMicrotask(options.didClose);
       return Promise.resolve({isConfirmed: window.copyBelow === true});
     }};
@@ -270,6 +270,36 @@ async function checkDatePicker(browser) {
 (async () => {
   const browser = await chromium.launch({channel: 'chrome'});
   try {
+    for (const width of [320, 1280]) {
+      const page = await open(browser, width);
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addScriptTag({path: path.join(root, 'assets/js/sweetalert2.all.min.js')});
+      if (width === 320) await page.evaluate(() => document.body.classList.add('dark-mode'));
+      const rows = page.locator('#gasSlipGrid tbody tr');
+      await page.click('#btnAddRow');
+      if (width === 320) {
+        for (const toggle of await page.locator('.gas-slip-card-toggle').all()) {
+          if (await toggle.getAttribute('aria-expanded') === 'true') await toggle.click();
+        }
+      }
+      const submit = () => page.locator('#gasSlipForm').dispatchEvent('submit');
+      await submit();
+      const entries = page.locator('.slip-issue-list button');
+      await entries.first().waitFor();
+      assert.deepEqual(await entries.locator('strong').allTextContents(), ['Gas Slip 1', 'Gas Slip 2']);
+      assert.deepEqual(await entries.first().locator('span').allTextContents(), ['Destinations', 'Fuel Request']);
+      assert(await page.locator('.slip-validation').evaluate(el => el.scrollWidth <= el.clientWidth));
+      await entries.last().press('Enter');
+      await page.waitForFunction(() => document.querySelector('#gasSlipGrid tbody tr:last-child').contains(document.activeElement));
+      if (width === 320) assert.equal(await rows.first().locator('.gas-slip-card-toggle').getAttribute('aria-expanded'), 'false');
+      await submit();
+      await page.click('.slip-validation .swal2-confirm');
+      await page.waitForFunction(() => document.activeElement.matches('#gasSlipGrid tbody tr:first-child .destination-cell button'));
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+
     await checkCompactCards(browser);
     await checkDatePicker(browser);
     for (const width of [992, 1024, 1280, 1366, 1440, 1920]) {
@@ -331,7 +361,7 @@ async function checkDatePicker(browser) {
         assert.ok(await modal.locator('thead').isVisible());
         if (modalId === '#vehicleModal') {
           assert.ok(await modal.locator('#filterCategory').isVisible());
-          assert.ok(!await modal.locator('.vehicle-filter-toggle').isVisible());
+          assert.ok(await modal.locator('#filterOwnership').isVisible());
         }
         await modal.locator('.btn-close').click();
         await modal.waitFor({state: 'hidden'});
@@ -436,23 +466,24 @@ async function checkDatePicker(browser) {
       const vehicleModal = page.locator('#vehicleModal');
       await vehicleModal.waitFor({state: 'visible'});
       await assertFits('#vehicleModal .modal-body');
-      assert.ok(!await vehicleModal.locator('#filterCategory').isVisible());
+      assert.ok(await vehicleModal.getByRole('radiogroup', {name: 'Vehicle category'}).isVisible());
+      assert.ok(await vehicleModal.getByRole('radiogroup', {name: 'Vehicle ownership'}).isVisible());
       if (width === 320 || width === 390) {
-        const filter = vehicleModal.locator('.vehicle-filter-toggle');
-        await filter.tap();
-        await vehicleModal.locator('#filterCategory').selectOption('2-wheels');
-        await vehicleModal.locator('#filterOwnership').selectOption('private');
-        assert.equal(await filter.locator('.vehicle-filter-count').textContent(), '2');
+        await vehicleModal.locator('label[for="vehicleCategory-2-wheels"]').tap();
+        await vehicleModal.locator('label[for="vehicleOwnership-private"]').tap();
+        assert.equal(await vehicleModal.locator('.vehicle-segments :checked').count(), 2);
         assert.deepEqual(await vehicleModal.locator('#vehicleTable tbody tr:visible').evaluateAll(rows => rows.map(row => row.dataset.id)), ['2']);
-        await vehicleModal.locator('.vehicle-filter-reset').tap();
+        await vehicleModal.locator('label[for="vehicleCategory-all"]').tap();
+        await vehicleModal.locator('label[for="vehicleOwnership-all"]').tap();
         await vehicleModal.locator('#vehicleSearch').fill('suzuki crossover');
         assert.equal(await vehicleModal.locator('#vehicleTable tbody tr:visible').count(), 1);
         await vehicleModal.locator('#vehicleSearch').fill('040304');
         assert.equal(await vehicleModal.locator('#vehicleTable tbody tr:visible').count(), 1);
         await vehicleModal.locator('#vehicleSearch').fill('');
-        const body = vehicleModal.locator('.modal-body');
+        const body = vehicleModal.locator('.vehicle-results');
+        const searchTop = (await vehicleModal.locator('#vehicleSearch').boundingBox()).y;
         await body.evaluate(el => { el.scrollTop = 420; });
-        assert.ok((await vehicleModal.locator('#vehicleSearch').boundingBox()).y >= (await body.boundingBox()).y);
+        assert.equal((await vehicleModal.locator('#vehicleSearch').boundingBox()).y, searchTop);
         await body.evaluate(el => { el.scrollTop = 0; });
       }
       if (screenshotDir && width === 390) {
@@ -471,7 +502,12 @@ async function checkDatePicker(browser) {
       await second.locator('.destination-cell button').tap();
       const routes = page.locator('#destinationsModal');
       assert.match(await routes.locator('#destOriginDisplay').textContent(), /Fixture Main Office/);
-      await routes.locator('.destination-empty').waitFor({state: 'visible'});
+      await routes.locator('.destination-selection .destination-empty').waitFor({state: 'visible'});
+      assert.equal(await routes.locator('#selectedDestinationCount').textContent(), '0');
+      await routes.locator('#destinationSearch').fill('no-such-destination');
+      assert.ok(await routes.locator('#destinationNoResults').isVisible());
+      await routes.locator('#destinationSearch').fill('');
+      assert.ok(await routes.locator('#destinationNoResults').isHidden());
       if (width === 430) {
         await routes.locator('#destinationList input[data-route-id="9"]').check();
         assert.equal(await second.locator('[data-card-route]').textContent(), 'Full Tank');
@@ -484,12 +520,14 @@ async function checkDatePicker(browser) {
         await routes.locator('#destinationList input[data-route-id="8"]').check();
         assert.match(await routes.locator('.selected-destination-distance').textContent(), /42\.50\s*km/);
         assert.equal(await routes.locator('.selected-destination-row').count(), 2);
+        assert.equal(await routes.locator('#selectedDestinationCount').textContent(), '2');
         if (screenshotDir && width === 390) {
           await routes.locator('.modal-content').screenshot({path: path.join(screenshotDir, 'mobile-modal-after-destinations.png')});
         }
         await routes.getByRole('button', {name: /Remove.*North distribution/}).tap();
         assert.match(await routes.locator('.selected-destination-distance').textContent(), /27\.00\s*km/);
-        assert.equal(await routes.locator('.selected-destination-placeholder:visible').count(), 0);
+        assert.equal(await routes.locator('#selectedDestinationCount').textContent(), '1');
+        assert.equal(await routes.locator('#selectedDestinationsTable tbody tr').count(), 1);
       }
       await routes.locator('#saveDestinationsBtn').tap();
       await routes.waitFor({state: 'hidden'});
@@ -513,7 +551,9 @@ async function checkDatePicker(browser) {
       assert.equal(await fuel.locator('.fuel-qty').inputValue(), '3.00');
       await assertFits('#fuelModal .modal-body');
       if (width === 320 || width === 390) {
-        await fuel.getByRole('button', {name: /Add Fuel Item/}).tap();
+        assert.equal(await fuel.locator('#fuelRowCount').innerText(), '1 fuel item');
+        await fuel.getByRole('button', {name: 'Add Fuel', exact: true}).tap();
+        assert.equal(await fuel.locator('#fuelRowCount').innerText(), '2 fuel items');
         await fuel.locator('.fuel-select').nth(1).selectOption('3');
         await fuel.locator('.fuel-qty').nth(1).fill('2');
         assert.ok(await fuel.locator('.fuel-select').nth(1).locator('option:checked').textContent().then(text => text.includes('bottle')));
@@ -521,10 +561,13 @@ async function checkDatePicker(browser) {
           await fuel.locator('.modal-content').screenshot({path: path.join(screenshotDir, 'mobile-modal-after-fuel.png')});
         }
         await fuel.locator('.fuel-remove').nth(1).tap();
+        assert.equal(await fuel.locator('#fuelRowCount').innerText(), '1 fuel item');
         assert.equal(await fuel.locator('.fuel-select').count(), 1);
       }
       if (width === 414) {
+        assert.ok(await fuel.locator('.fuel-claim-notice').isHidden());
         await fuel.locator('#advanceWithdrawal').check();
+        assert.ok(await fuel.locator('.fuel-claim-notice').isVisible());
         await fuel.locator('.fuel-qty').fill('7.25');
       }
       if (width === 390) {
@@ -589,8 +632,8 @@ async function checkDatePicker(browser) {
       await page.locator('#gasSlipForm').dispatchEvent('submit');
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'Validation expands a collapsed row');
       assert.match(await page.evaluate(() => prompts.at(-1).title), /Incomplete Gas Slip/);
-      assert.equal(await first.locator('.destination-cell button[data-card-invalid]').count(), 1);
-      assert.equal(await first.locator('.fuel-btn[data-card-invalid]').count(), 1);
+      assert.equal(await first.locator('.destination-cell button[data-slip-error]').count(), 1);
+      assert.equal(await first.locator('.fuel-btn[data-slip-error]').count(), 1);
       assert.ok(!(await first.getAttribute('class') || '').includes('table-danger'));
       assert.ok(await first.locator('.gas-slip-purpose-preview').evaluate(button =>
         document.activeElement === button || document.activeElement.matches('.destination-cell button, .fuel-btn')));

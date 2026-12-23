@@ -457,7 +457,7 @@ $templates = $stmtTemplates
     <div class="modal-content">
 
       <div class="modal-header">
-        <h5 class="modal-title" id="vehicleModalTitle">Select Vehicle</h5>
+        <h5 class="modal-title" id="vehicleModalTitle"><i class="fa-solid fa-car" aria-hidden="true"></i> Select Vehicle</h5>
         <button type="button"
                 class="btn-close"
                 aria-label="Close"
@@ -467,61 +467,72 @@ $templates = $stmtTemplates
       <div class="modal-body">
 
         <!-- Filters -->
-        <div class="d-flex gap-2 mb-3 gas-slip-vehicle-filters">
-          <button type="button" class="gas-slip-mobile-only btn btn-outline-secondary vehicle-filter-toggle"
-                  aria-label="Vehicle filters" aria-expanded="false" aria-controls="vehicleFilterFields">
-            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-            <span class="vehicle-filter-count" aria-hidden="true" hidden></span>
-          </button>
+        <div class="d-flex gap-2 gas-slip-vehicle-filters">
+          <?php
+          $vehicleFilters = [
+            'Category' => [
+              ['', 'All', 'All categories', 'fa-layer-group'],
+              ['4-wheels', '4W', '4-wheel vehicles', 'fa-car'],
+              ['2-wheels', '2W', '2-wheel vehicles', 'fa-motorcycle'],
+              ['trucks', 'Trucks', 'Trucks', 'fa-truck'],
+            ],
+            'Ownership' => [
+              ['', 'All', 'All ownership types', 'fa-list'],
+              ['coop-owned', 'Coop', 'Cooperative-owned vehicles', 'fa-building'],
+              ['private', 'Private', 'Private vehicles', 'fa-user'],
+            ],
+          ];
+          foreach ($vehicleFilters as $group => $options): ?>
+            <div class="btn-group vehicle-segments" id="filter<?= $group ?>"
+                 role="radiogroup" aria-label="Vehicle <?= strtolower($group) ?>">
+              <?php foreach ($options as [$value, $label, $description, $icon]):
+                $filterId = 'vehicle' . $group . '-' . ($value ?: 'all');
+              ?>
+                <input class="btn-check" type="radio" name="vehicle<?= $group ?>"
+                       id="<?= $filterId ?>" value="<?= $value ?>" autocomplete="off"
+                       aria-label="<?= $description ?>" <?= $value === '' ? 'checked' : '' ?>>
+                <label class="btn" for="<?= $filterId ?>" title="<?= $description ?>">
+                  <i class="fa-solid <?= $icon ?>" aria-hidden="true"></i><?= $label ?>
+                </label>
+              <?php endforeach; ?>
+            </div>
+          <?php endforeach; ?>
 
-          <div id="vehicleFilterFields">
-          <select id="filterCategory" class="form-select" aria-label="Vehicle category">
-            <option value="">All Categories</option>
-            <option value="4-wheels">4-wheels</option>
-            <option value="2-wheels">2-wheels</option>
-            <option value="trucks">Trucks</option>
-          </select>
-
-          <select id="filterOwnership" class="form-select" aria-label="Vehicle ownership">
-            <option value="">All Ownership</option>
-            <option value="coop-owned">Coop-owned</option>
-            <option value="private">Private</option>
-          </select>
-          <button type="button" class="gas-slip-mobile-only btn btn-outline-secondary vehicle-filter-reset">Reset filters</button>
+          <div class="vehicle-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="text" id="vehicleSearch" class="form-control"
+                   aria-label="Search vehicles" placeholder="Search vehicles">
           </div>
-
-          <input type="text"
-                 id="vehicleSearch"
-                 class="form-control"
-                 aria-label="Search vehicles"
-                 placeholder="Search vehicle">
-
         </div>
 
-        <!-- Vehicle Table -->
-        <table class="styled-table w-100" id="vehicleTable">
-
+        <div class="vehicle-results">
+        <table class="w-100" id="vehicleTable">
           <thead>
             <tr>
-              <th style="width:40px">#</th>
-              <th>Plate</th>
-              <th>Brand</th>
-              <th>Model</th>
-              <th>Category</th>
-              <th>Ownership</th>
-              <th>Fuel Eff. (Km/L)</th>
+              <th scope="col">No.</th>
+              <th scope="col">Plate</th>
+              <th scope="col">Vehicle</th>
+              <th scope="col">Category</th>
+              <th scope="col">Ownership</th>
+              <th scope="col">Km/L</th>
             </tr>
           </thead>
-
           <tbody>
 
             <?php foreach ($vehicle_options as $v): ?>
-              <?php $categoryIcon = ['2-wheels' => 'fa-motorcycle', 'trucks' => 'fa-truck'][$v['category']] ?? 'fa-car'; ?>
+              <?php
+                $vehicleName = trim($v['brand'] . ' ' . $v['model']);
+                $categoryLabel = ['2-wheels' => '2-Wheels', '4-wheels' => '4-Wheels', 'trucks' => 'Trucks'][$v['category']] ?? $v['category'];
+                $ownershipLabel = ucfirst((string)$v['ownership']);
+                $efficiencyLabel = is_numeric($v['km_per_liter']) ? number_format((float)$v['km_per_liter'], 2, '.', '') : '';
+                $categoryIcon = ['2-wheels' => 'fa-motorcycle', 'trucks' => 'fa-truck'][$v['category']] ?? 'fa-car';
+              ?>
 
               <tr
                 data-id="<?= (int)$v['id'] ?>"
                 data-category="<?= $v['category'] ?>"
                 data-ownership="<?= $v['ownership'] ?>"
+                data-efficiency="<?= htmlspecialchars((string)$v['km_per_liter']) ?>"
                 data-idling-rate="<?= $v['idling_rate'] ?>"
 
                 onclick="selectVehicleFromModal(
@@ -543,9 +554,13 @@ $templates = $stmtTemplates
                     <i class="fa-solid <?= $categoryIcon ?> vehicle-list-icon" aria-hidden="true"></i>
                     <span class="vehicle-list-text">
                       <strong><?= htmlspecialchars($v['plate_no']) ?></strong>
-                      <span><?= htmlspecialchars(trim($v['brand'] . ' ' . $v['model'])) ?></span>
-                      <span class="vehicle-list-meta"><?= htmlspecialchars($v['category']) ?> · <?= $v['ownership'] === 'private' ? 'Private' : htmlspecialchars($v['ownership']) ?></span>
-                      <span class="vehicle-list-meta"><?= htmlspecialchars($v['km_per_liter']) ?> km/L</span>
+                      <span><?= htmlspecialchars($vehicleName) ?></span>
+                      <span class="vehicle-list-meta">
+                        <span><?= htmlspecialchars($categoryLabel) ?> &middot; <?= htmlspecialchars($ownershipLabel) ?></span>
+                        <?php if ($efficiencyLabel !== ''): ?>
+                          <span><?= $efficiencyLabel ?>&nbsp;km/L</span>
+                        <?php endif; ?>
+                      </span>
                     </span>
                     <i class="fa-solid fa-chevron-right vehicle-list-next" aria-hidden="true"></i>
                     <i class="fa-solid fa-check vehicle-list-selected" aria-hidden="true"></i>
@@ -553,12 +568,10 @@ $templates = $stmtTemplates
                 </td>
 
                 <td data-label="Plate"><?= htmlspecialchars($v['plate_no']) ?></td>
-                <td data-label="Brand"><?= htmlspecialchars($v['brand']) ?></td>
-                <td data-label="Model"><?= htmlspecialchars($v['model']) ?></td>
-                <td data-label="Category"><?= htmlspecialchars($v['category']) ?></td>
-                <td data-label="Ownership"><?= htmlspecialchars($v['ownership']) ?></td>
-                <td data-label="Km/L"><?= htmlspecialchars($v['km_per_liter']) ?></td>
-
+                <td data-label="Vehicle"><?= htmlspecialchars($vehicleName) ?></td>
+                <td data-label="Category"><?= htmlspecialchars($categoryLabel) ?></td>
+                <td data-label="Ownership"><?= htmlspecialchars($ownershipLabel) ?></td>
+                <td data-label="Km/L"><?= $efficiencyLabel ?></td>
               </tr>
 
             <?php endforeach; ?>
@@ -566,6 +579,12 @@ $templates = $stmtTemplates
           </tbody>
 
         </table>
+        <div id="vehicleEmpty" role="status" hidden>
+          <i class="fa-solid fa-car" aria-hidden="true"></i>
+          <strong><?= $vehicle_options ? 'No matching vehicles' : 'No vehicles available' ?></strong>
+          <?php if ($vehicle_options): ?>Try another search or change the filters.<?php endif; ?>
+        </div>
+        </div>
 
       </div>
 
@@ -586,7 +605,7 @@ $templates = $stmtTemplates
 
       <div class="modal-header">
 
-        <h5 class="modal-title" id="destinationsModalTitle">Select Destinations</h5>
+        <h5 class="modal-title" id="destinationsModalTitle"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> Select Destinations</h5>
 
         <button type="button"
                 class="btn-close"
@@ -598,62 +617,39 @@ $templates = $stmtTemplates
       <div class="modal-body">
 
         <!-- Origin -->
-        <div class="mb-3 d-flex align-items-center gap-2 destination-origin">
-          <i class="gas-slip-mobile-only fa-solid fa-location-dot" aria-hidden="true"></i>
+        <dl class="destination-origin">
+          <dt><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Origin:</dt>
+          <dd id="destOriginDisplay"></dd>
+        </dl>
 
-          <h6 class="text-nowrap mb-2">
-            Origin:
-          </h6>
-
-          <span id="destOriginDisplay"
-                class="origin-text fs-5 fw-semibold"></span>
-
-        </div>
-
-        <!-- Selected Destinations -->
-        <div class="mb-3 destination-selection">
-          <p class="gas-slip-mobile-only destination-empty mb-2" hidden>No destinations selected.</p>
-
-          <table class="styled-table excel-table"
-                 id="selectedDestinationsTable">
-
-            <thead class="table-light">
-
+        <h6 id="selectedDestinationHeading">Selected Destinations
+          <span id="selectedDestinationCount" aria-live="polite">0</span>
+        </h6>
+        <div class="destination-selection">
+          <table id="selectedDestinationsTable" aria-labelledby="selectedDestinationHeading">
+            <thead>
               <tr>
-                <th style="width:40px">#</th>
-                <th>Destination</th>
-                <th>KM</th>
-                <th>Action</th>
+                <th scope="col">#</th>
+                <th scope="col">Destination</th>
+                <th scope="col">KM</th>
+                <th scope="col">Action</th>
               </tr>
-
             </thead>
-
-            <tbody>
-
-              <tr>
-
-                <td colspan="3"
-                    class="text-center text-muted">
-                  No destinations selected
-                </td>
-
-              </tr>
-
-            </tbody>
-
+            <tbody></tbody>
           </table>
-
+          <p class="destination-empty" hidden>
+            <i class="fa-solid fa-map-pin" aria-hidden="true"></i> No destinations selected.
+          </p>
         </div>
-        
-        <!-- Header row -->
-        <div class="d-flex align-items-center justify-content-between mb-2 destination-toolbar">
 
-          <h6 class="mb-0 text-nowrap">
-            Available Destinations:
-          </h6>
+        <div class="selected-destination-distance">
+          <span><i class="fa-solid fa-route" aria-hidden="true"></i> Estimated Distance</span>
+          <strong id="destinationDistance">0.00 km</strong>
+        </div>
 
-          <div class="form-check mb-0 destination-route-switch">
-
+        <div class="destination-toolbar">
+          <h6 id="availableDestinationHeading">Available Destinations</h6>
+          <div class="form-check form-switch destination-route-switch">
             <input
               class="form-check-input"
               type="checkbox"
@@ -671,36 +667,23 @@ $templates = $stmtTemplates
 
         </div>
 
-        <!-- =================================================
-             SEARCH DESTINATION
-        ================================================= -->
-        <div class="mb-2">
-
-          <input
-            type="text"
-            id="destinationSearch"
-            class="form-control"
+        <div class="destination-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="text" id="destinationSearch" class="form-control"
                  aria-label="Search routes or destinations"
-            placeholder="Search route or destination..."
-            autocomplete="off">
-
+                 placeholder="Search route or destination..." autocomplete="off">
         </div>
 
-        <!-- Destination list -->
-        <div id="destinationList"
-            class="border rounded p-2"
-            style="max-height:260px; overflow:auto;">
-
-          <!-- checkboxes injected here -->
-
-        </div>
-
+        <div id="destinationList" role="group" aria-labelledby="availableDestinationHeading"></div>
+        <p class="destination-empty" id="destinationNoResults" role="status" hidden>
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> No matching destinations found.
+        </p>
       </div>
 
       <div class="modal-footer">
 
         <button type="button"
-                class="btn btn-secondary"
+                class="btn btn-outline-secondary"
                 data-bs-dismiss="modal">
           Cancel
         </button>
@@ -708,7 +691,7 @@ $templates = $stmtTemplates
         <button type="button"
                 class="btn btn-primary"
                 id="saveDestinationsBtn">
-          Save Destinations
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Destinations
         </button>
 
       </div>
@@ -730,7 +713,7 @@ $templates = $stmtTemplates
 
       <div class="modal-header">
 
-        <h5 class="modal-title" id="fuelModalTitle">Fuel Requests</h5>
+        <h5 class="modal-title" id="fuelModalTitle"><i class="fa-solid fa-gas-pump" aria-hidden="true"></i> Fuel Requests</h5>
 
         <button type="button"
                 class="btn-close"
@@ -740,7 +723,7 @@ $templates = $stmtTemplates
       </div>
 
       <div class="modal-body">
-        <label class="advance-withdrawal-card form-switch mb-3" for="advanceWithdrawal">
+        <label class="advance-withdrawal-card form-switch" for="advanceWithdrawal">
           <input type="checkbox" class="form-check-input advance-withdrawal-switch" id="advanceWithdrawal"
                  role="switch" aria-labelledby="advanceWithdrawalLabel" aria-describedby="advanceWithdrawalHelp">
           <i class="fas fa-gas-pump advance-withdrawal-icon" aria-hidden="true"></i>
@@ -749,44 +732,41 @@ $templates = $stmtTemplates
             <span class="small d-block advance-withdrawal-help" id="advanceWithdrawalHelp">
               <span class="advance-withdrawal-off">Enable for fuel that has already been withdrawn.</span>
               <span class="advance-withdrawal-on">Enter the actual quantity of fuel already withdrawn.</span>
-              <span class="gas-slip-mobile-only advance-mobile-help">Fuel already withdrawn.</span>
             </span>
           </span>
         </label>
         <div id="fuelRequestError" class="alert alert-danger d-none" role="alert"></div>
 
-        <table class="styled-table excel-table">
-
-          <thead class="table-light">
-
+        <table class="fuel-request-table" aria-labelledby="fuelModalTitle">
+          <thead>
             <tr>
-              <th style="width:40px">#</th>
-              <th>Fuel Item</th>
-              <th style="width:30%" id="fuelQuantityHeading">Qty</th>
-              <th style="width:80px">Action</th>
+              <th scope="col">#</th>
+              <th scope="col">Fuel Item</th>
+              <th scope="col" id="fuelQuantityHeading">Qty</th>
+              <th scope="col">Action</th>
             </tr>
-
           </thead>
-
-          <tbody id="fuelRequestBody">
-            <!-- rows injected by JS -->
-          </tbody>
-
+          <tbody id="fuelRequestBody"></tbody>
         </table>
 
-        <button type="button"
-                class="btn btn-sm btn-outline-success mt-2"
-                id="addFuelRowBtn"
-                onclick="addFuelRow()">
-          <span class="gas-slip-desktop-only">+ Add Fuel Row</span><span class="gas-slip-mobile-only">+ Add Fuel Item</span>
-        </button>
+        <div class="fuel-row-actions">
+          <button type="button" class="btn btn-sm btn-outline-success"
+                  id="addFuelRowBtn" onclick="addFuelRow()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Add Fuel
+          </button>
+          <span id="fuelRowCount" role="status"></span>
+        </div>
 
+        <p class="fuel-claim-notice">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          Fuel already claimed. Do not claim again.
+        </p>
       </div>
 
       <div class="modal-footer">
 
         <button type="button"
-                class="btn btn-secondary"
+                class="btn btn-outline-secondary"
                 data-bs-dismiss="modal">
           Cancel
         </button>
@@ -794,7 +774,7 @@ $templates = $stmtTemplates
         <button type="button"
                 class="btn btn-primary"
                 id="saveFuelBtn">
-          Save Fuel Requests
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Save Fuel Requests
         </button>
 
       </div>
@@ -1165,6 +1145,200 @@ if (!empty($_SESSION['area'])) {
       }
     );
           
+    function submissionIssues(row) {
+      const vehicle =
+        row.querySelector(
+          '[name="vehicle_id[]"]'
+        )?.value;
+
+      const destData =
+        row.querySelector(
+          '.destinations-data'
+        )?.value;
+
+      const purpose =
+        row.querySelector(
+          '[name="purpose[]"]'
+        )?.value.trim();
+
+      const requestedBy =
+        row.querySelector(
+          '[name="requested_by[]"]'
+        )?.value.trim();
+
+      const fuelData =
+        row.querySelector(
+          '.fuel-data'
+        )?.value;
+
+      let fuelItems = [];
+      let destinations = [];
+
+      try {
+
+        fuelItems = fuelData
+          ? JSON.parse(fuelData)
+          : [];
+
+      } catch (err) {
+
+        console.error(
+          'Fuel JSON ERROR:',
+          err
+        );
+
+      }
+
+      try {
+
+        destinations = destData
+          ? JSON.parse(destData)
+          : [];
+
+      } catch (err) {
+
+        console.error(
+          'Destination JSON ERROR:',
+          err
+        );
+
+      }
+
+      const issues = new Map();
+      const fieldError = (label, selector, detail = '') => {
+        const fields = [...row.querySelectorAll(selector)];
+        const previous = issues.get(label);
+        issues.set(label, {fields, detail: detail || previous?.detail});
+      };
+
+      const type = row.querySelector('[name="transaction_type[]"]')?.value;
+      if (type !== 'normal' && type !== 'advance') {
+        fieldError('Fuel Request', '.fuel-btn', 'Invalid gas slip transaction type.');
+      } else if (type === 'advance') {
+        const error = advanceFuelError(row, fuelItems);
+        if (error) {
+          fieldError('Fuel Request', '.fuel-btn', error);
+        }
+      }
+
+      if (!vehicle)
+        fieldError('Vehicle', '.gas-slip-vehicle-preview, .vehicle-display');
+
+      if (destinations.length === 0)
+        fieldError('Destinations', '.destination-cell button');
+
+      if (!purpose)
+        fieldError('Purpose', '.gas-slip-purpose-preview, input[name="purpose[]"]');
+
+      if (!requestedBy)
+        fieldError('Requested By', 'input[name="requested_by[]"]');
+
+      if (fuelItems.length === 0)
+        fieldError('Fuel Request', '.fuel-btn');
+
+      // Follow the rendered field order, which differs on mobile.
+      return new Map([...issues].sort(([, a], [, b]) => {
+        if (!a.fields.length || !b.fields.length) return a.fields.length ? -1 : b.fields.length ? 1 : 0;
+        const position = a.fields[0].compareDocumentPosition(b.fields[0]);
+        return position & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+      }));
+    }
+
+    const flagged = new WeakSet();
+    function highlight(row, issues) {
+      row.querySelectorAll('[data-slip-error]').forEach(field => {
+        field.removeAttribute('data-slip-error');
+        if (!field.validity?.customError) field.removeAttribute('aria-invalid');
+      });
+      if (!issues.size) {
+        flagged.delete(row);
+        return;
+      }
+      flagged.add(row);
+      for (const {fields} of issues.values()) {
+        for (const field of fields) {
+          field.setAttribute('data-slip-error', '');
+          field.setAttribute('aria-invalid', 'true');
+        }
+      }
+    }
+
+    // Picker commits update hidden values, including when applying a template.
+    const slips = form.querySelector('#gasSlipGrid tbody');
+    function recheck(row) {
+      if (flagged.has(row)) highlight(row, submissionIssues(row));
+    }
+    for (const name of ['input', 'change', 'gas-slip-editor-commit', 'gas-slip-transaction-change']) {
+      slips.addEventListener(name, event => {
+        const row = event.target.closest('tr');
+        queueMicrotask(() => recheck(row));
+      });
+    }
+    new MutationObserver(records => {
+      const changed = new Set();
+      for (const record of records) {
+        if (record.type === 'attributes') changed.add(record.target.closest('tr'));
+        for (const node of record.addedNodes) {
+          // Cloning a marked row must not copy its validation state.
+          if (!node.matches?.('tr') || flagged.has(node)) continue;
+          if (node.querySelector('[data-slip-error]')) highlight(node, new Map());
+        }
+      }
+      changed.forEach(recheck);
+    }).observe(slips, {subtree: true, childList: true, attributes: true, attributeFilter: ['value']});
+
+    function showIncomplete(entries) {
+      const previous = document.activeElement;
+      const summary = document.createElement('div');
+      summary.textContent = 'Please complete the required fields.';
+      const list = document.createElement('div');
+      list.className = 'slip-issue-list';
+      summary.append(list);
+      let target;
+      for (const {row, number, issues} of entries) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const title = document.createElement('strong');
+        title.textContent = `Gas Slip ${number}`;
+        const count = document.createElement('small');
+        count.textContent = `${issues.size} field${issues.size === 1 ? '' : 's'} to complete`;
+        button.append(title, count);
+        for (const [label, {detail}] of issues) {
+          const item = document.createElement('span');
+          item.textContent = detail ? label + ' - ' + detail : label;
+          button.append(item);
+        }
+        button.addEventListener('click', () => {
+          target = row;
+          Swal.close();
+        });
+        list.append(button);
+      }
+      Swal.fire({
+        icon: 'warning',
+        iconHtml: '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>',
+        title: entries.length === 1 ? 'Incomplete Gas Slip' : 'Incomplete Gas Slips',
+        html: summary,
+        customClass: {popup: 'slip-validation'},
+        confirmButtonText: '<i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Complete Details',
+        returnFocus: false,
+        preConfirm: () => { target = entries[0].row; },
+        didClose() {
+          if (!target || !slips.contains(target)) {
+            previous?.focus();
+            return;
+          }
+          window.gasSlipCards?.expand(target);
+          const field = [...target.querySelectorAll('[data-slip-error]')].find(el => el.getClientRects().length);
+          const mobile = matchMedia('(max-width: 991.98px)').matches;
+          const focus = mobile && field?.matches('input:not([readonly])')
+            ? target.querySelector('.gas-slip-card-toggle') : field;
+          focus?.focus({preventScroll: true});
+          (mobile ? target : field || target).scrollIntoView({block: mobile ? 'start' : 'center'});
+        }
+      });
+    }
+
     // Submit handler
     form.addEventListener(
       'submit',
@@ -1174,211 +1348,15 @@ if (!empty($_SESSION['area'])) {
         if (saveBtn.disabled) return;
         if (window.requestDetails?.blockPending() || window.requestDetails?.validateInline() === false) return;
 
-        let errors = [];
-        let firstInvalidField;
-        const revealCardError = window.gasSlipCards && matchMedia('(max-width: 991.98px)').matches;
-
-        const rows =
-          document.querySelectorAll(
-            '#gasSlipGrid tbody tr'
-          );
-
-        rows.forEach((row, index) => {
-
-          const rowNum = index + 1;
-
-          const vehicle =
-            row.querySelector(
-              '[name="vehicle_id[]"]'
-            )?.value;
-
-          const destData =
-            row.querySelector(
-              '.destinations-data'
-            )?.value;
-
-          const purpose =
-            row.querySelector(
-              '[name="purpose[]"]'
-            )?.value.trim();
-
-          const requestedBy =
-            row.querySelector(
-              '[name="requested_by[]"]'
-            )?.value.trim();
-
-          const fuelData =
-            row.querySelector(
-              '.fuel-data'
-            )?.value;
-
-          let fuelItems = [];
-          let destinations = [];
-
-          try {
-
-            fuelItems = fuelData
-              ? JSON.parse(fuelData)
-              : [];
-
-          } catch (err) {
-
-            console.error(
-              'Fuel JSON ERROR:',
-              err
-            );
-
-          }
-
-          try {
-
-            destinations = destData
-              ? JSON.parse(destData)
-              : [];
-
-          } catch (err) {
-
-            console.error(
-              'Destination JSON ERROR:',
-              err
-            );
-
-          }
-
-          // =====================================================
-          // FULL DEBUG
-          // =====================================================
-
-          console.log(
-            '=========================='
-          );
-
-          console.log(
-            'ROW:',
-            rowNum
-          );
-
-          console.log(
-            'VEHICLE:',
-            vehicle
-          );
-
-          console.log(
-            'DEST RAW:',
-            destData
-          );
-
-          console.log(
-            'DEST ARRAY:',
-            destinations
-          );
-
-          console.log(
-            'DEST COUNT:',
-            destinations.length
-          );
-
-          console.log(
-            'FUEL RAW:',
-            fuelData
-          );
-
-          console.log(
-            'FUEL ARRAY:',
-            fuelItems
-          );
-
-          console.log(
-            'FUEL COUNT:',
-            fuelItems.length
-          );
-
-          console.log(
-            'PURPOSE:',
-            purpose
-          );
-
-          console.log(
-            'REQUESTED BY:',
-            requestedBy
-          );
-
-          console.log(
-            '=========================='
-          );
-
-          let rowErrors = [];
-          let invalidField;
-          const invalidFields = new Set();
-          const markInvalid = selector => {
-            const field = row.querySelector(selector);
-            if (!field) return;
-            invalidFields.add(field);
-            if (!invalidField || (field.compareDocumentPosition(invalidField) & Node.DOCUMENT_POSITION_FOLLOWING)) {
-              invalidField = field;
-            }
-          };
-          const fieldError = (label, selector) => {
-            rowErrors.push(label);
-            markInvalid(selector);
-          };
-
-          const type = row.querySelector('[name="transaction_type[]"]')?.value;
-          if (type !== 'normal' && type !== 'advance') {
-            errors.push(`Row ${rowNum}: Invalid gas slip transaction type.`);
-            markInvalid('.fuel-btn');
-          } else if (type === 'advance') {
-            const error = advanceFuelError(row, fuelItems);
-            if (error) {
-              errors.push(`Row ${rowNum}: ${error}`);
-              markInvalid('.fuel-btn');
-            }
-          }
-
-          if (!vehicle)
-            fieldError('Vehicle', '.gas-slip-vehicle-preview');
-
-          if (destinations.length === 0)
-            fieldError('Destination', '.destination-cell button');
-
-          if (!purpose)
-            fieldError('Purpose', '.gas-slip-purpose-preview');
-
-          if (!requestedBy)
-            fieldError('Requested By', 'input[name="requested_by[]"]');
-
-          if (fuelItems.length === 0)
-            fieldError('Fuel Items', '.fuel-btn');
-
-          if (rowErrors.length > 0) {
-
-            errors.push(
-              `Row ${rowNum}: ${rowErrors.join(', ')}`
-            );
-
-          }
-          row.classList.toggle('table-danger', Boolean(invalidField && !revealCardError));
-          window.gasSlipCards?.showErrors(row, [...invalidFields]);
-          firstInvalidField ??= invalidField;
-
+        const errors = [];
+        [...slips.rows].forEach((row, index) => {
+          const issues = submissionIssues(row);
+          highlight(row, issues);
+          if (issues.size) errors.push({row, number: index + 1, issues});
         });
-
-        if (errors.length > 0) {
-
-          Swal.fire({
-
-            icon: 'error',
-
-            title: 'Incomplete Gas Slip',
-
-            html: errors.join('<br>'),
-            returnFocus: !revealCardError,
-            didClose: revealCardError ? () => window.gasSlipCards.focus(firstInvalidField) : undefined
-
-          });
-
+        if (errors.length) {
+          showIncomplete(errors);
           return;
-
         }
 
         if (assignedRecommenderIsValid) {

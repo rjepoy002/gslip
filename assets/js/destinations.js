@@ -260,6 +260,7 @@ function filterDestinations() {
     );
 
 
+  let matches = 0;
   items.forEach(label => {
 
     const checkbox =
@@ -285,8 +286,9 @@ function filterDestinations() {
       String(checkbox.dataset.routeCode || '').toLowerCase().includes(search)
     ) {
 
-      label.style.display =
-        'flex';
+      label.style.display = 'flex';
+      matches++;
+      label.classList.toggle('destination-even', matches % 2 === 0);
 
     } else {
 
@@ -296,6 +298,9 @@ function filterDestinations() {
     }
 
   });
+  const noResults = document.getElementById('destinationNoResults');
+  if (noResults) noResults.hidden = !search || !items.length || matches > 0;
+
 
 }
 
@@ -392,22 +397,6 @@ function createDestinationLabel(d, isChecked) {
     'destination-item';
 
 
-  label.style.display =
-    'flex';
-
-  label.style.alignItems =
-    'flex-start';
-
-  label.style.gap =
-    '4px';
-
-  label.style.width =
-    '100%';
-
-  label.style.marginBottom =
-    '4px';
-
-
   const routeId =
     parseInt(d.route_id) || null;
 
@@ -432,18 +421,14 @@ function createDestinationLabel(d, isChecked) {
       data-km="${km}"
       data-route-id="${routeId ?? ''}"
       data-route-code="${escapeHtml(routeCode)}"
-      style="flex-shrink:0; margin-top:4px;"
+      class="form-check-input"
       data-fuel-allocation="${fuelAllocation}"
       data-is-fixed-fuel="${isFixedFuel}"
       ${isChecked ? 'checked' : ''}
     >
 
-    <span style="min-width:0; overflow-wrap:anywhere;">
-      ${escapeHtml(destinationDisplayName(d))}
-      <span class="text-muted small">
-        (${km} km)
-      </span>
-    </span>
+    <span class="destination-name">${escapeHtml(destinationDisplayName(d))}</span>
+    <span class="destination-km">${km} km</span>
   `;
 
 
@@ -494,8 +479,8 @@ function loadDestinationsForOrigin(origin) {
   document.getElementById('saveDestinationsBtn').disabled = true;
   const selectedBody = document.querySelector('#selectedDestinationsTable tbody');
   if (selectedBody) selectedBody.innerHTML = '<tr><td colspan="4">Loading destinations...</td></tr>';
-  const emptySelection = document.querySelector('.destination-empty');
-  if (emptySelection) emptySelection.hidden = true;
+  for (const notice of document.querySelectorAll('#destinationsModal .destination-empty')) notice.hidden = true;
+  renderDestinationSummary(null, null);
   list.innerHTML =
     '<em>Loading…</em>';
 
@@ -1011,6 +996,13 @@ document.addEventListener(
    SELECTED DESTINATIONS TABLE
 ========================================================= */
 
+function renderDestinationSummary(count, distance) {
+  const badge = document.getElementById('selectedDestinationCount');
+  const total = document.getElementById('destinationDistance');
+  if (badge) badge.textContent = count === null ? '\u2026' : String(count);
+  if (total) total.textContent = distance === null ? '\u2014' : distance.toFixed(2) + ' km';
+}
+
 function updateSelectedDestinationsTable() {
 
   const tbody =
@@ -1028,13 +1020,12 @@ function updateSelectedDestinationsTable() {
 
 
   const checked = orderedCheckedDestinations();
-  const emptySelection = document.querySelector('.destination-empty');
+  const emptySelection = document.querySelector('.destination-selection .destination-empty');
   if (emptySelection) emptySelection.hidden = checked.length > 0;
 
 
   let estimatedDistance = 0;
 
-  let rowCount = 0;
 
 
   /* Longest route tracking */
@@ -1116,7 +1107,7 @@ function updateSelectedDestinationsTable() {
         </td>
 
         <td class="text-end">
-          ${km.toFixed(2)}<span class="gas-slip-mobile-only"> km</span>
+          ${km.toFixed(2)}
         </td>
 
         <td class="text-center">
@@ -1124,11 +1115,12 @@ function updateSelectedDestinationsTable() {
           <button
             type="button"
             class="btn btn-sm btn-outline-danger remove-destination-btn"
+            title="Remove Destination"
             aria-label="Remove ${escapeHtml(selectedName)}"
             data-destination-name="${escapeHtml(cb.value)}"
             data-route-id="${cb.dataset.routeId || ''}"
           >
-            <span class="gas-slip-desktop-only">❌</span><i class="gas-slip-mobile-only fa-solid fa-trash" aria-hidden="true"></i>
+            <i class="fa-solid fa-trash" aria-hidden="true"></i>
           </button>
 
         </td>
@@ -1140,73 +1132,10 @@ function updateSelectedDestinationsTable() {
       );
 
 
-      rowCount++;
-
     }
   );
 
-
-  /* -------------------------------------------------------
-     KEEP TABLE HEIGHT STABLE
-  ------------------------------------------------------- */
-
-  while (
-    rowCount < 2
-  ) {
-
-    tbody.insertAdjacentHTML(
-      'beforeend',
-      `
-      <tr class="selected-destination-placeholder">
-
-        <td class="text-center">
-          ${rowCount + 1}
-        </td>
-
-        <td>&nbsp;</td>
-
-        <td>&nbsp;</td>
-
-        <td></td>
-
-      </tr>
-      `
-    );
-
-
-    rowCount++;
-
-  }
-
-
-  /* -------------------------------------------------------
-     ESTIMATED DISTANCE
-  ------------------------------------------------------- */
-
-  tbody.insertAdjacentHTML(
-    'beforeend',
-    `
-    <tr class="selected-destination-distance">
-
-      <td
-        colspan="2"
-        class="fw-bold text-end"
-      >
-        Estimated Distance
-      </td>
-
-      <td
-        class="fw-bold text-end"
-      >
-        ${estimatedDistance.toFixed(2)}<span class="gas-slip-mobile-only"> km</span>
-      </td>
-
-      <td></td>
-
-    </tr>
-    `
-  );
-
+  renderDestinationSummary(checked.length, estimatedDistance);
 
   /* -------------------------------------------------------
      STORE DATA FOR FUEL LOGIC

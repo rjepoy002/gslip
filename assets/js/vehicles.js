@@ -25,23 +25,8 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('vehicleSearch')
     ?.addEventListener('input', resetAndFilter);
 
-  const filterToggle = document.querySelector('.vehicle-filter-toggle');
-  filterToggle?.addEventListener('click', () => {
-    filterToggle.setAttribute('aria-expanded', String(filterToggle.getAttribute('aria-expanded') !== 'true'));
-  });
-  document.querySelector('.vehicle-filter-reset')?.addEventListener('click', () => {
-    document.getElementById('filterCategory').value = '';
-    document.getElementById('filterOwnership').value = '';
-    filterToggle.setAttribute('aria-expanded', 'false');
-    filterToggle.focus();
-    resetAndFilter();
-  });
   document.getElementById('vehicleModal')?.addEventListener('hidden.bs.modal', () => {
     activeVehicleRow = null;
-    if (filterToggle) {
-      filterToggle.setAttribute('aria-expanded', String(Boolean(document.getElementById('filterCategory').value ||
-        document.getElementById('filterOwnership').value)));
-    }
   });
 
   /* Initial render */
@@ -102,20 +87,9 @@ document.addEventListener('keydown', function (e) {
    FILTER VEHICLES
 ========================================================= */
 function filterVehicleTable() {
-  const category =
-    document.getElementById('filterCategory')?.value.toLowerCase() || '';
-  const ownership =
-    document.getElementById('filterOwnership')?.value.toLowerCase() || '';
-  const search =
-    document.getElementById('vehicleSearch')?.value.toLowerCase() || '';
-  const filterToggle = document.querySelector('.vehicle-filter-toggle');
-  if (filterToggle) {
-    const count = Number(Boolean(category)) + Number(Boolean(ownership));
-    const countBadge = filterToggle.querySelector('.vehicle-filter-count');
-    countBadge.hidden = count === 0;
-    countBadge.textContent = count;
-    filterToggle.setAttribute('aria-label', count ? `Vehicle filters, ${count} active` : 'Vehicle filters');
-  }
+  const category = document.querySelector('#filterCategory :checked')?.value || '';
+  const ownership = document.querySelector('#filterOwnership :checked')?.value || '';
+  const search = document.getElementById('vehicleSearch')?.value.toLowerCase() || '';
 
   const allRows = Array.from(
     document.querySelectorAll('#vehicleTable tbody tr')
@@ -128,7 +102,8 @@ function filterVehicleTable() {
     const card = row.querySelector('.vehicle-list-card');
     const rowText = card
       ? [narrow ? '' : row.querySelector('.vehicle-row-number').textContent,
-        ...[...row.cells].slice(1).map(cell => cell.textContent)].join(' ').toLowerCase()
+        ...[...row.cells].slice(1).map(cell =>
+          cell.dataset.label === 'Km/L' ? row.dataset.efficiency : cell.textContent)].join(' ').toLowerCase()
       : row.innerText.toLowerCase();
 
     return (
@@ -151,7 +126,16 @@ function paginateVehicles(visibleRows, allRows) {
   allRows.forEach(row => row.style.display = 'none');
 
   const pageRows = visibleRows.slice(start, end);
-  pageRows.forEach(row => row.style.display = '');
+  pageRows.forEach((row, index) => {
+    row.style.display = '';
+    row.classList.toggle('vehicle-even', index % 2 === 1);
+  });
+  const empty = document.getElementById('vehicleEmpty');
+  if (empty) {
+    empty.hidden = visibleRows.length !== 0;
+    document.getElementById('vehicleTable').hidden = !empty.hidden;
+    empty.parentElement.scrollTop = 0;
+  }
 
   updateVehicleRowNumbers(pageRows, start);
   renderVehiclePagination(visibleRows.length);
@@ -236,9 +220,8 @@ function initializeExistingVehicle(slipRow) {
   const idlingRate =
     parseFloat(vehicleRow.dataset.idlingRate || 0);
 
-  /* Get km/l from the 7th column */
-  const kmpl =
-    vehicleRow.children[6]?.textContent.trim() || '';
+  // Restored rows need the original precision, independent of display formatting.
+  const kmpl = vehicleRow.dataset.efficiency || '';
 
   /* Initialize hidden fields */
   const categoryInput =

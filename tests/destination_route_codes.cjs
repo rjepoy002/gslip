@@ -26,7 +26,7 @@ const fixtures=[
   await page.waitForSelector('#destinationList label');
   const ids=()=>page.locator('#destinationList input').evaluateAll(inputs=>inputs.map(i=>Number(i.dataset.routeId)));
   assert.deepEqual(await ids(),[1,2,10],'Natural route order');
-  assert.match(await page.locator('#destinationList label').nth(1).textContent(),/PX2 - Bapa\s*\(12.75 km\)/);
+  assert.match(await page.locator('#destinationList label').nth(1).textContent(),/PX2 - Bapa\s*12\.75 km/);
   assert.equal(await page.locator('#destinationList input[data-route-id="2"]').inputValue(),'Bapa','Checkbox value unchanged');
   await page.locator('#destinationList input[data-route-id="2"]').check();
   await page.fill('#destinationSearch','pX2');

@@ -97,8 +97,8 @@
     write(row, '[data-card-purpose]', purpose || 'Enter purpose...');
     row.querySelector('.gas-slip-purpose-preview').toggleAttribute('data-card-empty', !purpose);
     const [fallbackPlate, fallbackModel] = vehicle.split(' - ');
-    const plate = option?.cells[1]?.textContent.trim() || fallbackPlate;
-    const model = option ? [option.cells[2].textContent.trim(), option.cells[3].textContent.trim()].filter(Boolean).join(' ') : fallbackModel;
+    const plate = option?.querySelector('[data-label="Plate"]')?.textContent.trim() || fallbackPlate;
+    const model = option?.querySelector('[data-label="Vehicle"]')?.textContent.trim() ?? fallbackModel;
     write(row, '[data-card-vehicle]', plate || 'Select vehicle');
     write(row, '[data-card-vehicle-model]', model || '');
     write(row, '[data-card-route]', routeNames.join(' → ') || routeCount || 'Select destination');
@@ -168,12 +168,6 @@
     loaded(rows) {
       rows.forEach(row => collapsed.add(row));
       refresh();
-    },
-    showErrors(row, fields) {
-      row.querySelectorAll('[data-card-invalid]').forEach(field => field.removeAttribute('data-card-invalid'));
-      if (!mobile.matches || !fields.length) return;
-      fields.forEach(field => field.setAttribute('data-card-invalid', ''));
-      expand(row);
     },
     added(row) {
       expand(row);

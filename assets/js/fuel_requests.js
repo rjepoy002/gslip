@@ -107,6 +107,13 @@ document.getElementById('fuelModal')?.addEventListener('hidden.bs.modal', () => 
   activeFuelRow = null;
 });
 
+// Escape on a native picker option should close the menu before Bootstrap handles Escape.
+document.getElementById('fuelRequestBody')?.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && event.target.matches('.fuel-select option')) {
+    event.stopPropagation();
+  }
+});
+
 function updateFuelModeHeadings() {
   document.getElementById('fuelQuantityHeading').textContent = advanceWithdrawal.checked ? 'Actual quantity' : 'Qty';
 }
@@ -126,11 +133,16 @@ function addFuelRow(data = {}) {
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td class="row-num text-center"></td>
-    <td><select class="form-select form-select-sm fuel-select" aria-label="Fuel item"></select></td>
+    <td>
+      <div class="fuel-choice">
+        <select class="form-select form-select-sm fuel-select" aria-label="Fuel item"></select>
+        <span class="fuel-choice-label" aria-hidden="true"></span>
+      </div>
+    </td>
     <td><input type="number" class="form-control form-control-sm fuel-qty" aria-label="Quantity"
                min="0" inputmode="decimal" readonly></td>
     <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger fuel-remove"
-        aria-label="Remove fuel item"><i class="gas-slip-desktop-only fas fa-times" aria-hidden="true"></i><i class="gas-slip-mobile-only fa-solid fa-trash" aria-hidden="true"></i></button></td>`;
+        title="Remove Fuel Row" aria-label="Remove Fuel Row"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></td>`;
   const select = tr.querySelector('.fuel-select');
   const qty = tr.querySelector('.fuel-qty');
   const historical = isHistoricalContainerEntry(data);
@@ -149,6 +161,10 @@ function addFuelRow(data = {}) {
     select.add(option);
   }
   select.value = data.id || '';
+  // The native select remains the only control. Its display label can wrap.
+  const label = tr.querySelector('.fuel-choice-label');
+  const describeSelection = () => { label.textContent = select.selectedOptions[0]?.textContent || ''; };
+  describeSelection();
   if (historical) {
     tr.dataset.historical = 'true';
     select.disabled = true;
@@ -166,6 +182,7 @@ function addFuelRow(data = {}) {
   }
 
   select.addEventListener('change', () => {
+    describeSelection();
     qty.value = '';
     setFuelQuantityState(tr, true);
   });
@@ -180,7 +197,10 @@ function addFuelRow(data = {}) {
 }
 
 function renumberFuelRows() {
-  document.querySelectorAll('#fuelRequestBody .row-num').forEach((cell, i) => { cell.textContent = i + 1; });
+  const cells = document.querySelectorAll('#fuelRequestBody .row-num');
+  cells.forEach((cell, i) => { cell.textContent = i + 1; });
+  const count = document.getElementById('fuelRowCount');
+  if (count) count.textContent = cells.length + (cells.length === 1 ? ' fuel item' : ' fuel items');
 }
 
 advanceWithdrawal?.addEventListener('change', async () => {

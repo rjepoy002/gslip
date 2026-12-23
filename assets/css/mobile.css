@@ -634,62 +634,29 @@ canvas {
 
   #vehicleModal .gas-slip-vehicle-filters {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding: .25rem .15rem .5rem;
-    margin: -.25rem -.15rem .4rem !important;
-    background: var(--picker-surface);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #vehicleModal .vehicle-search { grid-column: 1 / -1; grid-row: 1; }
+  #vehicleModal .vehicle-segments .btn { min-height: 44px; padding-inline: 5px; }
+  @media (min-width: 576px) {
+    #vehicleModal .gas-slip-vehicle-filters { grid-template-columns: 4fr 3fr; }
   }
 
-  #vehicleSearch {
-    grid-area: 1 / 1;
+  #vehicleModal .vehicle-results { padding: 3px; }
+  #vehicleModal .vehicle-list-text { font-size: 13px; line-height: 1.4; }
+  #vehicleModal .vehicle-list-text strong { font-size: 14px; }
+  #vehicleModal .vehicle-list-meta {
+    display: flex; flex-wrap: wrap; gap: 0 8px;
+    margin-top: 2px; font-size: 12px; color: var(--slip-muted);
   }
-
-  #vehicleModal :is(.vehicle-filter-toggle, .vehicle-filter-reset) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    gap: .35rem;
+  #vehicleModal .vehicle-list-icon {
+    display: grid; place-items: center; width: 32px; height: 32px;
+    background: var(--slip-accent-soft); border-radius: var(--slip-radius);
   }
-
-  #vehicleModal .vehicle-filter-toggle {
-    grid-area: 1 / 2;
+  @media (max-height: 420px) {
+    #vehicleModal.gas-slip-picker .modal-body { padding: 6px; gap: 4px; }
+    #vehicleModal.gas-slip-picker .modal-header { padding-block: 2px; }
   }
-
-  #vehicleModal .vehicle-filter-count:not([hidden]) {
-    padding: .1rem .3rem;
-    border-radius: .25rem;
-    background: var(--picker-accent);
-    color: #fff;
-    font-size: .75rem;
-  }
-
-  #vehicleModal #vehicleFilterFields {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .45rem;
-    padding-top: .15rem;
-  }
-
-  #vehicleModal .vehicle-filter-toggle[aria-expanded='false'] + #vehicleFilterFields {
-    display: none;
-  }
-
-  #vehicleModal .vehicle-filter-reset {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-
-  #vehiclePagination {
-    flex-wrap: wrap;
-  }
-
   #vehicleTable,
   #vehicleTable tbody,
   #vehicleTable tbody tr,
@@ -717,9 +684,9 @@ canvas {
     margin-bottom: .45rem;
   }
 
-  #vehicleTable .vehicle-list-card {
+  #vehicleModal #vehicleTable .vehicle-list-card {
     display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr) 1rem;
+    grid-template-columns: 32px minmax(0, 1fr) 1rem;
     gap: .55rem;
     align-items: center;
     width: 100%;
@@ -732,7 +699,7 @@ canvas {
     text-align: start;
   }
 
-  #vehicleTable .vehicle-list-card:is(:active, [aria-pressed='true']) {
+  #vehicleModal #vehicleTable .vehicle-list-card:is(:active, [aria-pressed='true']) {
     border-color: var(--picker-accent);
     background: color-mix(in srgb, var(--picker-surface) 90%, var(--picker-accent));
   }
@@ -751,258 +718,44 @@ canvas {
     overflow-wrap: anywhere;
   }
 
-  .vehicle-list-meta {
-    font-size: .78rem;
+  #destinationsModal .modal-body { padding:10px; }
+  #destinationsModal .destination-toolbar { margin:10px 0 4px; }
+  #destinationsModal .destination-route-switch label,
+  #destinationList .destination-item { min-height:44px; }
+  #destinationSearch { font-size:16px; }
+  #selectedDestinationsTable :is(th,td) { padding:4px; font-size:12px; }
+  #selectedDestinationsTable .remove-destination-btn { width:38px; min-height:38px; }
+  :is(#destinationsModal,#fuelModal) .modal-footer {
+    grid-template-columns:auto minmax(0,1fr); padding:8px 10px max(8px,env(safe-area-inset-bottom));
   }
+  :is(#destinationsModal,#fuelModal) .modal-footer .btn { min-height:44px; padding-inline:8px; font-size:13px; }
+  #destinationsModal .selected-destination-distance { padding:8px; font-size:12px; }
 
-  #destinationsModal .destination-origin {
-    display: grid !important;
-    grid-template-columns: 1rem minmax(0, 1fr);
-    gap: 0 .55rem !important;
-    padding: .4rem .6rem;
-    border: 1px solid var(--picker-line);
-    border-radius: .5rem;
+  #fuelModal .modal-body { padding:10px; }
+  #fuelModal .advance-withdrawal-card { gap:7px; padding:8px; margin-bottom:8px; }
+  #fuelModal .fuel-request-table, #fuelRequestBody {
+    display:block; width:100%; min-width:0; border:0;
   }
-
-  .destination-origin i {
-    display: inline-block;
-    grid-row: span 2;
-    align-self: center;
-    color: var(--picker-accent);
-  }
-
-  #destinationsModal .destination-origin h6 {
-    margin: 0 !important;
-    font-size: .75rem;
-  }
-
-  #destOriginDisplay {
-    font-size: .95rem !important;
-    overflow-wrap: anywhere;
-  }
-
-  #destinationsModal .destination-empty:not([hidden]) {
-    display: block;
-    margin: .25rem 0;
-    font-size: .875rem;
-  }
-
-  #selectedDestinationsTable,
-  #selectedDestinationsTable tbody {
-    display: block;
-    min-width: 0;
-    width: 100%;
-  }
-
-  #selectedDestinationsTable thead,
-  #selectedDestinationsTable .selected-destination-placeholder,
-  #selectedDestinationsTable .selected-destination-distance td:last-child {
-    display: none;
-  }
-
-  #selectedDestinationsTable tr {
-    display: grid;
-    grid-template-columns: 1.3rem minmax(0, 1fr) auto 44px;
-    align-items: center;
-    gap: .35rem;
-    border: 0;
-    border-bottom: 1px solid var(--picker-line);
-    background: transparent;
-  }
-
-  #selectedDestinationsTable tr:has(td:only-child) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #selectedDestinationsTable .selected-destination-distance {
-    grid-template-columns: minmax(0, 1fr) auto;
-    border: 0;
-    margin-top: .25rem;
-  }
-
-  #selectedDestinationsTable td {
-    padding: .25rem .1rem;
-    border: 0;
-    background: transparent;
-    overflow-wrap: anywhere;
-  }
-
-  #selectedDestinationsTable .selected-destination-distance td:first-child {
-    text-align: start !important;
-  }
-
-  #selectedDestinationsTable .text-end:not(:first-child) {
-    white-space: nowrap;
-  }
-
-  #selectedDestinationsTable .gas-slip-mobile-only {
-    display: inline;
-  }
-
-  #destinationsModal #destinationList {
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 0 .25rem !important;
-  }
-
-  #destinationList label {
-    align-items: center !important;
-    gap: .55rem;
-    min-height: 44px;
-    margin-bottom: 0 !important;
-    padding: .4rem;
-    border-radius: .35rem;
-    cursor: pointer;
-  }
-
-  #destinationList label:has(input:checked) {
-    background: color-mix(in srgb, var(--picker-surface) 89%, var(--picker-accent));
-  }
-
-  #destinationList input[type='checkbox'] {
-    width: 1.15rem;
-    height: 1.15rem;
-    min-height: 0;
-    margin: 0 !important;
-    accent-color: var(--picker-accent);
-  }
-
-  #destinationsModal .destination-toolbar {
-    flex-wrap: wrap;
-  }
-
-  #destinationsModal .destination-route-switch {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    padding: 0;
-    min-height: 44px;
-  }
-
-  #destinationsModal .destination-route-switch label {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    cursor: pointer;
-  }
-
-  #destinationsModal #useRoutes,
-  #fuelModal #advanceWithdrawal {
-    width: 2.25rem;
-    height: 1.25rem;
-    min-height: 0;
-    margin: 0;
-    float: none;
-    border-radius: 1rem;
-    background-color: #65706e;
-    border-color: transparent;
-    background-image: radial-gradient(circle, #fff 55%, transparent 58%);
-    background-size: 1.1rem 1.1rem;
-    background-position: left center;
-    cursor: pointer;
-  }
-
-  #destinationsModal #useRoutes:checked,
-  #fuelModal #advanceWithdrawal:checked {
-    background-color: var(--picker-accent);
-    border-color: transparent;
-    background-position: right center;
-  }
-
-  #fuelModal .advance-withdrawal-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: .6rem;
-    padding: .45rem .65rem;
-    min-height: 44px;
-    border-radius: .5rem;
-  }
-
-  #fuelModal #advanceWithdrawal {
-    grid-column: 2;
-  }
-
-  #fuelModal .advance-withdrawal-copy {
-    grid-column: 1;
-  }
-
-  #fuelModal .advance-withdrawal-icon,
-  #fuelModal .advance-withdrawal-help :is(.advance-withdrawal-on, .advance-withdrawal-off),
-  #fuelModal .excel-table thead {
-    display: none;
-  }
-
-  #fuelModal .advance-mobile-help,
-  #addFuelRowBtn .gas-slip-mobile-only {
-    display: inline;
-  }
-
-  #fuelModal .excel-table,
-  #fuelRequestBody {
-    display: block;
-    min-width: 0;
-    width: 100%;
-  }
-
+  #fuelModal .fuel-request-table thead { display:none; }
   #fuelRequestBody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: .3rem;
-    margin-bottom: .45rem;
-    padding: .35rem .55rem .55rem;
-    border: 1px solid var(--picker-line);
-    border-radius: .5rem;
-    background: transparent;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(7rem,32%);
+    align-items:center; gap:5px 8px; padding:4px 8px 8px;
+    border:1px solid var(--slip-border); border-radius:var(--slip-radius);
   }
-
-  #fuelRequestBody td {
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  #fuelRequestBody td:first-child {
-    grid-area: 1 / 1;
-    text-align: start !important;
-    font-weight: 600;
-  }
-
-  #fuelRequestBody td:first-child::before {
-    content: 'Fuel item ';
-  }
-
-  #fuelRequestBody td:last-child {
-    grid-area: 1 / 2;
-  }
-
-  #fuelRequestBody td:nth-child(2),
-  #fuelRequestBody td:nth-child(3) {
-    grid-column: 1 / -1;
-  }
-
-  #fuelRequestBody td:nth-child(3)::before {
-    display: block;
-    content: 'Quantity';
-    margin-bottom: .15rem;
-    font-size: .8rem;
-    font-weight: 600;
-  }
-
-  #fuelRequestBody .fuel-remove,
-  #selectedDestinationsTable .remove-destination-btn {
-    width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-  }
-
-  #fuelRequestBody .fuel-remove .gas-slip-mobile-only {
-    display: inline;
-  }
-
-  #addFuelRowBtn {
-    min-height: 44px;
+  #fuelRequestBody tr + tr { margin-top:8px; }
+  #fuelRequestBody td { padding:0; min-width:0; background:transparent; }
+  #fuelRequestBody .row-num { justify-self:start; font-weight:600; }
+  #fuelRequestBody .row-num::before { content:'Fuel item '; }
+  #fuelRequestBody td:last-child { grid-area:1 / 2; justify-self:end; }
+  #fuelRequestBody td:nth-child(2), #fuelRequestBody td:nth-child(3) { align-self:start; }
+  #fuelRequestBody :is(.fuel-select,.fuel-qty) { font-size:16px; min-height:44px; }
+  #fuelRequestBody .fuel-choice-label { padding-left:8px; }
+  #fuelRequestBody .fuel-remove { width:40px; min-height:40px; }
+  #fuelModal #addFuelRowBtn { min-height:44px; }
+  @media (max-width:374.98px) {
+    #fuelRequestBody tr { grid-template-columns:minmax(0,1fr) auto; }
+    #fuelRequestBody td:nth-child(2), #fuelRequestBody td:nth-child(3) { grid-column:1 / -1; }
+    #fuelRequestBody td:nth-child(3)::before { content:'Quantity'; font-size:12px; font-weight:600; }
   }
 
   .app-sidebar,
